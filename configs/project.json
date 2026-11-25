@@ -1,0 +1,13 @@
+{
+  "stage": "scaffold",
+  "dataset": "RUGD",
+  "num_classes": 5,
+  "class_mapping": null,
+  "seed": 42,
+  "split_unit": "scene_or_sequence",
+  "paths": {
+    "raw": "data/raw",
+    "processed": "data/processed",
+    "splits": "data/splits"
+  }
+}

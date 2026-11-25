@@ -1,0 +1,10 @@
+# Python >=3.11; install inside the existing ML-terrain environment.
+# Smoke tests need only the standard library.
+numpy>=1.26,<3
+Pillow>=10,<13
+scikit-image>=0.22,<1
+scikit-learn>=1.4,<2
+matplotlib>=3.8,<4
+PyYAML>=6,<7
+# CNN/demo later: install torch, torchvision and streamlit for the chosen
+# CPU/CUDA platform, then record exact versions with each experiment.
