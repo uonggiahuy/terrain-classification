@@ -1,0 +1,24 @@
+# Starter values only; not tuned or trained.
+schema_version: 1
+stage: scaffold
+model: random_forest
+dataset_config: configs/dataset.yaml
+feature_config: configs/features.yaml
+# Seed is shared: read it from dataset.yaml rather than duplicating it here.
+run_id: null  # Assign a unique ID before writing any real artifacts.
+checkpoint_dir: checkpoints/random_forest
+checkpoint_filename: model.joblib
+metadata_filename: metadata.json
+metrics_dir: results/metrics/random_forest
+figures_dir: results/figures
+predictions_dir: results/predictions
+selection_metric: macro_f1
+scaling: none
+baseline:
+  n_estimators: 100
+  max_depth: null
+  min_samples_split: 2
+search:
+  n_estimators: [100, 200]
+  max_depth: [null, 10, 20]
+  min_samples_split: [2, 5]

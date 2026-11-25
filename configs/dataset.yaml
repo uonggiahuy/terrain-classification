@@ -1,0 +1,27 @@
+# Draft: mapping and split must be verified before real processing.
+schema_version: 1
+stage: scaffold
+dataset: RUGD
+dataset_version: null
+num_classes: 5
+candidate_classes: [grass, dirt, gravel, rock, asphalt]
+class_mapping: null
+seed: 42
+paths:
+  raw: data/raw
+  processed: data/processed
+  splits: data/splits
+  rgb: null  # Relative path after inspecting the real RUGD layout.
+  masks: null
+split:
+  unit: scene_or_sequence
+  identifier: null
+  manifest: null
+  ratios: {train: 0.7, validation: 0.15, test: 0.15}
+patch:
+  size: 64
+  candidate_sizes: [64, 128]
+  purity_threshold: 0.80
+  ignored_pixels_policy: null
+  tie_policy: null
+  unmapped_labels_policy: null

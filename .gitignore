@@ -27,13 +27,14 @@ secrets.*
 !/data/raw/.gitkeep
 /data/processed/*
 !/data/processed/.gitkeep
-/data/splits/*
-!/data/splits/.gitkeep
-!/data/splits/*.json
-!/data/splits/*.csv
-!/data/splits/*.txt
-!/data/splits/*.yaml
-!/data/splits/*.yml
+/data/splits/**
+!/data/splits/**/
+!/data/splits/**/.gitkeep
+!/data/splits/**/*.json
+!/data/splits/**/*.csv
+!/data/splits/**/*.txt
+!/data/splits/**/*.yaml
+!/data/splits/**/*.yml
 # Images, arrays, archives and model binaries anywhere
 *.jpg
 *.jpeg
@@ -59,18 +60,35 @@ secrets.*
 *.tar
 *.gz
 *.7z
-# Generated outputs; retain small summaries and documentation
-/results/*
-!/results/.gitkeep
-!/results/*.md
-!/results/*.json
-!/results/*.csv
+# Results: version small structured summaries and figures, exclude bulk output.
+/results/**
+!/results/**/
+!/results/**/.gitkeep
+!/results/**/*.md
+!/results/**/*.json
+!/results/**/*.csv
+!/results/figures/**/*.png
 /reports/*
 !/reports/.gitkeep
 !/reports/*.md
-checkpoints/
+# Traverse checkpoint folders but track only placeholders and safe metadata.
+/checkpoints/**
+!/checkpoints/**/
+!/checkpoints/**/.gitkeep
+!/checkpoints/**/metadata.json
 artifacts/
 logs/
 runs/
 wandb/
 *.log
+# Jupyter, future frontend tooling and OS temporary files
+.ipynb_checkpoints/
+node_modules/
+.next/
+.vite/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~

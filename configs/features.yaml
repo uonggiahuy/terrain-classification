@@ -1,0 +1,22 @@
+# Draft feature conventions: implement and validate before use.
+schema_version: 1
+stage: scaffold
+feature_order: [color_histogram, lbp, hog]
+input_size: [64, 64]
+color_histogram:
+  color_space: RGB
+  bins_per_channel: 16
+  normalization: l1
+lbp:
+  grayscale: true
+  points: 8
+  radius: 1
+  method: uniform
+  normalization: l1
+hog:
+  grayscale: true
+  orientations: 9
+  pixels_per_cell: [8, 8]
+  cells_per_block: [2, 2]
+  block_norm: L2-Hys
+output_dimension: null  # Record after implementation and deterministic tests.

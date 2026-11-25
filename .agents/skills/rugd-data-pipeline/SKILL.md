@@ -17,3 +17,6 @@ description: Explore RUGD semantic segmentation images and masks, create scene-s
 
 ## Acceptance
 Stable, reproducible class mapping, verified RGB-mask alignment, no overlap of source sequences between splits, and audited patch counts.
+
+## Architecture integration
+Use `src/preprocessing/dataset.py`, `split_dataset.py` and `patch_extraction.py`; keep analysis in `experiments/data_analysis.ipynb`. Read `configs/dataset.yaml` for shared seed, relative paths and scene split. Candidate names grass/dirt/gravel/rock/asphalt remain provisional until real taxonomy verification; never fill mask IDs by guesswork. Resolve null mapping, split identifier and label policies before processing. Manifests are small versioned text files in `data/splits/`; raw and processed bytes stay local. In scaffold tasks, leave TODOs and use no real dataset.

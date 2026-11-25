@@ -25,3 +25,7 @@ description: Build, tune, and interpret KNN, SVM, and Random Forest classifiers 
 
 ## Deliverables
 Config-driven model objects, saved compact model artifacts outside Git, hyperparameter result tables, reproducibility notes and evidence-backed conclusions.
+
+## Notebooks and artifact contract
+Use `src/models/{knn,svm,random_forest}.py`, corresponding `configs/<model>.yaml`, and `src/training/train_<model>.ipynb`. Keep the 16-step teaching template (theory through run summary), with model-specific parameter studies, validation selection and plots; notebook code orchestrates shared modules. Read seed/split from dataset.yaml and feature order from features.yaml.
+Save the complete fitted sklearn pipeline with joblib under `checkpoints/<model>/<run_id>/model.joblib` plus `metadata.json`. Include metadata fields required by README; inference must reuse fitted scalers. Create unique run folders with exist_ok=False; small measured summaries go in `results/metrics/<model>/<run_id>/`, figures in `results/figures/<run_id>/`. Do not generate dummy weights/metrics. Hand off module, training/inference notebooks, config, real checkpoint via external storage, metadata, metrics/plots, interpretation and reproduction instructions. Use model-inference for the loading/prediction workflow.

@@ -1,0 +1,24 @@
+# Starter values only; not tuned or trained.
+schema_version: 1
+stage: scaffold
+model: knn
+dataset_config: configs/dataset.yaml
+feature_config: configs/features.yaml
+# Seed is shared: read it from dataset.yaml rather than duplicating it here.
+run_id: null  # Assign a unique ID before writing any real artifacts.
+checkpoint_dir: checkpoints/knn
+checkpoint_filename: model.joblib
+metadata_filename: metadata.json
+metrics_dir: results/metrics/knn
+figures_dir: results/figures
+predictions_dir: results/predictions
+selection_metric: macro_f1
+scaling: standard_train_only
+baseline:
+  n_neighbors: 5
+  metric: euclidean
+  weights: uniform
+search:
+  n_neighbors: [1, 3, 5, 7, 11]
+  metric: [euclidean, manhattan]
+  weights: [uniform, distance]

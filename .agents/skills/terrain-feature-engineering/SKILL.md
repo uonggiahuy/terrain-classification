@@ -17,3 +17,6 @@ description: Implement and explain Color Histogram, Local Binary Patterns (LBP),
 
 ## Acceptance
 Reproducible feature matrices and clean, documented interfaces usable by KNN/SVM/RF without model-specific copies.
+
+## Architecture integration
+Implement descriptors in `src/features/color_histogram.py`, `lbp.py`, `hog.py`; compose only in `feature_extractor.py`. `configs/features.yaml` defines ordering and conventions; record output dimension once verified. Training and inference call the same code; `experiments/feature_analysis.ipynb` explains ablations rather than duplicating extraction. Cache feature arrays outside Git, preserve feature version/order in checkpoint metadata. Architecture-only tasks create docstrings/TODOs, not algorithms.
