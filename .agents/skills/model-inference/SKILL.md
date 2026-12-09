@@ -1,16 +1,27 @@
 ---
 name: model-inference
-description: Load terrain model checkpoints, validate metadata, build inference notebooks and measure prediction latency consistently with training. Use for KNN, SVM, Random Forest or CNN prediction; excludes training and application development.
+description: Load validated model checkpoints, enforce standardized 64x64 RGB patch prediction outputs across Traditional ML, CNN, and Ensemble, and measure inference latency. Use for static inference and model adapter implementation.
 ---
 
-# Terrain model inference
+# Standardized Model Inference
 
-- Implement shared loading in `src/inference/model_loader.py`, prediction in `predictor.py`; orchestrate the 12-step template in `infer_<model>.ipynb`. Call preprocessing/features/models modules instead of copying their logic.
-- Resolve paths from project root using pathlib and `configs/<model>.yaml`. Select an explicit run ID for multi-run artifacts. Missing model or metadata must direct the user to `src/training/train_<model>.ipynb`; never manufacture a checkpoint or train as a fallback.
-- Before deserializing a trusted artifact, validate model name, class names/class-to-index mapping, dataset version/split ID, patch size, feature configuration/order, preprocessing, architecture for CNN, hyperparameters, seed, validation metrics, timestamp, Git SHA and package versions. Reject inconsistent or missing required fields with actionable errors; do not silently guess transformations. Follow README metadata contract.
-- For sklearn, load the entire fitted pipeline with joblib; reuse any saved scaler and learned transforms. Never fit preprocessing again during inference or adjust parameters using test data.
-- For CNN, reconstruct the recorded architecture, load state_dict on the chosen device, apply recorded RGB resize/normalization, call model.eval() and use inference_mode(). Apply no training augmentations.
-- New images need no masks for prediction; ground-truth evaluation requires verified masks. Preserve patch coordinates/edge policy and decode IDs using saved mapping. Never present predictions as verified labels.
-- Measure latency with perf_counter after warmup and repeated runs; report patch size, batch size, device, hardware and library versions. Separate load, preprocessing/feature and prediction times; synchronize CUDA around GPU timing.
-- Save small prediction summaries in `results/predictions/<run_id>/` and figures in `results/figures/<run_id>/`; use exclusive run directory creation. Large arrays and checkpoints stay outside Git with retrieval instructions.
-- Validate imports and notebook formatting/execution offline without data or real checkpoints for scaffold tasks. At that stage keep loader/predictor as documented TODO modules; missing-artifact guidance should still work and no fake predictions should be produced.
+## Standardized Input/Output Contract
+All predictors (`knn`, `svm`, `random_forest`, `cnn`, `ensemble`) implement `BasePatchPredictor` in `src/inference/patch_predictor.py`:
+- **Raw Input:** `64x64` RGB `uint8` patch (OpenCV BGR callers must convert to RGB first).
+  - Traditional ML branch: `RGB patch -> FeatureExtractor (1822-d) -> fitted sklearn Pipeline -> output`.
+  - Custom CNN branch: `RGB patch -> recorded CNN normalization transform -> PyTorch model.eval() -> output`.
+- **Standard Output (`PredictionResult`):**
+  - `predicted_class`: `str`
+  - `predicted_class_index`: `int` (canonical mapping from `configs/dataset.yaml`)
+  - `confidence`: `float | None`
+  - `probabilities`: `dict[str, float] | None` (keyed by class name, aligned before Soft Voting)
+
+## Probability & Mapping Safety
+- **Never** assume sklearn's internal `classes_` order matches PyTorch's output indices. Always map outputs via saved `class_names` / `class_to_index` in `metadata.json`.
+- Uncalibrated confidence/softmax values must NOT be interpreted as calibrated real-world probabilities.
+- SVM (or any model without native calibrated probabilities) must use a valid probability/calibration method before Soft Voting.
+
+## Checkpoint Loading & Latency Measurement
+- Validate `metadata.json` (model name, class mapping, `split_identifier`, `patch_size=64`, feature config/order or CNN architecture + normalization, seed, package versions) in `src/inference/model_loader.py` before deserializing. Never silently guess missing transforms or fit scalers at inference time.
+- Missing checkpoints must instruct the user to run `src/training/train_<model>.ipynb`; never synthesize dummy checkpoints.
+- Benchmark latency with `time.perf_counter()` after warmup and repeated runs, separating load, preprocessing/feature extraction, and model forward/predict times (calling `torch.cuda.synchronize()` around GPU timing).

@@ -4,6 +4,10 @@ stage: scaffold
 model: knn
 dataset_config: configs/dataset.yaml
 feature_config: configs/features.yaml
+data_branch: traditional_ml_features_csv
+split_identifier: rugd_seq_split_v2
+split_status: synchronized_v2_ready
+probability_output: native_predict_proba
 # Seed is shared: read it from dataset.yaml rather than duplicating it here.
 run_id: null  # Assign a unique ID before writing any real artifacts.
 checkpoint_dir: checkpoints/knn

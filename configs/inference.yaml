@@ -1,0 +1,37 @@
+# Configuration scaffold for static patch inference and realtime camera/video inference.
+schema_version: 1
+stage: scaffold
+dataset_config: configs/dataset.yaml
+feature_config: configs/features.yaml
+
+selected_model: null  # knn | svm | random_forest | cnn | ensemble
+run_id: null
+checkpoint_path: null
+metadata_path: null
+
+input:
+  image_size: [64, 64]
+  patch_size: 64
+  color_space: RGB
+  batch_size: 64
+
+runtime:
+  device: auto  # auto | cpu | cuda
+  confidence_threshold: null
+
+roi:
+  enabled: false
+  bbox: null  # Optional [x1, y1, x2, y2] in source frame pixels.
+
+realtime:
+  source: null  # Video file path or camera index; not set in scaffold.
+  patch_stride: 64
+  overlay_mode: patch_grid
+  show_confidence: true
+  show_fps: true
+  warmup_runs: 10
+  benchmark_runs: 50
+
+output:
+  predictions_dir: results/predictions
+  figures_dir: results/figures

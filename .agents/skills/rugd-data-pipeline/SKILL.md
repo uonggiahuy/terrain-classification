@@ -1,22 +1,27 @@
 ---
 name: rugd-data-pipeline
-description: Explore RUGD semantic segmentation images and masks, create scene-safe train-validation-test splits, extract patch labels, and audit dataset leakage. Use for dataset preparation and data-quality tasks.
+description: Manage the preprocessed RUGD 64x64 RGB patch dataset, Traditional ML and CNN manifest branches, scene-safe splits, and data leakage audits. Use for dataset loading, manifest checks, and split verification.
 ---
 
-# RUGD dataset and patches
+# RUGD Dataset & Patch Pipeline
 
-## Workflow
-1. Read the dataset's actual label mapping and file structure; do not assume RGB color values or class IDs. Document mapping from the original dataset taxonomy to the project's selected five terrain classes.
-2. Align each RGB image with its segmentation mask and verify identical image size and scene identity. Assert on missing pairs and unexpected mask values.
-3. Define scenes/sequences or closely related recording groups and split them first. Record source sequence IDs and seed in `data/splits/` (text manifests, not dataset bytes).
-4. Cut corresponding RGB and mask patches together. Start with 64×64 and 128×128 as candidate sizes. Assign class by dominant mask pixels only when purity >= a configurable threshold (initially 0.80); otherwise discard or mark ambiguous.
-5. Handle unexpected/unmapped labels conservatively. Decide whether purity denominator includes ignored pixels; document the decision and test edge cases.
-6. Store a manifest with `patch_id`, `rgb_path`, `label`, `source_image`, `sequence_id`, `split`, `purity`, `patch_size` and reproducibility metadata.
-7. Produce EDA counts per class and split, patch samples, class imbalance summary and duplicate/near-duplicate warnings. Avoid naive random patch-level splitting.
-8. Unit-test mask-to-class behavior with synthetic masks including ties, ignored pixels, mixed patches, image boundaries and missing masks.
+## Source Dataset & Strict Prohibitions
+- The source 64×64 RGB patch dataset is already prepared at `data/datasets/rugd_data/` (136,060 PNG patches across 18 sequences, 5 classes: `grass`, `dirt`, `gravel`, `rock` [from `rock-bed`], `asphalt`; `purity >= 0.80`; `seed = 42`).
+- **Do NOT** re-download RUGD, re-run patch extraction, delete/overwrite/mass-copy patches, alter patch labels/sizes, or create separate physical image folders per algorithm.
+- **Do NOT** re-run undersampling for CNN.
 
-## Acceptance
-Stable, reproducible class mapping, verified RGB-mask alignment, no overlap of source sequences between splits, and audited patch counts.
+## Two Data Branches
+1. **Traditional ML Branch (KNN, SVM, Random Forest):**
+   - Uses precomputed 1,822-d raw unscaled hand-crafted features in `data/datasets/results_ML/rugd_knn_output/features_hsv_lbp_hog_new_split.csv`, which is verified aligned to `rugd_seq_split_v2` (`sequence_splits_new.csv`, 0 leakage).
+   - Keep `data/datasets/features_hsv_lbp_hog-001.csv` untouched as a legacy `v1` archive; do NOT use it as default for new training.
+   - Traditional ML models are NOT required to use CNN's undersampled training set.
+2. **CNN Branch (Custom PyTorch CNN):**
+   - Reads 64×64 RGB patches directly via a Custom PyTorch `Dataset` driven by CSV manifests in `data/datasets/results_CNN/rugd_cnn_output/`:
+     - **Full:** `manifest_full.csv` (79,392 train patches in `v2`).
+     - **Reduced:** `manifest_reduced.csv` (34,138 train patches with `caps={"grass": 15000, "gravel": 8000}`, `per_frame_cap=8`, `seed=42`; identical `val=26,350` and `test=30,318` as Full and Traditional ML).
 
-## Architecture integration
-Use `src/preprocessing/dataset.py`, `split_dataset.py` and `patch_extraction.py`; keep analysis in `experiments/data_analysis.ipynb`. Read `configs/dataset.yaml` for shared seed, relative paths and scene split. Candidate names grass/dirt/gravel/rock/asphalt remain provisional until real taxonomy verification; never fill mask IDs by guesswork. Resolve null mapping, split identifier and label policies before processing. Manifests are small versioned text files in `data/splits/`; raw and processed bytes stay local. In scaffold tasks, leave TODOs and use no real dataset.
+## Mandatory Split & Leakage Rules
+- **Always** read the `split` column (`train`, `val`, `test`) from the manifest CSV as the single source of truth.
+- **Never** infer split from directory names inside `patch_path` (e.g., `patches/val/grass/creek/...png` has `split=train` in `manifest_full.csv`).
+- **Never** use `torchvision.datasets.ImageFolder` or `random_split` to determine CNN splits.
+- Verify sequence-level and frame-level non-overlap across `train`, `val`, and `test`, and verify shared class mapping (`configs/dataset.yaml`) before training.

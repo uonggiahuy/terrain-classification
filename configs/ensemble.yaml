@@ -1,0 +1,52 @@
+# Configuration scaffold for Ensemble Learning (combining KNN, SVM, Random Forest, Custom CNN).
+# Final voting/weighting method must NOT be locked prior to validation experiments.
+schema_version: 1
+stage: scaffold
+model: ensemble
+dataset_config: configs/dataset.yaml
+run_id: null  # Assign a unique experiment_id before saving real artifacts.
+checkpoint_dir: checkpoints/ensemble
+checkpoint_filename: ensemble_config.json
+metadata_filename: metadata.json
+metrics_dir: results/metrics/ensemble
+figures_dir: results/figures
+predictions_dir: results/predictions
+
+components:
+  knn:
+    enabled: true
+    checkpoint_path: null
+    metadata_path: null
+    status: not_ready
+    probability_calibration: null
+  svm:
+    enabled: true
+    checkpoint_path: null
+    metadata_path: null
+    status: not_ready
+    probability_calibration: required_before_soft_voting
+  random_forest:
+    enabled: true
+    checkpoint_path: null
+    metadata_path: null
+    status: not_ready
+    probability_calibration: null
+  cnn:
+    enabled: true
+    checkpoint_path: null
+    metadata_path: null
+    status: not_ready
+    probability_calibration: null
+
+ensemble:
+  candidate_methods: [hard_voting, soft_voting, weighted_soft_voting]
+  selected_method: null
+  weights: null
+  weight_tuning_split: val
+  align_probabilities_by_class_name: true
+  sample_id_column: patch_path
+
+evaluation:
+  selection_metric: macro_f1
+  common_split_required: rugd_seq_split_v2
+  test_split_locked: true

@@ -1,27 +1,76 @@
-# Draft: mapping and split must be verified before real processing.
-schema_version: 1
-stage: scaffold
+# Shared dataset configuration for Traditional ML, CNN, Ensemble, Inference, and Simulation.
+# Relative paths are resolved from the repository root.
+schema_version: 2
+stage: active
 dataset: RUGD
-dataset_version: null
+dataset_version: "WilliamBonilla62/RUGD@ee289541664a8346a869ef81eeca93a76f557120"
 num_classes: 5
 candidate_classes: [grass, dirt, gravel, rock, asphalt]
-class_mapping: null
+class_names: [asphalt, dirt, grass, gravel, rock]
+
+# Canonical integer mapping (alphabetical, matching src/features/dataset_features.py).
+# Team should confirm this shared mapping before training; Ensemble always aligns by class name.
+class_mapping:
+  asphalt: 0
+  dirt: 1
+  grass: 2
+  gravel: 3
+  rock: 4
+
+rugd_source_mapping:
+  grass: [grass]
+  dirt: [dirt]
+  gravel: [gravel]
+  rock: [rock-bed]
+  asphalt: [asphalt]
+
 seed: 42
+
 paths:
   raw: data/raw
   processed: data/processed
   splits: data/splits
-  rgb: null  # Relative path after inspecting the real RUGD layout.
-  masks: null
+  dataset_root: data/datasets/rugd_data
+  patches_root: data/datasets/rugd_data/patches
+  original_manifest: data/datasets/rugd_data/manifest.csv
+  original_sequence_splits: data/datasets/rugd_data/sequence_splits.csv
+  traditional_ml_output_dir: data/datasets/results_ML/rugd_knn_output
+  traditional_ml_features_csv: data/datasets/results_ML/rugd_knn_output/features_hsv_lbp_hog_new_split.csv
+  traditional_ml_sequence_splits: data/datasets/results_ML/rugd_knn_output/sequence_splits_new.csv
+  traditional_ml_patch_counts: data/datasets/results_ML/rugd_knn_output/patch_counts_new.csv
+  traditional_ml_legacy_features_csv: data/datasets/features_hsv_lbp_hog-001.csv
+  cnn_output_dir: data/datasets/results_CNN/rugd_cnn_output
+  cnn_manifest_full: data/datasets/results_CNN/rugd_cnn_output/manifest_full.csv
+  cnn_manifest_reduced: data/datasets/results_CNN/rugd_cnn_output/manifest_reduced.csv
+  cnn_sequence_splits: data/datasets/results_CNN/rugd_cnn_output/sequence_splits_new.csv
+  cnn_sampling_config: data/datasets/results_CNN/rugd_cnn_output/sampling_config.json
+
 split:
   unit: scene_or_sequence
-  identifier: null
-  manifest: null
-  ratios: {train: 0.7, validation: 0.15, test: 0.15}
+  source_of_truth: manifest_split_column
+  ignore_patch_path_directory_split: true
+  canonical_identifier: rugd_seq_split_v2
+  legacy_identifier: rugd_seq_split_v1
+  manifest: data/datasets/results_CNN/rugd_cnn_output/manifest_full.csv
+  sequence_splits: data/datasets/results_CNN/rugd_cnn_output/sequence_splits_new.csv
+  compatibility_status: synchronized_v2_verified_no_leakage
+  ratios:
+    train: 0.7
+    validation: 0.15
+    test: 0.15
+
 patch:
   size: 64
-  candidate_sizes: [64, 128]
+  image_size: [64, 64]
+  channels: 3
+  color_space: RGB
   purity_threshold: 0.80
-  ignored_pixels_policy: null
-  tie_policy: null
-  unmapped_labels_policy: null
+
+cnn_variants:
+  full:
+    manifest: data/datasets/results_CNN/rugd_cnn_output/manifest_full.csv
+    undersampled: false
+  reduced:
+    manifest: data/datasets/results_CNN/rugd_cnn_output/manifest_reduced.csv
+    sampling_config: data/datasets/results_CNN/rugd_cnn_output/sampling_config.json
+    undersampled: true

@@ -1,0 +1,34 @@
+# Configuration scaffold for NVIDIA Isaac Sim robot camera terrain classification demo.
+# Unverified simulator/robot parameters MUST stay null until checked on the target workstation.
+schema_version: 1
+stage: scaffold
+status: planned_not_configured
+
+environment:
+  isaac_sim_version: null  # TODO: verify installed NVIDIA Isaac Sim version before implementation.
+  python_environment: null  # TODO: keep separate from ML-terrain if dependencies conflict.
+
+robot:
+  asset_name: null
+  asset_usd_path: null
+  scene_usd_path: null
+
+camera:
+  prim_path: null
+  resolution: null
+  color_space: RGB
+  fps: null
+
+inference:
+  inference_config: configs/inference.yaml
+  selected_model: null
+  run_id: null
+  frequency_hz: null
+
+visualization:
+  enabled: true
+  mode: patch_overlay
+  show_confidence: true
+  show_fps: true
+
+metrics_dir: results/metrics/simulation

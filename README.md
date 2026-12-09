@@ -1,363 +1,260 @@
-# Terrain Classification — Học máy ứng dụng
+# Phân loại địa hình cho robot sử dụng Machine Learning, Deep Learning và Ensemble Learning trên môi trường mô phỏng NVIDIA Isaac Sim
 
-Dự án cuối kỳ của nhóm 3 sinh viên, phân loại 5 loại địa hình từ RGB patch của
-robot bằng **KNN, SVM, Random Forest và CNN có giám sát** trên
-[RUGD](http://rugd.vision/). Các lớp dự kiến: **grass, dirt, gravel, rock,
-asphalt**. Tên lớp và ánh xạ ID/màu mask phải được xác nhận khi khảo sát dataset.
-K-Means là thí nghiệm khám phá tùy chọn, không thay thế các model có giám sát.
+Dự án cuối kỳ môn **Học máy ứng dụng** (nhóm 3 sinh viên), xây dựng hệ thống nhận diện **5 lớp địa hình** (`grass`, `dirt`, `gravel`, `rock`, `asphalt`) theo **patch ảnh RGB 64×64** từ bộ dữ liệu [RUGD](http://rugd.vision/), kết hợp 4 mô hình có giám sát (**KNN, SVM, Random Forest, Custom CNN**), **Ensemble Learning**, **Realtime Inference** và tích hợp camera robot trên **NVIDIA Isaac Sim**.
 
-Trọng tâm: hiểu dữ liệu, đặc trưng, thuật toán, siêu tham số, thiết kế thí nghiệm
-và nguyên nhân sai. Hiện repository chỉ là **scaffold kiến trúc**: chưa có
-pipeline thực thi, dataset, model đã train, checkpoint hay kết quả thực nghiệm.
-Các notebook chỉ chạy setup và TODO; chạy hết template không có nghĩa đã train.
-Backend và frontend được dành cho giai đoạn sau.
+> [!IMPORTANT]
+> **Phạm vi hiện tại:** Dự án thực hiện **patch-level terrain classification** (phân loại trên các ô/patch 64×64), **không phải** pixel-level semantic segmentation. Giai đoạn hiện tại **không** triển khai Reinforcement Learning, SLAM, autonomous navigation hay robot path planning.
 
-## 1. Thành viên và phạm vi bàn giao
+---
 
-| Thành viên | Phụ trách |
+## 1. Mục tiêu dự án
+
+1. Xây dựng, huấn luyện và tinh chỉnh 4 mô hình phân loại địa hình thành phần: **K-Nearest Neighbors (KNN)**, **Support Vector Machine (SVM)**, **Random Forest (RF)** và **Custom Convolutional Neural Network (CNN)**.
+2. Đánh giá và so sánh công bằng các mô hình trên cùng tập đánh giá không rò rỉ dữ liệu (Data Leakage).
+3. Nghiên cứu **Ensemble Learning** kết hợp dự đoán từ các mô hình thành phần (chỉ chốt phương pháp kết hợp sau khi có kết quả thực nghiệm trên Validation).
+4. Xây dựng pipeline **inference ảnh tĩnh** và **realtime inference** từ video/camera với chuẩn giao tiếp thống nhất.
+5. Tích hợp mô hình vào **NVIDIA Isaac Sim** để demo nhận diện địa hình từ camera của robot mô phỏng và đo tốc độ xử lý (latency / FPS).
+
+---
+
+## 2. Thành viên và phân công
+
+| Thành viên | Vai trò & Phụ trách chính |
 | --- | --- |
-| Uông Gia Huy — Lead | CNN, `train_cnn.ipynb`, `infer_cnn.ipynb`, kiến trúc chung, review và tích hợp |
-| Bùi Mạnh Dũng | RUGD, preprocessing, Color Histogram/LBP/HOG, notebook train/infer KNN, phân tích dữ liệu và đặc trưng |
-| Đinh Văn Phúc | SVM, Random Forest, notebook train/infer tương ứng, evaluation, optimization và so sánh model |
+| **Uông Gia Huy** *(Team Leader)* | Quản lý kiến trúc và tiến độ dự án; xây dựng **Custom CNN** (`src/models/cnn.py`, `src/training/train_cnn.ipynb`, `src/inference/infer_cnn.ipynb`); training, validation, evaluation và hyperparameter tuning CNN; phối hợp xây dựng Ensemble và tích hợp hệ thống. |
+| **Bùi Mạnh Dũng** | Data preprocessing; patch extraction; data sampling; hand-crafted feature extraction (HSV, LBP, HOG); xây dựng, training và tuning **KNN** (`src/models/knn.py`, `src/training/train_knn.ipynb`, `src/inference/infer_knn.ipynb`). |
+| **Đinh Văn Phúc** | Xây dựng, training và tuning **SVM** (`src/models/svm.py`, `train_svm.ipynb`, `infer_svm.ipynb`) và **Random Forest** (`src/models/random_forest.py`, `train_random_forest.ipynb`, `infer_random_forest.ipynb`); chuẩn bị môi trường **NVIDIA Isaac Sim**. |
 
-Mỗi model cần bàn giao module Python, notebook training, notebook inference,
-config sử dụng, checkpoint **thật sau training**, metadata, metrics/biểu đồ,
-nhận xét và hướng dẫn tái lập. Weights/dữ liệu lớn chia sẻ qua kho ngoài Git;
-ghi địa chỉ, phiên bản/checksum và cách tải trong hướng dẫn bàn giao, không đưa
-credentials vào repository. Không tạo model file hay số liệu giả để lấp chỗ trống.
+> **Lưu ý phối hợp:** **Ensemble Learning**, **Realtime Inference** và **tích hợp NVIDIA Isaac Sim** là các hạng mục phối hợp chung giữa các thành viên; phân công chi tiết sẽ được nhóm thống nhất sau khi hoàn thành 4 mô hình thành phần.
 
-## 2. Kiến trúc và pipeline
+---
 
-1. **RUGD → kiểm tra dữ liệu:** ghép đúng RGB/mask, kích thước và scene;
-   xác minh taxonomy và mapping 5 lớp. Nhãn patch luôn lấy từ mask.
-2. **Chia scene/sequence → patch:** chia train/validation/test trước khi cắt.
-   Recording liên quan thuộc cùng một tập; lưu manifest/seed ổn định. Không chia
-   ngẫu nhiên patch từ cùng cảnh sang nhiều tập.
-3. **Preprocessing:** cắt RGB/mask cùng tọa độ, xác định purity, ignored pixels,
-   tie, unmapped labels và cách xử lý biên. Giá trị 64/128 pixel và purity 0.80
-   trong config là điểm khởi đầu, chưa phải kết luận thực nghiệm.
-4. **ML truyền thống:** Color Histogram/LBP/HOG → vector có chiều/thứ tự cố định
-   → fitted pipeline KNN/SVM/RF. Chỉ fit scaler/transform/selection/oversampling
-   trên train, không fit trên validation/test. RF có thể không cần scaling.
-5. **CNN:** RGB patch → resize/normalize → CNN; augmentation chỉ cho train.
-6. **Training → checkpoint:** chọn feature/hyperparameter bằng validation,
-   ưu tiên Macro-F1, khóa cấu hình và lưu model cùng metadata.
-7. **Inference:** đọc metadata, load đúng model và tái sử dụng preprocessing;
-   ảnh mới → patch → feature hoặc RGB tensor → dự đoán. Không fit lại scaler.
-8. **Evaluation:** bốn model cùng mapping/split; test chỉ đánh giá cuối sau khi
-   khóa cấu hình. Báo Accuracy, Precision/Recall/F1 từng lớp, Macro-F1,
-   confusion matrix, training time và inference latency. Không mặc định CNN thắng.
+## 3. Pipeline tổng thể
+
+```mermaid
+flowchart LR
+    A["RUGD 64×64 RGB Patches<br/>(data/datasets/rugd_data/)"] --> B["Nhánh Traditional ML<br/>features_hsv_lbp_hog_new_split.csv (1822-d, v2)"]
+    A --> C["Nhánh Custom CNN<br/>results_CNN/rugd_cnn_output/manifest_{full,reduced}.csv"]
+    B --> D["KNN / SVM / Random Forest<br/>(src/training/train_*.ipynb)"]
+    C --> E["Custom PyTorch CNN<br/>(src/training/train_cnn.ipynb)"]
+    D --> F["Shared Patch Interface<br/>& Validation Evaluation"]
+    E --> F
+    F --> G["Ensemble Learning<br/>(src/training/train_ensemble.ipynb)"]
+    F --> H["Static & Realtime Inference<br/>(src/inference/realtime_predictor.py)"]
+    G --> H
+    H --> I["NVIDIA Isaac Sim Robot Demo<br/>(src/simulation/)"]
+```
+
+---
+
+## 4. Dataset và hai nhánh dữ liệu
+
+### 4.1. Dataset nguồn (không tải lại, không trích xuất lại)
+- Bộ dữ liệu patch ảnh RGB **64×64** đã được preprocessing sẵn tại `data/datasets/rugd_data/` (**136.060 ảnh PNG**, **18 sequence**, ngưỡng purity ≥ 0.80, `seed = 42`).
+- Nhãn gốc từ `WilliamBonilla62/RUGD` ánh xạ `rock-bed` → `rock`; 5 lớp mục tiêu: `asphalt`, `dirt`, `grass`, `gravel`, `rock` (mapping chuẩn đề xuất trong `configs/dataset.yaml`: `asphalt=0, dirt=1, grass=2, gravel=3, rock=4`).
+- **Quy tắc bất biến:** Không tải lại RUGD, không chạy lại patch extraction, không xóa/di chuyển/sao chép hàng loạt `data/datasets/rugd_data/patches/`, không đổi kích thước hay nhãn patch.
+
+### 4.2. Nhánh Traditional ML (KNN, SVM, Random Forest)
+- Sử dụng file đặc trưng đã đồng bộ `rugd_seq_split_v2`: `data/datasets/results_ML/rugd_knn_output/features_hsv_lbp_hog_new_split.csv` (**136.060 dòng × 1.831 cột** = 9 cột metadata + **1.822 đặc trưng thô chưa scale**: 48 HSV + 10 LBP + 1.764 HOG, dùng chung cho cả **KNN, SVM và Random Forest**).
+- File `data/datasets/features_hsv_lbp_hog-001.csv` được giữ nguyên ở trạng thái read-only như bản lưu trữ `v1` cũ (legacy), **không** dùng mặc định cho huấn luyện mới.
+- Không chạy lại feature extraction và không áp dụng cấu hình undersampling của CNN lên KNN/SVM/RF.
+- Chỉ fit `StandardScaler` hoặc các phép biến đổi học tham số trên tập **Train** bên trong `sklearn.pipeline.Pipeline`.
+
+### 4.3. Nhánh Custom CNN (Full & Reduced)
+- CNN nhận trực tiếp **ảnh RGB 64×64** (không dùng vector HSV/LBP/HOG) thông qua Custom PyTorch `Dataset` đọc CSV manifest tại `data/datasets/results_CNN/rugd_cnn_output/`:
+  - **Full (`manifest_full.csv`):** 79.392 patch Train (toàn bộ Train của split mới).
+  - **Reduced (`manifest_reduced.csv`):** 34.138 patch Train đã undersampling (`caps={"grass": 15000, "gravel": 8000}`, `per_frame_cap=8`, `seed=42`).
+  - Cả hai biến thể dùng chung nguyên vẹn tập **Validation (26.350 patch)** và **Test (30.318 patch)**.
+- **Bắt buộc:** Đọc cột `split` trong manifest làm nguồn chân lý; **không** dùng `ImageFolder`, **không** dùng `random_split` và **không** suy luận split từ tên thư mục trong `patch_path` (41.713/136.060 dòng có tên thư mục cũ khác cột `split` mới).
+
+### 4.4. Kiểm tra tương thích & Trạng thái Data Leakage (`v2` — Đã giải quyết)
+- Re-audit thực tế tại [reports/dataset_reaudit_v2.md](reports/dataset_reaudit_v2.md) và [reports/dataset_compatibility_audit.md](reports/dataset_compatibility_audit.md) xác nhận:
+  - `features_hsv_lbp_hog_new_split.csv` giữ nguyên chính xác **136.060 vector đặc trưng gốc** (0/136.060 sai lệch hash so với file cũ) và đã đồng bộ hoàn toàn sang **`rugd_seq_split_v2`** (`train=79.392`, `val=26.350`, `test=30.318`).
+  - **0 Data Leakage** trên cả 3 cấp độ (`patch_path`, `sequence`, `(sequence, frame)`) giữa Traditional ML và CNN Full/Reduced.
+  - Tập **Validation (26.350)** và **Test (30.318)** giữa `Traditional ML`, `CNN Full` và `CNN Reduced` trùng khớp **100%**.
+  - **Kết luận:** Blocker Data Leakage từ lần audit `v1` **đã được giải quyết**; toàn nhóm có thể bắt đầu huấn luyện chính thức ngay.
+
+---
+
+## 5. Ensemble Learning, Realtime Inference và NVIDIA Isaac Sim
+
+- **Ensemble Learning (`src/models/ensemble.py`, `configs/ensemble.yaml`, `train_ensemble.ipynb`, `infer_ensemble.ipynb`):**
+  - Chuẩn hóa đầu ra các mô hình về định dạng chung (`PredictionResult`: `predicted_class`, `predicted_class_index`, `confidence`, `probabilities`).
+  - Align vector xác suất theo **tên lớp** (không giả định index nội bộ sklearn và PyTorch trùng nhau).
+  - Kiểm tra/hiệu chỉnh xác suất (đặc biệt với **SVM**) trước khi thử Soft Voting / Weighted Soft Voting.
+  - Chọn phương pháp và tối ưu trọng số **chỉ trên tập Validation chung**; không mặc định Ensemble luôn tốt hơn CNN.
+- **Realtime Inference (`src/inference/patch_predictor.py`, `src/inference/realtime_predictor.py`, `configs/inference.yaml`):**
+  - Pipeline: `Camera/Video Frame (RGB) -> Optional ROI -> Cắt patch 64×64 -> Batch Inference -> Overlay & FPS`.
+  - Hỗ trợ đo latency từng công đoạn và FPS thực tế.
+- **NVIDIA Isaac Sim (`src/simulation/`, `configs/simulation.yaml`):**
+  - Giai đoạn `Planned / Scaffold`. Bắt buộc kiểm tra phiên bản Isaac Sim thực tế và **tách riêng môi trường Python** nếu thư viện xung đột với `ML-terrain` trước khi viết code API simulator.
+
+---
+
+## 6. Cấu trúc thư mục
 
 ```text
 terrain-classification/
-├── .agents/skills/                 # 7 skills, gồm model-inference
-├── AGENTS.md                       # Quy tắc cho Codex và nhóm
-├── data/{raw,processed,splits}/     # Bytes cục bộ; manifest nhỏ được version
+├── AGENTS.md                       # Quy tắc điều phối chung và routing tới 10 skills
+├── README.md                       # Tài liệu tổng quan dự án
+├── requirements.txt                # Dependencies phân nhóm (không chứa Isaac Sim)
+├── .gitignore
+├── .agents/skills/                 # 10 agent skills (7 cập nhật + 3 mới)
+├── configs/                        # 9 file YAML (dataset, features, 4 model, ensemble, inference, simulation)
+├── data/
+│   ├── raw/, processed/, splits/
+│   └── datasets/                   # rugd_data/, results_ML/, results_CNN/ (và legacy features v1)
+├── checkpoints/
+│   ├── knn/, svm/, random_forest/, cnn/, ensemble/
+├── experiments/                    # data_analysis.ipynb, feature_analysis.ipynb, kmeans_clustering.ipynb
 ├── src/
-│   ├── __init__.py
-│   ├── preprocessing/              # dataset.py, split_dataset.py, patch_extraction.py
-│   ├── features/                   # color_histogram.py, lbp.py, hog.py, feature_extractor.py
-│   ├── models/                     # knn.py, svm.py, random_forest.py, cnn.py
-│   ├── training/                   # train_{knn,svm,random_forest,cnn}.ipynb
-│   ├── inference/                  # infer_<model>.ipynb, predictor.py, model_loader.py
+│   ├── preprocessing/              # dataset.py, split_dataset.py, patch_extraction.py (+ notebook gốc của Dũng)
+│   ├── features/                   # color_histogram.py, lbp.py, hog.py, feature_extractor.py, dataset_features.py
+│   ├── models/                     # knn.py, svm.py, random_forest.py, cnn.py, ensemble.py
+│   ├── training/                   # train_{knn,svm,random_forest,cnn,ensemble}.ipynb
 │   ├── evaluation/                 # metrics.py, visualization.py, compare_models.ipynb
+│   ├── inference/                  # model_loader.py, predictor.py, patch_predictor.py, realtime_predictor.py, infer_*.ipynb
+│   ├── simulation/                 # README.md, camera_interface.py, terrain_classifier.py, robot_demo.py
 │   └── backend/README.md           # Reserved for future development
 ├── frontend/README.md              # Reserved for future development
-├── checkpoints/{knn,svm,random_forest,cnn}/
-├── experiments/                    # data_analysis, feature_analysis, kmeans_clustering.ipynb
-├── configs/                        # dataset, features, knn, svm, random_forest, cnn.yaml
 ├── results/
-│   ├── metrics/{knn,svm,random_forest,cnn}/
+│   ├── metrics/{knn,svm,random_forest,cnn,ensemble,simulation}/
 │   ├── figures/
 │   └── predictions/
-├── reports/                        # Báo cáo và nhận xét
-├── tests/                          # Smoke tests offline
-├── requirements.txt
-├── .gitignore
-└── README.md
+├── reports/
+│   ├── architecture.md
+│   ├── dataset_compatibility_audit.md
+│   ├── dataset_reaudit_v2.md
+│   ├── feature_dataset_audit.md
+│   └── project_refactor_report.md
+└── tests/                          # test_smoke.py, test_templates.py, test_features.py
 ```
 
-Các package Python có `__init__.py`; thư mục rỗng cần theo dõi có `.gitkeep`.
-`src/demo/` cũ chỉ chứa một docstring placeholder, được thay bằng hướng dẫn
-backend/frontend dành cho tương lai; không có thuật toán hoặc UI được di chuyển.
-`configs/project.json` cũ được chuyển sang `configs/dataset.yaml`, giữ seed 42,
-5 lớp và mapping chưa xác nhận. Đây là nguồn chung cho seed, dữ liệu và split;
-config từng model tham chiếu dataset/features, không sao chép các giá trị này.
-Chưa cài hoặc triển khai FastAPI, React, Vite, Streamlit, API hay database.
+---
 
-## 3. Cài môi trường Python 3.11
+## 7. Môi trường và Dependencies
 
-Clone qua SSH (cần tài khoản GitHub đã cấu hình SSH key):
+Môi trường kiểm thử thực tế trên máy làm việc:
+- **Conda environment:** `ML-terrain` (Python **3.11.18**).
+- **GPU / CUDA:** NVIDIA GeForce RTX 4060 Laptop GPU, PyTorch `2.15.0+cu132` (`torch.cuda.is_available() == True`).
+- **Phân nhóm trong `requirements.txt`:** Core (`numpy`, `pandas`, `scipy`, `PyYAML`, `tqdm`), Image & Feature (`opencv-python`, `Pillow`, `scikit-image`), Traditional ML (`scikit-learn`, `joblib`), Deep Learning (`torch`, `torchvision`), Visualization & Tracking (`matplotlib`, `seaborn`, `tensorboard`), Notebook (`ipykernel`, `jupyterlab`).
+- **Isaac Sim:** Không đưa dependency của Isaac Sim vào `requirements.txt` chung để tránh xung đột môi trường training.
 
 ```bash
-git clone git@github.com:uonggiahuy/terrain-classification.git
-cd terrain-classification
+conda activate ML-terrain
+python --version
+# Nếu tạo môi trường mới:
+# python -m pip install -r requirements.txt
+# python -m ipykernel install --user --name terrain-classification --display-name "Terrain Classification (Python 3.11)"
 ```
 
-Tạo và kích hoạt virtual environment trên Linux/macOS:
+---
 
-```bash
-python3.11 -m venv .venv
-source .venv/bin/activate
-```
+## 8. Quy chuẩn Notebook, Config, Checkpoint và Experiment
 
-Windows PowerShell:
+### 8.1. Notebook-First Training Policy
+- **Bắt buộc** thực hiện toàn bộ training và tuning trong `src/training/train_<model>.ipynb` (không tạo `train_cnn.py`, `train_knn.py`, `train_svm.py`, `train_random_forest.py` thay thế notebook).
+- Chạy local Jupyter / VS Code Notebook (không phụ thuộc Google Colab), có thể kích hoạt CUDA trên máy cá nhân.
+- Giải thích bằng **Markdown tiếng Việt**, tên biến/hàm bằng **tiếng Anh**, hỗ trợ **Restart Kernel and Run All** tuần tự từ trên xuống.
+- Mỗi notebook training đọc một nguồn cấu hình tập trung từ `configs/<model>.yaml` + `configs/dataset.yaml`, không tạo hai bộ hyperparameter mâu thuẫn nhau.
 
-```powershell
-py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-```
+### 8.2. Checkpoint & Experiment Tracking
+- Checkpoint lưu độc quyền (`exist_ok=False`) tại `checkpoints/<model>/<experiment_id>/`:
+  - Traditional ML: `model.joblib` (full fitted `Pipeline`) + `metadata.json`.
+  - Custom CNN: `model.pth` (`state_dict`) + `metadata.json` (ghi rõ architecture, normalization mean/std, dataset variant, split ID).
+  - Ensemble: `ensemble_config.json` + `metadata.json`.
+- Kết quả thực nghiệm lưu tại `results/metrics/<model>/<experiment_id>/`, `results/figures/<experiment_id>/`, `results/predictions/<experiment_id>/`.
+- Không ghi đè run cũ và không tạo checkpoint hoặc số đo giả.
 
-Windows Command Prompt: dùng `.venv\Scripts\activate.bat`.
-Nếu đã có conda env `ML-terrain`, dùng `conda activate ML-terrain` thay cho tạo
-venv mới. Kiểm tra `python --version` là Python 3.11+.
-
-```bash
-python -m pip install -r requirements.txt
-python -m ipykernel install --user --name terrain-classification --display-name "Terrain Classification (Python 3.11)"
-```
-
-Trong VS Code, cài hỗ trợ Python/Jupyter, mở notebook và chọn kernel vừa đăng ký
-hoặc interpreter của `ML-terrain`. Hoặc chạy `jupyter lab` từ root repository.
-Notebook có thể mở từ thư mục con và tự tìm root bằng `AGENTS.md`, `configs/`,
-`src/`; không chứa đường dẫn tuyệt đối cá nhân.
-
-PyTorch/torchvision chưa nằm trong requirements chung. Người phụ trách CNN chọn
-lệnh theo OS, CPU/CUDA từ [hướng dẫn PyTorch](https://pytorch.org/get-started/locally/),
-cài vào đúng env/kernel rồi ghi lại phiên bản và device. Không giả định nhóm có
-cùng GPU. Requirements là khoảng phiên bản khởi điểm, chưa phải lockfile của một
-pipeline đã train; mỗi lần chạy cần lưu phiên bản chính xác:
-
-```bash
-python -m pip freeze > results/environment.txt
-```
-
-File snapshot này nằm ngoài Git theo mặc định; đưa thông tin thư viện cần thiết
-vào metadata của run. Chỉ kiểm tra scaffold thì cần `PyYAML` và `nbformat`, không
-cần cài toàn bộ stack ML/Jupyter hoặc GPU:
-
-```bash
-python -m pip install "PyYAML>=6,<7" "nbformat>=5.10,<6"
-python -m compileall src
-python -m unittest discover -s tests -v
-```
-
-## 4. Chuẩn bị RUGD — chưa tải tự động
-
-Tự lấy dataset theo hướng dẫn/điều kiện của RUGD khi bắt đầu nhiệm vụ dữ liệu.
-Đặt dữ liệu gốc trong `data/raw/`, giữ cấu trúc RGB và annotation mask như bản
-phân phối thực tế. Sau khi khảo sát, khai báo đường dẫn tương đối trong
-`configs/dataset.yaml` ở `paths.rgb` và `paths.masks`; hiện để null để tránh
-đoán tên thư mục hoặc taxonomy. `paths.*` được resolve từ project root.
-
-`data/processed/` chứa patch/features/cache cục bộ. `data/splits/` chỉ lưu
-manifest văn bản nhỏ, gồm scene/sequence ID, split, seed và phiên bản; manifest
-patch sau đó cần patch_id, rgb_path, label, source_image, sequence_id, split,
-purity, patch_size. Bảo đảm không có sequence liên quan xuất hiện ở nhiều tập.
-Không commit ảnh/mask/array hoặc dữ liệu lớn. Kiểm tra duplicate/near-duplicate.
-
-Trước khi xử lý thật, xác minh class mapping, dataset version, split identifier,
-manifest, các chính sách ignored/unmapped/tie đang null và tỷ lệ split theo
-số lượng scene thực có. Năm tên lớp dự kiến không phải RUGD ID đã kiểm chứng.
-Test xử lý ảnh sau này phải dùng RGB/mask tổng hợp, gồm ca biên và dữ liệu lỗi.
-
-## 5. Quy chuẩn notebook
-
-Notebook điều phối module Python dùng chung, không sao chép toàn bộ thuật toán.
-Markdown giải thích mục tiêu, nguyên lý, giả thuyết và nhận xét; code cell liền sau
-thực hiện bước tương ứng. TODO hiện để trống có chủ ý, không chạy training.
-
-Training có 16 bước: mục tiêu/lý thuyết → import/root → seed → YAML → load
-train/validation → EDA → preprocessing/features → baseline → train → tuning →
-validation → visualization → phân tích lỗi → chọn config → checkpoint/metadata
-→ tổng kết. Giải thích riêng:
-
-- KNN: `n_neighbors`, metric, weights, scaling, bias/variance và chi phí predict.
-- SVM: kernel, `C`, `gamma`, margin/support vectors, underfit/overfit và fit time.
-- RF: `n_estimators`, `max_depth`, `min_samples_split`, ensemble và giới hạn feature importance.
-- CNN: kiến trúc, learning rate, batch size, epochs, optimizer, loss, learning curves/overfitting.
-
-Inference có 12 bước: giới thiệu → import → root/checkpoint → metadata → load
-model → ảnh mới → preprocessing/patch → features nếu cần → predict → hiển thị →
-đo latency → phân tích. Không train lại, fit scaler hoặc tune trên test. Hiện
-checkpoint thiếu sẽ được thông báo rõ và hướng dẫn hoàn thành notebook train.
-
-Phần setup dùng pathlib và module từ root, ví dụ sau khi có `PROJECT_ROOT`:
+### 8.3. Chuẩn giao tiếp giữa các mô hình
+Đầu vào chuẩn là RGB patch `uint8 (64, 64, 3)`. Đầu ra chuẩn từ `BasePatchPredictor` (`src/inference/patch_predictor.py`):
 
 ```python
-import yaml
-from src.features import feature_extractor
-
-with (PROJECT_ROOT / "configs/knn.yaml").open(encoding="utf-8") as handle:
-    config = yaml.safe_load(handle)
+{
+    "predicted_class": "grass",
+    "predicted_class_index": 2,
+    "confidence": 0.85,
+    "probabilities": {
+        "asphalt": 0.02,
+        "dirt": 0.03,
+        "grass": 0.85,
+        "gravel": 0.06,
+        "rock": 0.04,
+    },
+}
 ```
+*(Đây chỉ là ví dụ cấu trúc giao tiếp, không phải kết quả dự đoán thực tế).*
 
-Seed chung đọc từ `dataset.yaml`; khi triển khai phải seed NumPy/PyTorch và ghi
-điều kiện reproducibility. Feature config có thứ tự cố định; CNN normalization
-và architecture còn TODO. Mỗi experiment có run ID duy nhất, config đầy đủ,
-revision và phiên bản môi trường. Biểu đồ phải có trục/đơn vị/chú giải, chỉ dùng
-số liệu thật; nhận xét nêu bằng chứng, lỗi và giới hạn thay vì khẳng định thắng.
+---
 
-Dùng **Restart Kernel and Run All** để phát hiện phụ thuộc cell ẩn. Trước commit,
-xóa output không cần thiết bằng Clear All Outputs trong VS Code hoặc Jupyter;
-review diff notebook, không lưu ảnh RUGD, secrets hoặc output lớn. Template hiện
-có execution_count=null và outputs rỗng. Test offline thực thi các code cell theo
-thứ tự trong namespace mới cho từng notebook; đây là kiểm tra Python scaffold,
-không thay thế kiểm tra kernel/ML khi triển khai thuật toán.
+## 9. Roadmap & Trạng thái triển khai hiện tại
 
-## 6. Checkpoint, metadata và inference
+| Hạng mục | Trạng thái | Ghi chú |
+| --- | --- | --- |
+| RUGD 64×64 Patch Dataset (`rugd_data/`) | **Implemented** | 136.060 patch PNG, 18 sequences, 0 file thiếu |
+| Feature Extraction HSV+LBP+HOG (`src/features/`, CSV 1.822-d) | **Implemented** | Đã audit CSV & equivalence 15/15 patch mẫu |
+| CNN Manifests Full & Reduced (`rugd_cnn_output/`) | **Implemented** | Đã xác minh Full=79.392 train, Reduced=34.138 train |
+| Repository Architecture, 9 YAML Configs, 10 Skills, Reports | **Implemented** | Hoàn tất refactor kiến trúc mới |
+| Thống nhất Sequence Split `v2` cho Traditional ML | **Implemented** | Đã xác minh `features_hsv_lbp_hog_new_split.csv` (0 Data Leakage, chung Val/Test với CNN) |
+| Custom CNN Training (`src/models/cnn.py`, `train_cnn.ipynb`) | **In Progress (Next)** | `configs/cnn.yaml` & cấu trúc đã sẵn sàng để Huy triển khai |
+| KNN, SVM, Random Forest Training & Tuning | **Planned** | Hiện có template notebook và scaffold module |
+| Model Evaluation & Comparison (`compare_models.ipynb`) | **Planned** | Đợi các mô hình thành phần train xong trên `v2` |
+| Ensemble Learning (`train_ensemble.ipynb`, `ensemble.py`) | **Planned** | Đợi 4 mô hình thành phần + hiệu chỉnh xác suất |
+| Static & Realtime Inference (`patch_predictor.py`, `realtime_predictor.py`) | **Planned** | Đã có interface contract và scaffold |
+| NVIDIA Isaac Sim Integration (`src/simulation/`) | **Planned** | Chưa kiểm tra phiên bản Isaac Sim & robot USD asset |
 
-Đường dẫn chuẩn dự kiến sau training:
+---
 
-```text
-checkpoints/<model>/model.joblib    # knn, svm, random_forest: full fitted pipeline
-checkpoints/cnn/model.pth          # PyTorch state_dict
-checkpoints/<model>/metadata.json
-```
+## 10. HSV + LBP + HOG và tái sử dụng CSV của Dũng
 
-Không có các model file này trong scaffold. Để lưu nhiều lần chạy, ưu tiên
-`checkpoints/<model>/<run_id>/` cùng tên file như trên; chọn run ID tương ứng ở
-notebook inference. Đường dẫn gốc vẫn dùng được cho một model bàn giao đơn lẻ.
-Không tự lấy run mới nhất hoặc ghi đè run cũ.
+Đọc báo cáo thực tế tại [reports/feature_dataset_audit.md](reports/feature_dataset_audit.md).
+Không chạy lại preprocessing, không tải RUGD và không chia lại dataset.
+Các lệnh dưới đây chạy từ root repository trong môi trường `ML-terrain`.
 
-Ví dụ dưới đây **chỉ minh họa sau khi đã triển khai và train thật**. Các biến
-pipeline, model, architecture_config, normalization_config, class_mapping,
-validation_metrics… do training tạo ra; không chạy chúng như scaffold.
+- `src/features/color_histogram.py`: Pillow HSV, histogram 16 bins/kênh,
+  range `[0,256)`, chuẩn hóa từng kênh; 48 chiều theo H, S, V.
+- `src/features/lbp.py`: Pillow L uint8, uniform P=8/R=1, bỏ viền 1 pixel,
+  histogram 10 bins chuẩn hóa; tái sử dụng công thức trong cell 12 notebook Dũng.
+- `src/features/hog.py`: Pillow L, 9 orientations, cell 8×8, block 2×2,
+  L2-Hys, `transform_sqrt=False`, 1764 chiều (đã trùng khớp với `rugd_features.py` nhúng trong `RUGD_Chuan_bi_KNN.ipynb`).
+- `src/features/feature_extractor.py`: đọc ảnh một lần, kiểm tra RGB uint8
+  64×64×3, ghép HSV → LBP → HOG, trả float32 (1822,). Không resize ngầm.
+- `src/features/dataset_features.py`: audit theo chunks, kiểm tra manifest/split (hỗ trợ logical `v2` split khác tên thư mục vật lý),
+  so sánh số học theo từng nhóm, chuyển CSV trực tiếp sang NPY hoặc trích xuất
+  theo manifest.
 
 ```python
 from pathlib import Path
-from uuid import uuid4
-import joblib
+import numpy as np
+from src.features.feature_extractor import FeatureExtractor
 
-run_id = uuid4().hex
-run_dir = PROJECT_ROOT / "checkpoints" / "knn" / run_id
-run_dir.mkdir(parents=True, exist_ok=False)
-joblib.dump(fitted_pipeline, run_dir / "model.joblib")  # Gồm scaler đã fit nếu dùng
-loaded_pipeline = joblib.load(run_dir / "model.joblib")  # Artifact tin cậy
-# Không gọi fit/fit_transform khi inference.
+extractor = FeatureExtractor()
+# rgb: numpy array uint8 (64, 64, 3); frame OpenCV phải đổi BGR sang RGB trước.
+vector = extractor.extract(rgb)
+vector_from_file = extractor.extract_from_path(Path("path/to/patch.png"))
+batch = extractor.extract_batch([rgb])  # batch nhỏ trong RAM
+names = extractor.get_feature_names()
 ```
-
-CNN (run directory riêng, tạo độc quyền tương tự):
-
-```python
-import torch
-from src.models.cnn import build_cnn  # TODO: hàm này chưa được triển khai
-
-torch.save(trained_model.state_dict(), run_dir / "model.pth")
-restored = build_cnn(metadata["model_architecture"])
-state = torch.load(run_dir / "model.pth", map_location="cpu", weights_only=True)
-restored.load_state_dict(state)
-restored.eval()
-# Dùng đúng normalization trong metadata, không augmentation.
-with torch.inference_mode():
-    logits = restored(preprocessed_rgb_batch)
-```
-
-Metadata thực cần đủ thông tin sau (giá trị phải lấy từ run thật):
-
-```python
-import json
-from datetime import datetime, timezone
-
-metadata = {
-    "model_name": model_name,
-    "class_names": class_names,
-    "class_to_index": class_mapping,
-    "dataset_version": dataset_version,
-    "split_identifier": split_identifier,
-    "patch_size": patch_size,
-    "feature_configuration": feature_configuration,  # null với CNN nếu không dùng
-    "feature_order": feature_order,                   # null với CNN
-    "preprocessing_configuration": preprocessing_configuration,
-    "model_architecture": architecture_config,        # null với sklearn nếu không dùng
-    "hyperparameters": hyperparameters,
-    "seed": seed,
-    "validation_metrics": validation_metrics,
-    "training_timestamp": datetime.now(timezone.utc).isoformat(),
-    "git_commit_sha": git_commit_sha,  # null nếu không có, ghi rõ lý do
-    "library_versions": library_versions,
-}
-with (run_dir / "metadata.json").open("x", encoding="utf-8") as handle:
-    json.dump(metadata, handle, ensure_ascii=False, indent=2)
-```
-
-`model_loader.py` sẽ kiểm tra metadata trước khi load, từ chối mismatch về model,
-mapping, feature order, patch size, preprocessing, architecture hoặc phiên bản
-không tương thích. CNN cần khôi phục đúng kiến trúc và normalization; sklearn
-load toàn bộ fitted pipeline. `predictor.py` gọi chung preprocessing/features.
-Hiện cả hai chỉ là docstring scaffold, chưa có hàm thực thi.
-
-Sau khi train và có model+metadata thật, mở `src/inference/infer_<model>.ipynb`,
-chọn run ID, ảnh mới và Run All. Thiếu checkpoint thì hoàn thành training trước.
-Ảnh mới không cần mask để dự đoán; chấm điểm cần mask ground truth đã xác minh.
-Latency dùng warmup, lặp nhiều lần và ghi patch/batch/device/hardware; tách thời
-gian load, feature và predict, đồng bộ CUDA khi đo GPU.
-
-## 7. Kết quả và thí nghiệm
-
-Mỗi run dùng thư mục mới, tạo với `mkdir(..., exist_ok=False)`:
-
-```text
-results/metrics/<model>/<run_id>/   # metrics.json/CSV, config, nhận xét
-results/figures/<run_id>/          # confusion matrix, tuning/ablation, CNN curves PNG
-results/predictions/<run_id>/      # Summary dự đoán nhỏ CSV/JSON
-```
-
-Lưu hyperparameters, Accuracy, per-class Precision/Recall/F1, Macro-F1,
-confusion matrix, training/inference time, feature ablation và nhận xét;
-CNN thêm learning curves. So sánh model bằng cùng split/mapping và điều kiện
-đo. Metadata ghi seed, split, phiên bản và Git SHA để tái lập. Không ghi đè cũ
-âm thầm. K-Means không dùng nhãn khi clustering; ARI/NMI chỉ là phân tích post-hoc.
-
-`.gitignore` cho phép config YAML, manifest văn bản, metadata.json an toàn,
-metrics CSV/JSON và PNG trong `results/figures/` ở mọi run con. Raw/processed,
-model weights, feature cache, log và artifact lớn bị chặn. Gitignore không thể
-lọc theo dung lượng hoặc nội dung bí mật; chỉ stage tệp nhỏ đã review. Không
-commit ảnh RUGD kể cả khi đặt trong thư mục figures; chia sẻ plot lớn ngoài Git.
-Không dùng `git add -f` để vượt các quy tắc này.
-
-## 8. Git workflow và review
-
-Đọc `AGENTS.md` và skill phù hợp trước khi làm việc. Tạo branch theo nhiệm vụ:
-`feat/data-preprocessing`, `feat/feature-extraction`, `feat/knn`, `feat/svm`,
-`feat/random-forest`, `feat/cnn`, `feat/evaluation`.
-
-Ví dụ sau khi đã bàn giao/review thay đổi hiện tại và working tree sạch:
 
 ```bash
-git switch main
-git pull --ff-only origin main
-git switch -c feat/knn
-# Thực hiện nhiệm vụ, chạy checks rồi kiểm tra diff
-git status --short
-git diff
-git add src/models/knn.py src/training/train_knn.ipynb src/inference/infer_knn.ipynb configs/knn.yaml
-git diff --cached
-git commit -m "feat: add KNN baseline"
-git push -u origin feat/knn
+conda activate ML-terrain
+python -m src.features.feature_extractor --mode audit \
+  --csv data/datasets/results_ML/rugd_knn_output/features_hsv_lbp_hog_new_split.csv \
+  --dataset-dir data/datasets/rugd_data --chunk-size 1024 \
+  --samples-per-group 1 --report reports/my_feature_audit.json
 ```
 
-Mở Pull Request vào main và nhờ Huy review trước khi merge. Không force push,
-không tự sửa notebook người khác khi chưa trao đổi. Gặp conflict hoặc lỗi quyền
-thì báo rõ, không xóa công việc của thành viên khác. Dữ liệu/checkpoint lớn có
-hướng dẫn lấy từ kho ngoài Git. **Riêng thay đổi refactor hiện tại dừng để chủ
-repo review trước commit và push.**
+---
 
-## 9. Kiểm tra và bước tiếp theo
+## 11. Kiểm tra offline và quy tắc Git
 
 ```bash
-python -m compileall src
+conda activate ML-terrain
+python -m compileall -q src tests
 python -m unittest discover -s tests -v
 git diff --check
 git status --short
 ```
 
-Smoke tests kiểm tra import, cây thư mục, tất cả notebook bằng nbformat, YAML,
-đường dẫn config, chạy cell scaffold theo thứ tự từ root/thư mục notebook, và
-quy tắc gitignore cho artifact bị chặn cùng metadata/figure được giữ. Không cần
-RUGD hoặc checkpoint thật. Đọc 7 skill trong `.agents/skills/` theo nhiệm vụ:
-bootstrap, dữ liệu, feature, classical ML, CNN, evaluation và model-inference.
-
-TODO: xác minh taxonomy/mapping/split/policies → triển khai preprocessing với
-test RGB/mask tổng hợp → descriptors → baseline/tuning từng model → checkpoint
-thật/inference → so sánh cuối cùng. Backend/frontend chưa thuộc giai đoạn này.
+- Làm việc trên branch theo nhiệm vụ (`feat/cnn`, `feat/knn`, `feat/svm`, `feat/random-forest`, `feat/evaluation`, ...), không `git reset --hard`, không `git clean`, không force push, không commit dữ liệu ảnh/CSV lớn/weights/video/USD.
+- Tham khảo thêm [reports/architecture.md](reports/architecture.md), [reports/dataset_reaudit_v2.md](reports/dataset_reaudit_v2.md), [reports/dataset_compatibility_audit.md](reports/dataset_compatibility_audit.md) và [reports/project_refactor_report.md](reports/project_refactor_report.md).

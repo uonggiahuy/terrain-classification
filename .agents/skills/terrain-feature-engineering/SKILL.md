@@ -1,22 +1,22 @@
 ---
 name: terrain-feature-engineering
-description: Implement and explain Color Histogram, Local Binary Patterns (LBP), and Histogram of Oriented Gradients (HOG) descriptors for terrain patches with deterministic vector outputs. Use for hand-crafted feature experiments.
+description: Reuse and validate the existing 1,822-d Color Histogram (HSV), LBP, and HOG feature pipeline for Traditional ML terrain patches. Use for feature loading, verification, and inference feature extraction.
 ---
 
-# Terrain feature engineering
+# Terrain Feature Engineering (HSV + LBP + HOG)
 
-1. Define a typed, testable feature interface `extract_features(rgb_patch, config) -> 1D numeric array`.
-2. Color Histogram: document color space (RGB/HSV), channel bins, normalization and output dimension. Ensure consistent input image conversion.
-3. LBP: document grayscale conversion, `P`, radius `R`, method and histogram normalization. Use fixed-length representation.
-4. HOG: document image size, orientations, pixels-per-cell, cells-per-block, channel/grayscale choice and vector dimensions.
-5. Provide isolated feature sets (`color`, `lbp`, `hog`) and concatenated combinations with explicit, versioned feature configuration and column order.
-6. Never fit a `StandardScaler` using validation or test. Use sklearn `Pipeline` or training-fitted transforms, keep RF scaling optional and document why.
-7. Save compact metadata with vector dimensions, source split ID, preprocessing version and feature configuration; large caches stay untracked by Git.
-8. Test determinism, finite numeric values, expected lengths, shape mismatches, uniform-texture edge cases and train/validation/test consistency.
-9. For teaching value, supply visualization of feature distributions and explanation of which terrain cues each descriptor captures.
+## Reuse Existing Feature CSV & Modules
+- The repository already implements deterministic 64×64 RGB feature extraction in `src/features/`:
+  - `color_histogram.py`: Pillow HSV, 16 bins/channel, range `[0, 256)`, per-channel L1 normalization → 48 dims (`hsv_h_00..15`, `hsv_s_00..15`, `hsv_v_00..15`).
+  - `lbp.py`: Pillow grayscale `L`, uniform LBP (`P=8`, `R=1`), 1-pixel border cropped, 10 L1-normalized bins → 10 dims (`lbp_00..09`).
+  - `hog.py`: Pillow grayscale `L`, 9 orientations, `8x8` cell, `2x2` block, `L2-Hys`, `transform_sqrt=False` → 1,764 dims (`hog_0000..1763`).
+  - `feature_extractor.py`: concatenates HSV → LBP → HOG into `float32` vector of shape `(1822,)` matching `configs/features.yaml`.
+  - `dataset_features.py`: chunked audit and streaming NPY export.
+- **Do NOT** re-run feature extraction on the 136,060 RUGD patches: `data/datasets/results_ML/rugd_knn_output/features_hsv_lbp_hog_new_split.csv` (aligned to `rugd_seq_split_v2`, raw unscaled HSV/LBP/HOG shared across KNN, SVM, and Random Forest) is verified valid with 0/136,060 vector differences vs legacy CSV and `0.0` float32 diff between `FeatureExtractor` and `rugd_features.py`.
+- **Do NOT** modify stored feature values in `features_hsv_lbp_hog_new_split.csv` or legacy `features_hsv_lbp_hog-001.csv`.
 
-## Acceptance
-Reproducible feature matrices and clean, documented interfaces usable by KNN/SVM/RF without model-specific copies.
-
-## Architecture integration
-Implement descriptors in `src/features/color_histogram.py`, `lbp.py`, `hog.py`; compose only in `feature_extractor.py`. `configs/features.yaml` defines ordering and conventions; record output dimension once verified. Training and inference call the same code; `experiments/feature_analysis.ipynb` explains ablations rather than duplicating extraction. Cache feature arrays outside Git, preserve feature version/order in checkpoint metadata. Architecture-only tasks create docstrings/TODOs, not algorithms.
+## Leakage-Safe Preprocessing & Inference Consistency
+- Never fit `StandardScaler`, PCA, feature selection, or resampling on Validation or Test data; fit transforms strictly on Train inside a `sklearn.pipeline.Pipeline`.
+- Random Forest does not require feature scaling (document this choice).
+- During static, realtime, or simulation inference, Traditional ML predictors must call the shared `FeatureExtractor` on RGB uint8 `64x64x3` patches (converting OpenCV BGR to RGB first) so feature order and dimensions match training exactly.
+- `src/features/dataset_features.py` supports logical `v2` splits whose physical `patch_path` directory still carries `v1` folder names, while preserving strict sequence/frame leakage checks.
