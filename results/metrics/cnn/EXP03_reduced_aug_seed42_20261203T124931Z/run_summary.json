@@ -1,0 +1,19 @@
+{
+  "run_id": "EXP03_reduced_aug_seed42_20261203T124931Z",
+  "experiment_id": "EXP03",
+  "run_status": "Completed",
+  "best_epoch": 3,
+  "epochs_completed": 10,
+  "target_epochs": 30,
+  "early_stopped": true,
+  "best_val_macro_f1": 0.6160299177288325,
+  "optimizer_steps_to_best": 1600,
+  "total_optimizer_steps": 5337,
+  "attempted_optimizer_steps_to_best": 1602,
+  "attempted_optimizer_steps": 5340,
+  "training_time_to_best_sec": 30.57357035899986,
+  "total_training_time_sec": 109.17531006199988,
+  "timing_scope": "includes_train_and_validation_excludes_checkpoint_io_and_normalization_cache",
+  "updated_at_utc": "2026-12-03T12:51:20.805522+00:00",
+  "error": null
+}

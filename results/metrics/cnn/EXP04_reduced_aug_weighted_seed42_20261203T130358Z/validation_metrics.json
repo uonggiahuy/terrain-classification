@@ -1,0 +1,171 @@
+{
+  "accuracy": 0.9243263757115749,
+  "balanced_accuracy": 0.6576867604711564,
+  "macro_precision": 0.6162202140565161,
+  "macro_recall": 0.6576867604711564,
+  "macro_f1": 0.6216035702928088,
+  "weighted_f1": 0.9243830307121946,
+  "per_class": {
+    "asphalt": {
+      "precision": 0.9558541266794626,
+      "recall": 0.8726635514018691,
+      "f1": 0.9123664122137405,
+      "support": 1712
+    },
+    "dirt": {
+      "precision": 0.18604651162790697,
+      "recall": 0.18604651162790697,
+      "f1": 0.18604651162790697,
+      "support": 43
+    },
+    "grass": {
+      "precision": 0.9526903455578015,
+      "recall": 0.9673557151932757,
+      "f1": 0.959967023108072,
+      "support": 20463
+    },
+    "gravel": {
+      "precision": 0.7922654821008623,
+      "recall": 0.7431372549019608,
+      "f1": 0.7669153914253194,
+      "support": 4080
+    },
+    "rock": {
+      "precision": 0.19424460431654678,
+      "recall": 0.5192307692307693,
+      "f1": 0.28272251308900526,
+      "support": 52
+    }
+  },
+  "confusion_matrix": [
+    [
+      1494,
+      0,
+      0,
+      142,
+      76
+    ],
+    [
+      0,
+      8,
+      13,
+      21,
+      1
+    ],
+    [
+      17,
+      29,
+      19795,
+      608,
+      14
+    ],
+    [
+      52,
+      5,
+      970,
+      3032,
+      21
+    ],
+    [
+      0,
+      1,
+      0,
+      24,
+      27
+    ]
+  ],
+  "normalized_confusion_matrix": [
+    [
+      0.872664,
+      0.0,
+      0.0,
+      0.082944,
+      0.044393
+    ],
+    [
+      0.0,
+      0.186047,
+      0.302326,
+      0.488372,
+      0.023256
+    ],
+    [
+      0.000831,
+      0.001417,
+      0.967356,
+      0.029712,
+      0.000684
+    ],
+    [
+      0.012745,
+      0.001225,
+      0.237745,
+      0.743137,
+      0.005147
+    ],
+    [
+      0.0,
+      0.019231,
+      0.0,
+      0.461538,
+      0.519231
+    ]
+  ],
+  "classification_report": {
+    "asphalt": {
+      "precision": 0.9558541266794626,
+      "recall": 0.8726635514018691,
+      "f1-score": 0.9123664122137405,
+      "support": 1712.0
+    },
+    "dirt": {
+      "precision": 0.18604651162790697,
+      "recall": 0.18604651162790697,
+      "f1-score": 0.18604651162790697,
+      "support": 43.0
+    },
+    "grass": {
+      "precision": 0.9526903455578015,
+      "recall": 0.9673557151932757,
+      "f1-score": 0.959967023108072,
+      "support": 20463.0
+    },
+    "gravel": {
+      "precision": 0.7922654821008623,
+      "recall": 0.7431372549019608,
+      "f1-score": 0.7669153914253194,
+      "support": 4080.0
+    },
+    "rock": {
+      "precision": 0.19424460431654678,
+      "recall": 0.5192307692307693,
+      "f1-score": 0.28272251308900526,
+      "support": 52.0
+    },
+    "accuracy": 0.9243263757115749,
+    "macro avg": {
+      "precision": 0.6162202140565161,
+      "recall": 0.6576867604711564,
+      "f1-score": 0.6216035702928088,
+      "support": 26350.0
+    },
+    "weighted avg": {
+      "precision": 0.9253081097692794,
+      "recall": 0.9243263757115749,
+      "f1-score": 0.9243830307121946,
+      "support": 26350.0
+    }
+  },
+  "run_id": "EXP04_reduced_aug_weighted_seed42_20261203T130358Z",
+  "experiment_id": "EXP04",
+  "run_status": "Completed",
+  "best_epoch": 3,
+  "epochs_completed": 10,
+  "early_stopped": true,
+  "optimizer_steps_to_best": 1600,
+  "total_optimizer_steps": 5336,
+  "attempted_optimizer_steps": 5340,
+  "training_time_to_best_sec": 30.169756540999515,
+  "total_training_time_sec": 107.23509882399867,
+  "timing_scope": "includes_train_and_validation_excludes_checkpoint_io_and_normalization_cache"
+}

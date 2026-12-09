@@ -1,0 +1,258 @@
+{
+  "run_id": "EXP02_reduced_baseline_seed42_20261203T123811Z",
+  "experiment_id": "EXP02",
+  "preset_name": "reduced_baseline",
+  "model_name": "custom_cnn",
+  "class_names": [
+    "asphalt",
+    "dirt",
+    "grass",
+    "gravel",
+    "rock"
+  ],
+  "class_to_index": {
+    "asphalt": 0,
+    "dirt": 1,
+    "grass": 2,
+    "gravel": 3,
+    "rock": 4
+  },
+  "dataset_version": "WilliamBonilla62/RUGD@ee289541664a8346a869ef81eeca93a76f557120",
+  "split_identifier": "rugd_seq_split_v2",
+  "dataset_variant": "reduced",
+  "manifest_sha256": "4d5f0dcdab24af83a7085616adc70ad590c549da3592488103d789c73c027794",
+  "patch_size": 64,
+  "feature_configuration": null,
+  "feature_order": null,
+  "preprocessing_configuration": {
+    "color_space": "RGB",
+    "pixel_scale": "0_to_1",
+    "normalization": {
+      "mean": [
+        0.4266690703791591,
+        0.4148535931880394,
+        0.39741857062583635
+      ],
+      "std": [
+        0.22904475357390566,
+        0.223083139112211,
+        0.22651778973501296
+      ]
+    },
+    "use_augmentation": false,
+    "augmentation": null
+  },
+  "model_architecture": {
+    "name": "custom_cnn",
+    "input_channels": 3,
+    "image_size": 64,
+    "num_classes": 5,
+    "filters": [
+      32,
+      64,
+      128
+    ],
+    "dropout": 0.3
+  },
+  "hyperparameters": {
+    "epochs": 30,
+    "batch_size": 64,
+    "learning_rate": 0.001,
+    "optimizer": "adam",
+    "loss": "cross_entropy",
+    "early_stopping_patience": 7,
+    "selection_metric": "macro_f1",
+    "seed": 42,
+    "use_amp": true,
+    "num_workers": 4,
+    "use_scheduler": false,
+    "weight_decay": 0.0,
+    "use_weighted_loss": false,
+    "use_weighted_sampler": false
+  },
+  "seed": 42,
+  "best_epoch": 3,
+  "validation_metrics": {
+    "accuracy": 0.9382922201138519,
+    "balanced_accuracy": 0.7008466327431274,
+    "macro_precision": 0.6178009429121587,
+    "macro_recall": 0.7008466327431274,
+    "macro_f1": 0.6034096858552707,
+    "weighted_f1": 0.938128889634265,
+    "per_class": {
+      "asphalt": {
+        "precision": 0.9646074646074646,
+        "recall": 0.8755841121495327,
+        "f1": 0.9179424372320881,
+        "support": 1712
+      },
+      "dirt": {
+        "precision": 0.1111111111111111,
+        "recall": 0.023255813953488372,
+        "f1": 0.038461538461538464,
+        "support": 43
+      },
+      "grass": {
+        "precision": 0.9545454545454546,
+        "recall": 0.9862190294678199,
+        "f1": 0.9701237831991347,
+        "support": 20463
+      },
+      "gravel": {
+        "precision": 0.8877369668246445,
+        "recall": 0.7345588235294118,
+        "f1": 0.8039163090128756,
+        "support": 4080
+      },
+      "rock": {
+        "precision": 0.17100371747211895,
+        "recall": 0.8846153846153846,
+        "f1": 0.2866043613707165,
+        "support": 52
+      }
+    },
+    "confusion_matrix": [
+      [
+        1499,
+        0,
+        0,
+        109,
+        104
+      ],
+      [
+        0,
+        1,
+        31,
+        10,
+        1
+      ],
+      [
+        6,
+        6,
+        20181,
+        255,
+        15
+      ],
+      [
+        49,
+        2,
+        929,
+        2997,
+        103
+      ],
+      [
+        0,
+        0,
+        1,
+        5,
+        46
+      ]
+    ],
+    "normalized_confusion_matrix": [
+      [
+        0.875584,
+        0.0,
+        0.0,
+        0.063668,
+        0.060748
+      ],
+      [
+        0.0,
+        0.023256,
+        0.72093,
+        0.232558,
+        0.023256
+      ],
+      [
+        0.000293,
+        0.000293,
+        0.986219,
+        0.012462,
+        0.000733
+      ],
+      [
+        0.01201,
+        0.00049,
+        0.227696,
+        0.734559,
+        0.025245
+      ],
+      [
+        0.0,
+        0.0,
+        0.019231,
+        0.096154,
+        0.884615
+      ]
+    ],
+    "classification_report": {
+      "asphalt": {
+        "precision": 0.9646074646074646,
+        "recall": 0.8755841121495327,
+        "f1-score": 0.9179424372320881,
+        "support": 1712.0
+      },
+      "dirt": {
+        "precision": 0.1111111111111111,
+        "recall": 0.023255813953488372,
+        "f1-score": 0.038461538461538464,
+        "support": 43.0
+      },
+      "grass": {
+        "precision": 0.9545454545454546,
+        "recall": 0.9862190294678199,
+        "f1-score": 0.9701237831991347,
+        "support": 20463.0
+      },
+      "gravel": {
+        "precision": 0.8877369668246445,
+        "recall": 0.7345588235294118,
+        "f1-score": 0.8039163090128756,
+        "support": 4080.0
+      },
+      "rock": {
+        "precision": 0.17100371747211895,
+        "recall": 0.8846153846153846,
+        "f1-score": 0.2866043613707165,
+        "support": 52.0
+      },
+      "accuracy": 0.9382922201138519,
+      "macro avg": {
+        "precision": 0.6178009429121587,
+        "recall": 0.7008466327431274,
+        "f1-score": 0.6034096858552707,
+        "support": 26350.0
+      },
+      "weighted avg": {
+        "precision": 0.9419320080266602,
+        "recall": 0.9382922201138519,
+        "f1-score": 0.938128889634265,
+        "support": 26350.0
+      }
+    },
+    "best_epoch": 3,
+    "optimizer_steps_to_best": 1599,
+    "attempted_optimizer_steps_to_best": 1602,
+    "training_time_to_best_sec": 15.527346476000275
+  },
+  "training_timestamp": "2026-12-03T12:39:04.686246+00:00",
+  "git_commit_sha": "d7ac1b9fc0e0eb2248fc607266382d95362082ee",
+  "library_versions": {
+    "numpy": "2.4.6",
+    "pandas": "2.3.3",
+    "Pillow": "12.3.0",
+    "scikit-learn": "1.9.1",
+    "torch": "2.15.0",
+    "torchvision": "0.29.2",
+    "PyYAML": "6.0.4"
+  },
+  "run_tracking": {
+    "run_status": "Completed",
+    "epochs_completed": 10,
+    "total_optimizer_steps": 5337,
+    "attempted_optimizer_steps": 5340,
+    "total_training_time_sec": 53.47036215500157,
+    "early_stopped": true,
+    "timing_scope": "includes_train_and_validation_excludes_checkpoint_io_and_normalization_cache"
+  }
+}

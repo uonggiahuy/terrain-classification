@@ -1,0 +1,1091 @@
+"""Reusable dataset, normalization, augmentation, checkpoint, and evaluation helpers for CNN.
+
+Import-safe: no dataset reading, GPU allocation, or training side effects on import.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+import hashlib
+from importlib.metadata import PackageNotFoundError, version
+import json
+import os
+from pathlib import Path
+import random
+import subprocess
+from typing import Any, Sequence
+
+import numpy as np
+import pandas as pd
+from PIL import Image
+from sklearn.metrics import (
+    accuracy_score,
+    balanced_accuracy_score,
+    classification_report,
+    confusion_matrix,
+    f1_score,
+    precision_score,
+    recall_score,
+)
+import torch
+from torch.utils.data import DataLoader, Dataset, WeightedRandomSampler
+from torchvision import transforms
+from torchvision.transforms import InterpolationMode
+
+SPLITS = ("train", "val", "test")
+REQUIRED_MANIFEST_COLUMNS = ("patch_path", "split", "sequence", "frame", "label")
+
+
+def seed_everything(seed: int, deterministic_cudnn: bool = False) -> None:
+    """Seed Python, NumPy, and PyTorch CPU/CUDA RNGs reproducibly."""
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+    if deterministic_cudnn and hasattr(torch.backends, "cudnn"):
+        torch.backends.cudnn.deterministic = True
+        torch.backends.cudnn.benchmark = False
+
+
+def _to_cpu_uint8(tensor: torch.Tensor) -> torch.Tensor:
+    """Normalize a PyTorch RNG state tensor onto CPU uint8 (ByteTensor)."""
+    return tensor.detach().to(device="cpu", dtype=torch.uint8)
+
+
+def capture_rng_states() -> dict[str, Any]:
+    """Capture Python, NumPy, and CPU-normalized PyTorch CPU/CUDA RNG states."""
+    cuda_states = None
+    if torch.cuda.is_available():
+        cuda_states = [_to_cpu_uint8(s) for s in torch.cuda.get_rng_state_all()]
+    return {
+        "python": random.getstate(),
+        "numpy": np.random.get_state(),
+        "torch_cpu": _to_cpu_uint8(torch.get_rng_state()),
+        "torch_cuda": cuda_states,
+    }
+
+
+def restore_rng_states(states: dict[str, Any]) -> None:
+    """Restore previously captured RNG states safely across CPU/CUDA map_location."""
+    if states.get("python") is not None:
+        random.setstate(states["python"])
+    if states.get("numpy") is not None:
+        np.random.set_state(states["numpy"])
+    if states.get("torch_cpu") is not None:
+        torch.set_rng_state(_to_cpu_uint8(states["torch_cpu"]))
+    if states.get("torch_cuda") is not None and torch.cuda.is_available():
+        cuda_states = [_to_cpu_uint8(s) for s in states["torch_cuda"]]
+        if len(cuda_states) == torch.cuda.device_count():
+            torch.cuda.set_rng_state_all(cuda_states)
+
+
+def make_dataloader_generator(seed: int) -> torch.Generator:
+    """Create a seeded CPU torch.Generator for reproducible DataLoader shuffling."""
+    gen = torch.Generator(device="cpu")
+    gen.manual_seed(int(seed))
+    return gen
+
+
+def seed_worker(worker_id: int) -> None:
+    """Seed NumPy and Python RNG inside each DataLoader worker from PyTorch's worker seed."""
+    worker_seed = torch.initial_seed() % (2 ** 32)
+    np.random.seed(worker_seed)
+    random.seed(worker_seed)
+
+
+class LossAccumulator:
+    """Exact epoch-level loss accumulator for unweighted or weighted CrossEntropyLoss(reduction='mean').
+
+    For weighted CrossEntropyLoss(weight=w, reduction='mean'), PyTorch divides the sum of
+    per-sample weighted losses by sum(w[targets]) rather than batch_size. Using batch_size
+    as the weight skews epoch averages whenever batch sizes or class counts vary.
+    """
+
+    def __init__(self) -> None:
+        self.numerator: float = 0.0
+        self.denominator: float = 0.0
+
+    def update(
+        self,
+        batch_loss_mean: float,
+        targets: torch.Tensor,
+        class_weights: torch.Tensor | None = None,
+    ) -> None:
+        """Accumulate one batch mean loss weighted by its true CrossEntropy denominator."""
+        if targets.numel() == 0:
+            return
+        if class_weights is None:
+            denom = float(targets.numel())
+        else:
+            w = class_weights.detach().to(device=targets.device, dtype=torch.float64)
+            denom = float(w[targets].sum().item())
+        self.numerator += float(batch_loss_mean) * denom
+        self.denominator += denom
+
+    def compute(self) -> float:
+        """Return exact epoch mean loss across all accumulated samples."""
+        if self.denominator <= 0.0:
+            return 0.0
+        return self.numerator / self.denominator
+
+
+def compute_file_sha256(path: str | Path) -> str:
+    """Compute SHA-256 hex digest of a file using 1 MiB streaming chunks."""
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as handle:
+        while chunk := handle.read(1024 * 1024):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def safe_git_sha(project_root: Path) -> str | None:
+    """Return current Git commit SHA or None if git is unavailable."""
+    try:
+        res = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=project_root,
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=True,
+        )
+        return res.stdout.strip() or None
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def collect_library_versions() -> dict[str, str]:
+    """Collect installed versions of key training and evaluation libraries."""
+    packages = ("numpy", "pandas", "Pillow", "scikit-learn", "torch", "torchvision", "PyYAML")
+    versions: dict[str, str] = {}
+    for pkg in packages:
+        try:
+            versions[pkg] = version(pkg)
+        except PackageNotFoundError:
+            versions[pkg] = "not_installed"
+    return versions
+
+
+def load_and_validate_cnn_manifest(
+    manifest_path: str | Path,
+    dataset_root: str | Path,
+    class_mapping: dict[str, int],
+    verify_files: bool = False,
+) -> pd.DataFrame:
+    """Load a CNN manifest CSV and enforce logical split v2 and zero leakage contracts.
+
+    Always treats the manifest `split` column as the single source of truth;
+    never infers split from directory names inside `patch_path`.
+    """
+    m_path = Path(manifest_path)
+    root = Path(dataset_root).resolve()
+    if not m_path.is_file():
+        raise FileNotFoundError(f"Manifest file not found: {m_path}")
+
+    df = pd.read_csv(m_path, keep_default_na=False)
+    missing_cols = set(REQUIRED_MANIFEST_COLUMNS) - set(df.columns)
+    if missing_cols:
+        raise ValueError(f"Manifest missing required columns: {sorted(missing_cols)}")
+    if df.empty:
+        raise ValueError(f"Manifest is empty: {m_path}")
+
+    req = list(REQUIRED_MANIFEST_COLUMNS)
+    if df[req].isna().any().any() or (df[req] == "").any().any():
+        raise ValueError("Manifest contains missing or empty required values.")
+    if df["patch_path"].duplicated().any():
+        raise ValueError("Manifest contains duplicate patch_path entries.")
+    if not set(df["split"]).issubset(SPLITS):
+        raise ValueError(f"Invalid split values: {sorted(set(df['split']) - set(SPLITS))}")
+    if not set(df["label"]).issubset(class_mapping):
+        raise ValueError(f"Unknown class labels: {sorted(set(df['label']) - set(class_mapping))}")
+    if (df.groupby("sequence")["split"].nunique() > 1).any():
+        raise ValueError("Sequence leakage detected across splits in manifest.")
+    if (df.groupby(["sequence", "frame"])["split"].nunique() > 1).any():
+        raise ValueError("Frame leakage detected across splits in manifest.")
+    if "size" in df.columns and not (pd.to_numeric(df["size"]) == 64).all():
+        raise ValueError("Expected patch size 64 for all rows in manifest.")
+
+    for rel_str in df["patch_path"]:
+        rel = Path(rel_str)
+        if rel.is_absolute():
+            raise ValueError(f"Absolute patch_path is forbidden: {rel_str}")
+        resolved = (root / rel).resolve()
+        if not resolved.is_relative_to(root):
+            raise ValueError(f"Unsafe patch_path escaping dataset_root: {rel_str}")
+        if verify_files and not resolved.is_file():
+            raise FileNotFoundError(f"Missing patch image on disk: {resolved}")
+
+    return df
+
+
+class RUGDPatchDataset(Dataset):
+    """Custom PyTorch Dataset reading 64x64 RGB patches from a validated manifest CSV.
+
+    Split selection is driven strictly by `manifest_df['split'] == split`, ignoring
+    folder names inside `patch_path`.
+    """
+
+    def __init__(
+        self,
+        manifest_df: pd.DataFrame,
+        dataset_root: str | Path,
+        split: str,
+        class_mapping: dict[str, int],
+        transform: Any = None,
+        image_size: int = 64,
+        return_metadata: bool = False,
+    ) -> None:
+        if split not in SPLITS:
+            raise ValueError(f"split must be one of {SPLITS}, got {split!r}")
+        if not class_mapping or sorted(class_mapping.values()) != list(range(len(class_mapping))):
+            raise ValueError("class_mapping must assign contiguous integer IDs 0..K-1.")
+
+        self.dataset_root = Path(dataset_root)
+        self.split = split
+        self.class_mapping = dict(class_mapping)
+        self.transform = transform
+        self.image_size = int(image_size)
+        self.return_metadata = bool(return_metadata)
+
+        sub = manifest_df[manifest_df["split"] == split].reset_index(drop=True)
+        if sub.empty:
+            raise ValueError(f"No rows found for split={split!r} in manifest.")
+        unknown = set(sub["label"]) - set(self.class_mapping)
+        if unknown:
+            raise ValueError(f"Manifest split={split!r} contains unmapped labels: {sorted(unknown)}")
+
+        self.df = sub
+        self.patch_paths = sub["patch_path"].tolist()
+        self.labels_str = sub["label"].tolist()
+        self.targets = [self.class_mapping[lbl] for lbl in self.labels_str]
+        self.sequences = sub["sequence"].tolist()
+        self.frames = sub["frame"].tolist()
+
+    def __len__(self) -> int:
+        return len(self.patch_paths)
+
+    def __getitem__(self, index: int) -> tuple[Any, ...]:
+        rel_path = self.patch_paths[index]
+        full_path = self.dataset_root / rel_path
+        try:
+            with Image.open(full_path) as img:
+                if img.mode != "RGB":
+                    img = img.convert("RGB")
+                else:
+                    img.load()
+                if img.size != (self.image_size, self.image_size):
+                    raise ValueError(
+                        f"Expected image size {(self.image_size, self.image_size)}, got {img.size} at {full_path}"
+                    )
+                rgb_img = img.copy()
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"Invalid patch image at {full_path}: {exc}") from exc
+
+        tensor = self.transform(rgb_img) if self.transform is not None else transforms.ToTensor()(rgb_img)
+        target = int(self.targets[index])
+        if not self.return_metadata:
+            return tensor, target
+        meta = {
+            "patch_path": rel_path,
+            "sequence": self.sequences[index],
+            "frame": self.frames[index],
+            "split": self.split,
+            "label": self.labels_str[index],
+        }
+        return tensor, target, meta
+
+
+def compute_streaming_rgb_stats(
+    manifest_df: pd.DataFrame,
+    dataset_root: str | Path,
+    class_mapping: dict[str, int],
+    image_size: int = 64,
+    batch_size: int = 256,
+    num_workers: int = 0,
+    max_samples: int | None = None,
+    seed: int = 42,
+) -> tuple[list[float], list[float], int]:
+    """Compute exact pixel-wise RGB mean and std in [0, 1] strictly from `split == 'train'`."""
+    train_df = manifest_df[manifest_df["split"] == "train"].reset_index(drop=True)
+    if train_df.empty:
+        raise ValueError("Cannot compute normalization stats: manifest has no 'train' rows.")
+    if max_samples is not None and max_samples < len(train_df):
+        train_df = train_df.sample(n=max_samples, random_state=seed).reset_index(drop=True)
+
+    dataset = RUGDPatchDataset(
+        manifest_df=train_df,
+        dataset_root=dataset_root,
+        split="train",
+        class_mapping=class_mapping,
+        transform=transforms.ToTensor(),
+        image_size=image_size,
+        return_metadata=False,
+    )
+    loader = DataLoader(
+        dataset,
+        batch_size=batch_size,
+        shuffle=False,
+        num_workers=num_workers,
+        pin_memory=False,
+    )
+
+    channel_sum = torch.zeros(3, dtype=torch.float64)
+    channel_sq_sum = torch.zeros(3, dtype=torch.float64)
+    total_pixels = 0
+    for images, _ in loader:
+        batch_pixels = images.shape[0] * images.shape[2] * images.shape[3]
+        total_pixels += batch_pixels
+        imgs64 = images.to(dtype=torch.float64)
+        channel_sum += imgs64.sum(dim=(0, 2, 3))
+        channel_sq_sum += (imgs64 * imgs64).sum(dim=(0, 2, 3))
+
+    mean = channel_sum / total_pixels
+    var = (channel_sq_sum / total_pixels) - (mean * mean)
+    std = torch.sqrt(torch.clamp(var, min=1e-12))
+    return [float(v) for v in mean.tolist()], [float(v) for v in std.tolist()], len(dataset)
+
+
+def get_or_compute_train_full_normalization(
+    manifest_full_path: str | Path,
+    dataset_root: str | Path,
+    cache_path: str | Path,
+    class_mapping: dict[str, int],
+    split_version: str = "rugd_seq_split_v2",
+    image_size: int = 64,
+    batch_size: int = 256,
+    num_workers: int = 4,
+    compute_full_if_missing: bool = True,
+    preview_samples: int = 512,
+    seed: int = 42,
+) -> dict[str, Any]:
+    """Load fingerprinted Train Full RGB normalization stats or compute them via streaming.
+
+    When `compute_full_if_missing=False` and no valid cache exists yet, computes quick
+    preview stats on `preview_samples` Train Full images without writing the official cache.
+    """
+    m_path = Path(manifest_full_path)
+    c_path = Path(cache_path)
+    manifest_sha = compute_file_sha256(m_path)
+
+    if c_path.is_file():
+        cached = json.loads(c_path.read_text(encoding="utf-8"))
+        matches = (
+            cached.get("manifest_sha256") == manifest_sha
+            and cached.get("split_version") == split_version
+            and cached.get("split_used") == "train"
+            and cached.get("image_size") == image_size
+            and cached.get("color_space") == "RGB"
+            and cached.get("pixel_scale") == "0_to_1"
+            and isinstance(cached.get("mean"), list)
+            and isinstance(cached.get("std"), list)
+            and len(cached["mean"]) == 3
+            and len(cached["std"]) == 3
+        )
+        if matches:
+            cached["loaded_from_cache"] = True
+            cached["is_official_full_stats"] = True
+            return cached
+
+    manifest_df = load_and_validate_cnn_manifest(m_path, dataset_root, class_mapping)
+    max_samples = None if compute_full_if_missing else preview_samples
+    mean, std, num_images = compute_streaming_rgb_stats(
+        manifest_df=manifest_df,
+        dataset_root=dataset_root,
+        class_mapping=class_mapping,
+        image_size=image_size,
+        batch_size=batch_size,
+        num_workers=num_workers if compute_full_if_missing else 0,
+        max_samples=max_samples,
+        seed=seed,
+    )
+    payload: dict[str, Any] = {
+        "mean": mean,
+        "std": std,
+        "num_train_images": int(num_images),
+        "manifest_path": str(m_path),
+        "manifest_sha256": manifest_sha,
+        "split_version": split_version,
+        "split_used": "train",
+        "image_size": int(image_size),
+        "color_space": "RGB",
+        "pixel_scale": "0_to_1",
+        "computed_at_utc": datetime.now(timezone.utc).isoformat(),
+        "loaded_from_cache": False,
+        "is_official_full_stats": bool(compute_full_if_missing),
+    }
+    if compute_full_if_missing:
+        c_path.parent.mkdir(parents=True, exist_ok=True)
+        tmp_path = c_path.with_suffix(".json.tmp")
+        tmp_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+        os.replace(tmp_path, c_path)
+    return payload
+
+
+def build_cnn_transforms(
+    mean: Sequence[float],
+    std: Sequence[float],
+    use_augmentation: bool = False,
+    aug_config: dict[str, Any] | None = None,
+    image_size: int = 64,
+) -> tuple[transforms.Compose, transforms.Compose]:
+    """Build train (optional terrain-safe augmentation) and deterministic eval transforms."""
+    eval_transform = transforms.Compose([
+        transforms.ToTensor(),
+        transforms.Normalize(mean=list(mean), std=list(std)),
+    ])
+    if not use_augmentation:
+        return eval_transform, eval_transform
+
+    cfg = aug_config or {}
+    flip_p = float(cfg.get("horizontal_flip_p", 0.5))
+    rot_deg = float(cfg.get("rotation_degrees", 10))
+    pad_px = int(cfg.get("reflect_pad", 6))
+    cj = cfg.get("color_jitter", {})
+    blur_p = float(cfg.get("gaussian_blur_p", 0.15))
+    blur_k = int(cfg.get("gaussian_blur_kernel_size", 3))
+    blur_sigma = tuple(float(v) for v in cfg.get("gaussian_blur_sigma", (0.1, 1.0)))
+
+    ops: list[Any] = [transforms.RandomHorizontalFlip(p=flip_p)]
+    if rot_deg > 0:
+        if pad_px > 0:
+            ops.append(transforms.Pad(padding=pad_px, padding_mode="reflect"))
+        ops.append(transforms.RandomRotation(degrees=rot_deg, interpolation=InterpolationMode.BILINEAR))
+        if pad_px > 0:
+            ops.append(transforms.CenterCrop(image_size))
+    if cj:
+        ops.append(
+            transforms.ColorJitter(
+                brightness=float(cj.get("brightness", 0.15)),
+                contrast=float(cj.get("contrast", 0.15)),
+                saturation=float(cj.get("saturation", 0.15)),
+                hue=float(cj.get("hue", 0.02)),
+            )
+        )
+    if blur_p > 0:
+        ops.append(
+            transforms.RandomApply(
+                [transforms.GaussianBlur(kernel_size=blur_k, sigma=blur_sigma)],
+                p=blur_p,
+            )
+        )
+    ops.extend([
+        transforms.ToTensor(),
+        transforms.Normalize(mean=list(mean), std=list(std)),
+    ])
+    return transforms.Compose(ops), eval_transform
+
+
+def denormalize_tensor(
+    tensor: torch.Tensor,
+    mean: Sequence[float],
+    std: Sequence[float],
+) -> np.ndarray:
+    """Convert a normalized (3, H, W) tensor back into an (H, W, 3) float image in [0, 1]."""
+    img = tensor.detach().cpu().clone()
+    for c in range(3):
+        img[c] = img[c] * float(std[c]) + float(mean[c])
+    return np.clip(img.permute(1, 2, 0).numpy(), 0.0, 1.0)
+
+
+def compute_class_weights_from_train(
+    train_df: pd.DataFrame,
+    class_mapping: dict[str, int],
+) -> tuple[torch.Tensor, pd.DataFrame]:
+    """Compute inverse-sqrt normalized class weights strictly from the Train split."""
+    if train_df.empty:
+        raise ValueError("train_df cannot be empty when computing class weights.")
+    if not (train_df["split"] == "train").all():
+        raise ValueError("Class weights must be computed strictly from 'train' split rows.")
+
+    ordered_classes = sorted(class_mapping, key=class_mapping.__getitem__)
+    counts_series = train_df["label"].value_counts()
+    counts = np.array([int(counts_series.get(name, 0)) for name in ordered_classes], dtype=np.float64)
+    if np.any(counts <= 0):
+        raise ValueError(f"Every class must have >= 1 train sample, got counts={counts.tolist()}")
+
+    raw_weights = 1.0 / np.sqrt(counts)
+    norm_weights = raw_weights / raw_weights.mean()
+    total = float(counts.sum())
+    summary = pd.DataFrame({
+        "class_index": [class_mapping[name] for name in ordered_classes],
+        "class_name": ordered_classes,
+        "train_samples": counts.astype(int),
+        "class_ratio_pct": np.round(100.0 * counts / total, 2),
+        "class_weight": np.round(norm_weights, 6),
+    })
+    return torch.tensor(norm_weights, dtype=torch.float32), summary
+
+
+def build_weighted_random_sampler(
+    train_df: pd.DataFrame,
+    class_mapping: dict[str, int],
+) -> WeightedRandomSampler:
+    """Optional WeightedRandomSampler (disabled in EXP01-EXP04 by default)."""
+    weights_tensor, _ = compute_class_weights_from_train(train_df, class_mapping)
+    sample_weights = torch.tensor(
+        [float(weights_tensor[class_mapping[lbl]]) for lbl in train_df["label"]],
+        dtype=torch.double,
+    )
+    return WeightedRandomSampler(weights=sample_weights, num_samples=len(sample_weights), replacement=True)
+
+
+def resolve_experiment_config(
+    cnn_cfg: dict[str, Any],
+    dataset_cfg: dict[str, Any],
+    experiment_id: str,
+    overrides: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Merge configs/cnn.yaml, configs/dataset.yaml, preset (EXP01-EXP04), and notebook overrides."""
+    presets = cnn_cfg.get("experiment_presets", {})
+    if experiment_id not in presets:
+        raise ValueError(f"Unknown EXPERIMENT_ID {experiment_id!r}; expected one of {sorted(presets)}")
+    preset = presets[experiment_id]
+    ov = overrides or {}
+
+    model_cfg = dict(cnn_cfg["model"])
+    if ov.get("filters") is not None:
+        model_cfg["filters"] = [int(v) for v in ov["filters"]]
+    if ov.get("dropout") is not None:
+        model_cfg["dropout"] = float(ov["dropout"])
+
+    train_cfg = dict(cnn_cfg["training"])
+    for key in ("epochs", "batch_size", "learning_rate", "early_stopping_patience", "seed", "use_amp", "num_workers", "use_scheduler", "weight_decay"):
+        if ov.get(key) is not None:
+            train_cfg[key] = ov[key]
+
+    variant = str(ov.get("dataset_variant") or preset["dataset_variant"])
+    if variant not in ("full", "reduced"):
+        raise ValueError(f"Invalid dataset_variant: {variant!r}")
+
+    use_aug = bool(preset["use_augmentation"] if ov.get("use_augmentation") is None else ov["use_augmentation"])
+    use_weighted = bool(preset["use_weighted_loss"] if ov.get("use_weighted_loss") is None else ov["use_weighted_loss"])
+    use_sampler = bool(preset.get("use_weighted_sampler", False) if ov.get("use_weighted_sampler") is None else ov["use_weighted_sampler"])
+
+    return {
+        "experiment_id": experiment_id,
+        "preset_name": preset["name"],
+        "description": preset.get("description", ""),
+        "dataset_variant": variant,
+        "manifest_rel_path": dataset_cfg["cnn_variants"][variant]["manifest"],
+        "manifest_full_rel_path": dataset_cfg["cnn_variants"]["full"]["manifest"],
+        "manifest_reduced_rel_path": dataset_cfg["cnn_variants"]["reduced"]["manifest"],
+        "dataset_root_rel_path": dataset_cfg["paths"]["dataset_root"],
+        "split_version": dataset_cfg["split"]["canonical_identifier"],
+        "dataset_version": dataset_cfg["dataset_version"],
+        "class_mapping": dict(dataset_cfg["class_mapping"]),
+        "class_names": sorted(dataset_cfg["class_mapping"], key=dataset_cfg["class_mapping"].__getitem__),
+        "use_augmentation": use_aug,
+        "use_weighted_loss": use_weighted,
+        "use_weighted_sampler": use_sampler,
+        "augmentation": dict(cnn_cfg.get("augmentation", {})),
+        "normalization_cache_rel_path": cnn_cfg.get("normalization_cache_path", "data/processed/cnn_train_full_normalization_v2.json"),
+        "model": model_cfg,
+        "training": train_cfg,
+    }
+
+
+class EarlyStopping:
+    """Stop training when Validation Macro-F1 fails to improve for `patience` epochs."""
+
+    def __init__(self, patience: int = 7, min_delta: float = 1e-6) -> None:
+        if patience <= 0:
+            raise ValueError(f"patience must be positive, got {patience}")
+        self.patience = int(patience)
+        self.min_delta = float(min_delta)
+        self.best_score: float = -float("inf")
+        self.best_epoch: int = 0
+        self.counter: int = 0
+        self.should_stop: bool = False
+
+    def step(self, score: float, epoch: int) -> bool:
+        """Update state with current epoch metric; return True if new best."""
+        if score > self.best_score + self.min_delta:
+            self.best_score = float(score)
+            self.best_epoch = int(epoch)
+            self.counter = 0
+            return True
+        self.counter += 1
+        if self.counter >= self.patience:
+            self.should_stop = True
+        return False
+
+    def state_dict(self) -> dict[str, Any]:
+        """Serialize early stopping state for checkpoint resume."""
+        return {
+            "patience": self.patience,
+            "min_delta": self.min_delta,
+            "best_score": self.best_score,
+            "best_epoch": self.best_epoch,
+            "counter": self.counter,
+            "should_stop": self.should_stop,
+        }
+
+    def load_state_dict(self, state: dict[str, Any]) -> None:
+        """Restore early stopping state from checkpoint."""
+        self.patience = int(state["patience"])
+        self.min_delta = float(state["min_delta"])
+        self.best_score = float(state["best_score"])
+        self.best_epoch = int(state["best_epoch"])
+        self.counter = int(state["counter"])
+        self.should_stop = bool(state["should_stop"])
+
+
+def save_json_atomic(path: str | Path, payload: Any) -> None:
+    """Atomically write JSON with fsync and temp-file cleanup on failure."""
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = target.with_name(f"{target.name}.{os.getpid()}.tmp")
+    try:
+        with tmp_path.open("w", encoding="utf-8") as handle:
+            json.dump(payload, handle, indent=2, ensure_ascii=False)
+            handle.write("\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp_path, target)
+    finally:
+        if tmp_path.exists():
+            tmp_path.unlink(missing_ok=True)
+
+
+def save_cnn_checkpoint(path: str | Path, payload: dict[str, Any]) -> None:
+    """Atomically save a PyTorch CNN checkpoint dictionary with fsync and cleanup."""
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = target.with_name(f"{target.name}.{os.getpid()}.tmp")
+    try:
+        with tmp_path.open("wb") as handle:
+            torch.save(payload, handle)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp_path, target)
+    finally:
+        if tmp_path.exists():
+            tmp_path.unlink(missing_ok=True)
+
+
+def load_cnn_checkpoint(path: str | Path, map_location: str | torch.device = "cpu") -> dict[str, Any]:
+    """Load a trusted local PyTorch CNN checkpoint and keep RNG/generator states on CPU uint8."""
+    ckpt = torch.load(Path(path), map_location=map_location, weights_only=False)
+    rng = ckpt.get("rng_states")
+    if isinstance(rng, dict):
+        if rng.get("torch_cpu") is not None:
+            rng["torch_cpu"] = _to_cpu_uint8(rng["torch_cpu"])
+        if rng.get("torch_cuda") is not None:
+            rng["torch_cuda"] = [_to_cpu_uint8(s) for s in rng["torch_cuda"]]
+    if ckpt.get("dataloader_generator_state") is not None:
+        ckpt["dataloader_generator_state"] = _to_cpu_uint8(ckpt["dataloader_generator_state"])
+    return ckpt
+
+
+def validate_execution_flags(
+    run_training: bool,
+    run_test_evaluation: bool,
+    resume_training: bool,
+    resume_run_id: str | None,
+) -> None:
+    """Prevent unsafe flag combinations in the notebook central configuration cell."""
+    if run_training and run_test_evaluation:
+        raise ValueError(
+            "Không cho phép bật đồng thời RUN_TRAINING=True và RUN_TEST_EVALUATION=True. "
+            "Hãy train và chọn mô hình tốt nhất trên Validation trước khi đánh giá Test."
+        )
+    if resume_training and not run_training:
+        raise ValueError("RESUME_TRAINING=True yêu cầu RUN_TRAINING=True.")
+    if resume_training and not resume_run_id:
+        raise ValueError("RESUME_TRAINING=True yêu cầu chỉ định RESUME_RUN_ID.")
+
+
+def validate_evaluation_checkpoint(
+    checkpoint: dict[str, Any],
+    expected_run_id: str,
+    dataset_cfg: dict[str, Any],
+    project_root: Path,
+    metadata_path: str | Path | None = None,
+) -> dict[str, Any]:
+    """Verify checkpoint & metadata consistency against current dataset/split before evaluation."""
+    required = (
+        "model_state_dict", "architecture_config", "class_mapping",
+        "normalization", "dataset_variant", "split_version", "manifest_sha256",
+    )
+    missing = [k for k in required if k not in checkpoint]
+    if missing:
+        raise ValueError(f"Evaluation checkpoint missing required fields: {missing}")
+
+    if checkpoint.get("run_id") is not None and checkpoint.get("run_id") != expected_run_id:
+        raise ValueError(
+            f"Evaluation run_id mismatch: expected {expected_run_id!r}, checkpoint has {checkpoint.get('run_id')!r}"
+        )
+    if checkpoint["class_mapping"] != dataset_cfg["class_mapping"]:
+        raise ValueError(
+            f"Evaluation class_mapping mismatch: checkpoint={checkpoint['class_mapping']} != dataset.yaml={dataset_cfg['class_mapping']}"
+        )
+    canonical_split = dataset_cfg["split"]["canonical_identifier"]
+    if checkpoint["split_version"] != canonical_split:
+        raise ValueError(
+            f"Evaluation split_version mismatch: checkpoint={checkpoint['split_version']!r} != {canonical_split!r}"
+        )
+
+    variant = checkpoint["dataset_variant"]
+    if variant not in dataset_cfg.get("cnn_variants", {}):
+        raise ValueError(f"Unknown checkpoint dataset_variant {variant!r}")
+    manifest_path = project_root / dataset_cfg["cnn_variants"][variant]["manifest"]
+    if not manifest_path.is_file():
+        raise FileNotFoundError(f"Manifest for checkpoint variant {variant!r} not found: {manifest_path}")
+    actual_sha = compute_file_sha256(manifest_path)
+    if checkpoint["manifest_sha256"] != actual_sha:
+        raise ValueError(
+            f"Evaluation manifest SHA-256 mismatch for variant {variant!r}: "
+            f"checkpoint={checkpoint['manifest_sha256'][:12]} != disk={actual_sha[:12]}"
+        )
+
+    if metadata_path is not None:
+        m_path = Path(metadata_path)
+        if not m_path.is_file():
+            raise FileNotFoundError(f"Expected checkpoint metadata.json missing: {m_path}")
+        meta = json.loads(m_path.read_text(encoding="utf-8"))
+        if meta.get("run_id") != expected_run_id:
+            raise ValueError(f"metadata.json run_id mismatch: {meta.get('run_id')!r} != {expected_run_id!r}")
+        if meta.get("class_to_index") != checkpoint["class_mapping"]:
+            raise ValueError("metadata.json class_to_index disagrees with checkpoint.")
+        if meta.get("split_identifier") != checkpoint["split_version"]:
+            raise ValueError("metadata.json split_identifier disagrees with checkpoint.")
+        if meta.get("manifest_sha256") != checkpoint["manifest_sha256"]:
+            raise ValueError("metadata.json manifest_sha256 disagrees with checkpoint.")
+
+    return {
+        "dataset_variant": variant,
+        "manifest_path": manifest_path,
+        "architecture_config": checkpoint["architecture_config"],
+        "normalization": checkpoint["normalization"],
+    }
+
+
+def validate_resume_compatibility(
+    checkpoint: dict[str, Any],
+    effective_config: dict[str, Any],
+    normalization: dict[str, Any],
+    manifest_sha256: str,
+    expected_run_id: str | None = None,
+    allow_extend_epochs: bool = False,
+) -> None:
+    """Reject incompatible or completed checkpoint resume attempts (Resume != Tuning)."""
+    if expected_run_id is not None and checkpoint.get("run_id") != expected_run_id:
+        raise ValueError(
+            f"Resume compatibility mismatch on 'run_id': checkpoint={checkpoint.get('run_id')!r} != {expected_run_id!r}"
+        )
+
+    if checkpoint.get("early_stopped", False) or checkpoint.get("early_stopping_state", {}).get("should_stop", False):
+        raise ValueError(
+            "Cannot resume an already early-stopped run. Start a new tuning run instead."
+        )
+
+    ckpt_exp_cfg = checkpoint.get("experiment_config", {})
+    ckpt_train = ckpt_exp_cfg.get("training", {})
+    cur_train = effective_config.get("training", {})
+
+    checks = [
+        ("experiment_id", checkpoint.get("experiment_id"), effective_config["experiment_id"]),
+        ("dataset_variant", checkpoint.get("dataset_variant"), effective_config["dataset_variant"]),
+        ("split_version", checkpoint.get("split_version"), effective_config["split_version"]),
+        ("manifest_sha256", checkpoint.get("manifest_sha256"), manifest_sha256),
+        ("class_mapping", checkpoint.get("class_mapping"), effective_config["class_mapping"]),
+        ("architecture_config", checkpoint.get("architecture_config"), effective_config["model"]),
+        ("use_augmentation", ckpt_exp_cfg.get("use_augmentation"), effective_config["use_augmentation"]),
+        ("use_weighted_loss", ckpt_exp_cfg.get("use_weighted_loss"), effective_config["use_weighted_loss"]),
+        ("use_weighted_sampler", ckpt_exp_cfg.get("use_weighted_sampler", False), effective_config.get("use_weighted_sampler", False)),
+        ("batch_size", ckpt_train.get("batch_size"), cur_train.get("batch_size")),
+        ("optimizer", ckpt_train.get("optimizer"), cur_train.get("optimizer")),
+        ("use_scheduler", ckpt_train.get("use_scheduler", False), cur_train.get("use_scheduler", False)),
+        ("seed", ckpt_train.get("seed"), cur_train.get("seed")),
+        ("early_stopping_patience", ckpt_train.get("early_stopping_patience"), cur_train.get("early_stopping_patience")),
+        ("selection_metric", ckpt_train.get("selection_metric"), cur_train.get("selection_metric")),
+        ("use_amp", ckpt_train.get("use_amp"), cur_train.get("use_amp")),
+    ]
+    if effective_config.get("use_augmentation"):
+        checks.append(("augmentation", ckpt_exp_cfg.get("augmentation"), effective_config.get("augmentation")))
+
+    for field_name, ckpt_val, cur_val in checks:
+        if ckpt_val != cur_val:
+            raise ValueError(
+                f"Resume compatibility mismatch on '{field_name}': checkpoint={ckpt_val!r} != current={cur_val!r}. "
+                "Create a new run when changing configuration or hyperparameters."
+            )
+
+    for float_field in ("learning_rate", "weight_decay"):
+        c_val = ckpt_train.get(float_field, 0.0 if float_field == "weight_decay" else None)
+        n_val = cur_train.get(float_field, 0.0 if float_field == "weight_decay" else None)
+        if c_val is None or n_val is None or not bool(np.isclose(float(c_val), float(n_val), rtol=1e-9, atol=1e-12)):
+            raise ValueError(
+                f"Resume compatibility mismatch on '{float_field}': checkpoint={c_val!r} != current={n_val!r}"
+            )
+
+    ckpt_norm = checkpoint.get("normalization", {})
+    if not (
+        np.allclose(ckpt_norm.get("mean", []), normalization["mean"], atol=1e-7)
+        and np.allclose(ckpt_norm.get("std", []), normalization["std"], atol=1e-7)
+    ):
+        raise ValueError("Resume compatibility mismatch on 'normalization' statistics.")
+
+    completed_epoch = int(checkpoint.get("epoch", 0))
+    ckpt_epochs = int(ckpt_train.get("epochs", 0))
+    cur_epochs = int(cur_train.get("epochs", 0))
+    if completed_epoch >= cur_epochs:
+        raise ValueError(
+            f"Run already reached completed_epoch={completed_epoch} >= target_epochs={cur_epochs}. "
+            "Set allow_extend_epochs=True with a higher EPOCHS value (without Cosine scheduler) or start a new run."
+        )
+    if cur_epochs != ckpt_epochs:
+        if not allow_extend_epochs:
+            raise ValueError(
+                f"Resume compatibility mismatch on 'epochs': checkpoint={ckpt_epochs} != current={cur_epochs}. "
+                "Set ALLOW_EXTEND_EPOCHS=True if extending target epochs intentionally."
+            )
+        if cur_epochs < ckpt_epochs:
+            raise ValueError(
+                f"Cannot decrease target epochs on resume: checkpoint={ckpt_epochs} -> current={cur_epochs}."
+            )
+        if cur_train.get("use_scheduler", False):
+            raise ValueError(
+                "Cannot extend target epochs on resume while use_scheduler=True (CosineAnnealingLR T_max would shift). "
+                "Start a new tuning run instead."
+            )
+
+
+def build_checkpoint_metadata(
+    run_id: str,
+    effective_config: dict[str, Any],
+    normalization: dict[str, Any],
+    manifest_sha256: str,
+    best_epoch: int,
+    best_val_metrics: dict[str, Any],
+    git_commit_sha: str | None,
+    run_tracking: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Build metadata.json adhering to AGENTS.md and README.md repository conventions."""
+    payload = {
+        "run_id": run_id,
+        "experiment_id": effective_config["experiment_id"],
+        "preset_name": effective_config["preset_name"],
+        "model_name": effective_config["model"]["name"],
+        "class_names": effective_config["class_names"],
+        "class_to_index": effective_config["class_mapping"],
+        "dataset_version": effective_config["dataset_version"],
+        "split_identifier": effective_config["split_version"],
+        "dataset_variant": effective_config["dataset_variant"],
+        "manifest_sha256": manifest_sha256,
+        "patch_size": int(effective_config["model"]["image_size"]),
+        "feature_configuration": None,
+        "feature_order": None,
+        "preprocessing_configuration": {
+            "color_space": "RGB",
+            "pixel_scale": "0_to_1",
+            "normalization": {"mean": normalization["mean"], "std": normalization["std"]},
+            "use_augmentation": effective_config["use_augmentation"],
+            "augmentation": effective_config["augmentation"] if effective_config["use_augmentation"] else None,
+        },
+        "model_architecture": effective_config["model"],
+        "hyperparameters": {
+            **effective_config["training"],
+            "use_weighted_loss": effective_config["use_weighted_loss"],
+            "use_weighted_sampler": effective_config["use_weighted_sampler"],
+        },
+        "seed": int(effective_config["training"]["seed"]),
+        "best_epoch": int(best_epoch),
+        "validation_metrics": best_val_metrics,
+        "training_timestamp": datetime.now(timezone.utc).isoformat(),
+        "git_commit_sha": git_commit_sha,
+        "library_versions": collect_library_versions(),
+    }
+    if run_tracking is not None:
+        payload["run_tracking"] = dict(run_tracking)
+    return payload
+
+
+def compute_classification_metrics(
+    y_true: Sequence[int],
+    y_pred: Sequence[int],
+    class_names: Sequence[str],
+) -> dict[str, Any]:
+    """Compute unified multi-class metrics and confusion matrices in canonical class order."""
+    labels = list(range(len(class_names)))
+    y_t = np.asarray(y_true, dtype=np.int64)
+    y_p = np.asarray(y_pred, dtype=np.int64)
+
+    acc = float(accuracy_score(y_t, y_p))
+    bal_acc = float(balanced_accuracy_score(y_t, y_p))
+    macro_p = float(precision_score(y_t, y_p, labels=labels, average="macro", zero_division=0))
+    macro_r = float(recall_score(y_t, y_p, labels=labels, average="macro", zero_division=0))
+    macro_f1 = float(f1_score(y_t, y_p, labels=labels, average="macro", zero_division=0))
+    weighted_f1 = float(f1_score(y_t, y_p, labels=labels, average="weighted", zero_division=0))
+
+    p_cls = precision_score(y_t, y_p, labels=labels, average=None, zero_division=0)
+    r_cls = recall_score(y_t, y_p, labels=labels, average=None, zero_division=0)
+    f_cls = f1_score(y_t, y_p, labels=labels, average=None, zero_division=0)
+    cm = confusion_matrix(y_t, y_p, labels=labels)
+    row_sums = cm.sum(axis=1, keepdims=True)
+    cm_norm = np.divide(cm.astype(np.float64), np.where(row_sums == 0, 1, row_sums))
+    support = cm.sum(axis=1)
+
+    per_class = {
+        name: {
+            "precision": float(p_cls[idx]),
+            "recall": float(r_cls[idx]),
+            "f1": float(f_cls[idx]),
+            "support": int(support[idx]),
+        }
+        for idx, name in enumerate(class_names)
+    }
+    report_dict = classification_report(
+        y_t, y_p, labels=labels, target_names=list(class_names), output_dict=True, zero_division=0
+    )
+    return {
+        "accuracy": acc,
+        "balanced_accuracy": bal_acc,
+        "macro_precision": macro_p,
+        "macro_recall": macro_r,
+        "macro_f1": macro_f1,
+        "weighted_f1": weighted_f1,
+        "per_class": per_class,
+        "confusion_matrix": cm.tolist(),
+        "normalized_confusion_matrix": np.round(cm_norm, 6).tolist(),
+        "classification_report": report_dict,
+    }
+
+
+def build_predictions_dataframe(
+    metadata_rows: Sequence[dict[str, Any]],
+    y_true: Sequence[int],
+    probs: np.ndarray,
+    class_names: Sequence[str],
+) -> pd.DataFrame:
+    """Build Ensemble-compatible prediction DataFrame aligned to canonical class order."""
+    probs = np.asarray(probs, dtype=np.float64)
+    n_samples = len(metadata_rows)
+    if probs.shape != (n_samples, len(class_names)):
+        raise ValueError(f"Expected probs shape {(n_samples, len(class_names))}, got {probs.shape}")
+    if len(y_true) != n_samples:
+        raise ValueError("Length mismatch between metadata_rows and y_true.")
+    if n_samples > 0 and not np.allclose(probs.sum(axis=1), 1.0, atol=1e-4):
+        raise ValueError("Predicted probability rows must sum to ~1.0.")
+
+    pred_indices = np.argmax(probs, axis=1)
+    confidences = np.max(probs, axis=1)
+    records = []
+    for i, meta in enumerate(metadata_rows):
+        true_idx = int(y_true[i])
+        pred_idx = int(pred_indices[i])
+        row = {
+            "patch_path": meta["patch_path"],
+            "sequence": meta["sequence"],
+            "frame": meta["frame"],
+            "split": meta["split"],
+            "true_label": class_names[true_idx],
+            "predicted_label": class_names[pred_idx],
+            "true_class_index": true_idx,
+            "predicted_class_index": pred_idx,
+            "confidence": float(confidences[i]),
+        }
+        for c_idx, c_name in enumerate(class_names):
+            row[f"prob_{c_name}"] = float(probs[i, c_idx])
+        records.append(row)
+    return pd.DataFrame(records)
+
+
+def scan_completed_experiments(
+    metrics_root: str | Path,
+    presets: dict[str, Any],
+) -> pd.DataFrame:
+    """Scan saved CNN experiment runs honestly, distinguishing Completed/Interrupted/Failed/Not Run."""
+    root = Path(metrics_root)
+    recorded_runs: list[dict[str, Any]] = []
+    if root.is_dir():
+        for run_dir in sorted(p for p in root.iterdir() if p.is_dir()):
+            cfg_file = run_dir / "config.json"
+            if not cfg_file.is_file():
+                continue
+            cfg_data = json.loads(cfg_file.read_text(encoding="utf-8"))
+            val_file = run_dir / "validation_metrics.json"
+            summary_file = run_dir / "run_summary.json"
+            hist_file = run_dir / "training_history.csv"
+
+            val_data = json.loads(val_file.read_text(encoding="utf-8")) if val_file.is_file() else {}
+            summary_data = json.loads(summary_file.read_text(encoding="utf-8")) if summary_file.is_file() else {}
+
+            # Never infer Completed solely from validation_metrics.json or best_model.pth
+            if summary_data and summary_data.get("run_status"):
+                run_status = str(summary_data["run_status"])
+            elif val_data.get("run_status"):
+                run_status = str(val_data["run_status"])
+            else:
+                run_status = "Unknown (incomplete)"
+
+            epochs_completed = summary_data.get("epochs_completed", val_data.get("epochs_completed"))
+            total_time_sec = summary_data.get("total_training_time_sec", val_data.get("total_training_time_sec"))
+            total_steps = summary_data.get("total_optimizer_steps", val_data.get("total_optimizer_steps"))
+            attempted_steps = summary_data.get("attempted_optimizer_steps", val_data.get("attempted_optimizer_steps"))
+            early_stopped = summary_data.get("early_stopped", val_data.get("early_stopped"))
+
+            if (epochs_completed is None or total_time_sec is None or total_steps is None) and hist_file.is_file():
+                hdf = pd.read_csv(hist_file)
+                if not hdf.empty:
+                    if epochs_completed is None:
+                        epochs_completed = int(hdf["epoch"].iloc[-1])
+                    if total_time_sec is None and "epoch_duration_sec" in hdf.columns:
+                        total_time_sec = float(hdf["epoch_duration_sec"].sum())
+                    if total_steps is None and "total_optimizer_steps" in hdf.columns:
+                        total_steps = int(hdf["total_optimizer_steps"].iloc[-1])
+                    if attempted_steps is None and "total_attempted_optimizer_steps" in hdf.columns:
+                        attempted_steps = int(hdf["total_attempted_optimizer_steps"].iloc[-1])
+
+            per_class = val_data.get("per_class", {})
+            recorded_runs.append({
+                "run_id": run_dir.name,
+                "experiment_id": cfg_data.get("experiment_id", run_dir.name.split("_")[0]),
+                "run_status": run_status,
+                "dataset": cfg_data.get("dataset_variant"),
+                "augmentation": cfg_data.get("use_augmentation"),
+                "weighted_loss": cfg_data.get("use_weighted_loss"),
+                "best_epoch": val_data.get("best_epoch", summary_data.get("best_epoch")),
+                "epochs_completed": epochs_completed,
+                "early_stopped": early_stopped,
+                "best_val_accuracy": val_data.get("accuracy"),
+                "best_val_macro_f1": val_data.get("macro_f1"),
+                "balanced_accuracy": val_data.get("balanced_accuracy"),
+                "dirt_recall": per_class.get("dirt", {}).get("recall"),
+                "rock_recall": per_class.get("rock", {}).get("recall"),
+                "optimizer_steps_to_best": val_data.get("optimizer_steps_to_best", summary_data.get("optimizer_steps_to_best")),
+                "total_optimizer_steps": total_steps,
+                "attempted_optimizer_steps": attempted_steps,
+                "training_time_to_best_sec": val_data.get("training_time_to_best_sec", summary_data.get("training_time_to_best_sec")),
+                "total_training_time_sec": total_time_sec,
+            })
+
+    rows: list[dict[str, Any]] = []
+    for exp_id, preset in presets.items():
+        matches = [r for r in recorded_runs if r["experiment_id"] == exp_id]
+        if matches:
+            rows.extend(matches)
+        else:
+            rows.append({
+                "run_id": None,
+                "experiment_id": exp_id,
+                "run_status": "Not Run",
+                "dataset": preset["dataset_variant"],
+                "augmentation": preset["use_augmentation"],
+                "weighted_loss": preset["use_weighted_loss"],
+                "best_epoch": None,
+                "epochs_completed": None,
+                "early_stopped": None,
+                "best_val_accuracy": None,
+                "best_val_macro_f1": None,
+                "balanced_accuracy": None,
+                "dirt_recall": None,
+                "rock_recall": None,
+                "optimizer_steps_to_best": None,
+                "total_optimizer_steps": None,
+                "attempted_optimizer_steps": None,
+                "training_time_to_best_sec": None,
+                "total_training_time_sec": None,
+            })
+    return pd.DataFrame(rows)

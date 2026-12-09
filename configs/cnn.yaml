@@ -1,31 +1,98 @@
-# Starter values only; not tuned or trained.
-schema_version: 1
-stage: scaffold
-model: cnn
+# Baseline configuration for Custom PyTorch CNN (single source of truth shared with train_cnn.ipynb).
+# Hyperparameters here are baseline starting points, not tuned optimal values.
+schema_version: 2
+stage: ready_for_training
+model_type: cnn
 dataset_config: configs/dataset.yaml
 feature_config: null
-# Seed is shared: read it from dataset.yaml rather than duplicating it here.
-run_id: null  # Assign a unique ID before writing any real artifacts.
+run_id: null  # Assign a unique experiment_run_id before saving real artifacts.
 checkpoint_dir: checkpoints/cnn
-checkpoint_filename: model.pth
+checkpoint_filename: best_model.pth
+last_checkpoint_filename: last_model.pth
 metadata_filename: metadata.json
 metrics_dir: results/metrics/cnn
-figures_dir: results/figures
-predictions_dir: results/predictions
-selection_metric: macro_f1
+figures_dir: results/figures/cnn
+predictions_dir: results/predictions/cnn
+normalization_cache_path: data/processed/cnn_train_full_normalization_v2.json
 scaling: not_applicable
-baseline:
-  architecture: baseline_todo
+
+model:
+  name: custom_cnn
+  input_channels: 3
+  image_size: 64
+  num_classes: 5
+  filters: [32, 64, 128]
+  dropout: 0.3
+
+training:
+  epochs: 30
+  batch_size: 64
   learning_rate: 0.001
-  batch_size: 32
-  epochs: 20
-  optimizer: Adam
-  loss: CrossEntropyLoss
-search:
-  learning_rate: [0.0001, 0.001]
-  batch_size: [16, 32]
+  optimizer: adam
+  loss: cross_entropy
+  early_stopping_patience: 7
+  selection_metric: macro_f1
+  seed: 42
+  use_amp: true
+  num_workers: 4
+  use_scheduler: false
+  weight_decay: 0.0
+
+dataset:
+  variant: full  # full | reduced
+  use_augmentation: false
+  use_weighted_loss: false
+  use_weighted_sampler: false
+
+augmentation:
+  horizontal_flip_p: 0.5
+  rotation_degrees: 10
+  reflect_pad: 6
+  color_jitter:
+    brightness: 0.15
+    contrast: 0.15
+    saturation: 0.15
+    hue: 0.02
+  gaussian_blur_p: 0.15
+  gaussian_blur_kernel_size: 3
+  gaussian_blur_sigma: [0.1, 1.0]
 
 image_preprocessing:
-  resize: [64, 64]
-  normalization: null  # Define and record before training.
+  input_size: [64, 64]
+  color_space: RGB
+  normalization: null  # Computed from Train Full only and cached at normalization_cache_path.
   augmentation_split: train
+
+experiment_presets:
+  EXP01:
+    name: full_baseline
+    description: "Full Baseline (no aug, no weighted loss)"
+    dataset_variant: full
+    use_augmentation: false
+    use_weighted_loss: false
+    use_weighted_sampler: false
+  EXP02:
+    name: reduced_baseline
+    description: "Reduced Baseline (undersampling only)"
+    dataset_variant: reduced
+    use_augmentation: false
+    use_weighted_loss: false
+    use_weighted_sampler: false
+  EXP03:
+    name: reduced_aug
+    description: "Reduced + Data Augmentation"
+    dataset_variant: reduced
+    use_augmentation: true
+    use_weighted_loss: false
+    use_weighted_sampler: false
+  EXP04:
+    name: reduced_aug_weighted
+    description: "Reduced + Data Augmentation + Weighted Loss"
+    dataset_variant: reduced
+    use_augmentation: true
+    use_weighted_loss: true
+    use_weighted_sampler: false
+
+search:
+  learning_rate: [0.0001, 0.001]
+  batch_size: [32, 64]

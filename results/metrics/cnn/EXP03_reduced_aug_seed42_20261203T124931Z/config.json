@@ -1,0 +1,73 @@
+{
+  "experiment_id": "EXP03",
+  "preset_name": "reduced_aug",
+  "description": "Reduced + Data Augmentation",
+  "dataset_variant": "reduced",
+  "manifest_rel_path": "data/datasets/results_CNN/rugd_cnn_output/manifest_reduced.csv",
+  "manifest_full_rel_path": "data/datasets/results_CNN/rugd_cnn_output/manifest_full.csv",
+  "manifest_reduced_rel_path": "data/datasets/results_CNN/rugd_cnn_output/manifest_reduced.csv",
+  "dataset_root_rel_path": "data/datasets/rugd_data",
+  "split_version": "rugd_seq_split_v2",
+  "dataset_version": "WilliamBonilla62/RUGD@ee289541664a8346a869ef81eeca93a76f557120",
+  "class_mapping": {
+    "asphalt": 0,
+    "dirt": 1,
+    "grass": 2,
+    "gravel": 3,
+    "rock": 4
+  },
+  "class_names": [
+    "asphalt",
+    "dirt",
+    "grass",
+    "gravel",
+    "rock"
+  ],
+  "use_augmentation": true,
+  "use_weighted_loss": false,
+  "use_weighted_sampler": false,
+  "augmentation": {
+    "horizontal_flip_p": 0.5,
+    "rotation_degrees": 10,
+    "reflect_pad": 6,
+    "color_jitter": {
+      "brightness": 0.15,
+      "contrast": 0.15,
+      "saturation": 0.15,
+      "hue": 0.02
+    },
+    "gaussian_blur_p": 0.15,
+    "gaussian_blur_kernel_size": 3,
+    "gaussian_blur_sigma": [
+      0.1,
+      1.0
+    ]
+  },
+  "normalization_cache_rel_path": "data/processed/cnn_train_full_normalization_v2.json",
+  "model": {
+    "name": "custom_cnn",
+    "input_channels": 3,
+    "image_size": 64,
+    "num_classes": 5,
+    "filters": [
+      32,
+      64,
+      128
+    ],
+    "dropout": 0.3
+  },
+  "training": {
+    "epochs": 30,
+    "batch_size": 64,
+    "learning_rate": 0.001,
+    "optimizer": "adam",
+    "loss": "cross_entropy",
+    "early_stopping_patience": 7,
+    "selection_metric": "macro_f1",
+    "seed": 42,
+    "use_amp": true,
+    "num_workers": 4,
+    "use_scheduler": false,
+    "weight_decay": 0.0
+  }
+}
