@@ -1,0 +1,518 @@
+{
+  "source": "data/datasets/features_hsv_lbp_hog-001.csv",
+  "source_bytes": 2720972767,
+  "rows": 136060,
+  "columns": 1831,
+  "feature_columns": 1822,
+  "feature_order_verified": true,
+  "manifest_rows": 136060,
+  "filesystem_patches": 136060,
+  "split_counts": {
+    "val": 25882,
+    "train": 91747,
+    "test": 18431
+  },
+  "class_counts": {
+    "val/grass": 13172,
+    "val/rock": 8499,
+    "val/dirt": 127,
+    "val/gravel": 2372,
+    "train/grass": 68118,
+    "train/gravel": 19071,
+    "train/dirt": 138,
+    "train/asphalt": 4368,
+    "val/asphalt": 1712,
+    "test/grass": 13809,
+    "test/gravel": 4381,
+    "test/dirt": 110,
+    "test/asphalt": 16,
+    "train/rock": 52,
+    "test/rock": 115
+  },
+  "class_mapping": {
+    "asphalt": 0,
+    "dirt": 1,
+    "grass": 2,
+    "gravel": 3,
+    "rock": 4
+  },
+  "split_sequences": {
+    "train": [
+      "park-1",
+      "park-2",
+      "trail",
+      "trail-10",
+      "trail-12",
+      "trail-13",
+      "trail-14",
+      "trail-15",
+      "trail-3",
+      "trail-4",
+      "trail-5",
+      "trail-7"
+    ],
+    "val": [
+      "creek",
+      "park-8",
+      "village"
+    ],
+    "test": [
+      "trail-11",
+      "trail-6",
+      "trail-9"
+    ]
+  },
+  "manifest_sha256": "32ffc5c8dcc4dac65c6e26d841165d35ac4cefacc7a6f423f8ac6591a37b9c58",
+  "mapping_provenance": "configs/dataset.yaml or alphabetical fallback (no prior integer mapping)",
+  "errors": {},
+  "valid_for_conversion": true,
+  "duplicate_feature_vectors": 0,
+  "sampled_numerical_equivalence": true,
+  "comparisons": [
+    {
+      "patch_path": "patches/val/grass/creek/creek_00001_x0_y320.png",
+      "dimensions": [
+        1822,
+        1822
+      ],
+      "blocks": {
+        "hsv": {
+          "max_abs_difference": 6.250000017526958e-09,
+          "mean_abs_difference": 6.485416663300238e-10,
+          "allclose": true
+        },
+        "lbp": {
+          "max_abs_difference": 4.080657950433775e-09,
+          "mean_abs_difference": 1.3793781276916218e-09,
+          "allclose": true
+        },
+        "hog": {
+          "max_abs_difference": 1.4600753772686659e-08,
+          "mean_abs_difference": 1.8969834943984777e-09,
+          "allclose": true
+        },
+        "all": {
+          "max_abs_difference": 1.4600753772686659e-08,
+          "mean_abs_difference": 1.8612528350053085e-09,
+          "allclose": true
+        }
+      }
+    },
+    {
+      "patch_path": "patches/val/rock/creek/creek_00001_x384_y320.png",
+      "dimensions": [
+        1822,
+        1822
+      ],
+      "blocks": {
+        "hsv": {
+          "max_abs_difference": 6.250000017526958e-09,
+          "mean_abs_difference": 7.979166667580606e-10,
+          "allclose": true
+        },
+        "lbp": {
+          "max_abs_difference": 5.241203304695574e-09,
+          "mean_abs_difference": 1.5131372446686164e-09,
+          "allclose": true
+        },
+        "hog": {
+          "max_abs_difference": 1.4314270047055544e-08,
+          "mean_abs_difference": 2.075369235563925e-09,
+          "allclose": true
+        },
+        "all": {
+          "max_abs_difference": 1.4314270047055544e-08,
+          "mean_abs_difference": 2.0386293655246087e-09,
+          "allclose": true
+        }
+      }
+    },
+    {
+      "patch_path": "patches/val/dirt/creek/creek_01811_x192_y256.png",
+      "dimensions": [
+        1822,
+        1822
+      ],
+      "blocks": {
+        "hsv": {
+          "max_abs_difference": 9.374999998534861e-09,
+          "mean_abs_difference": 6.69583333571039e-10,
+          "allclose": true
+        },
+        "lbp": {
+          "max_abs_difference": 3.473701465361856e-09,
+          "mean_abs_difference": 9.274406437276283e-10,
+          "allclose": true
+        },
+        "hog": {
+          "max_abs_difference": 1.2725448583772447e-08,
+          "mean_abs_difference": 1.9241928740686e-09,
+          "allclose": true
+        },
+        "all": {
+          "max_abs_difference": 1.2725448583772447e-08,
+          "mean_abs_difference": 1.885669943087649e-09,
+          "allclose": true
+        }
+      }
+    },
+    {
+      "patch_path": "patches/val/gravel/creek/creek_03956_x192_y320.png",
+      "dimensions": [
+        1822,
+        1822
+      ],
+      "blocks": {
+        "hsv": {
+          "max_abs_difference": 9.374999998534861e-09,
+          "mean_abs_difference": 7.183333325145288e-10,
+          "allclose": true
+        },
+        "lbp": {
+          "max_abs_difference": 4.863586422487742e-09,
+          "mean_abs_difference": 2.8189010597978735e-09,
+          "allclose": true
+        },
+        "hog": {
+          "max_abs_difference": 1.4537811288128921e-08,
+          "mean_abs_difference": 2.1060537165525732e-09,
+          "allclose": true
+        },
+        "all": {
+          "max_abs_difference": 1.4537811288128921e-08,
+          "mean_abs_difference": 2.0734071166615894e-09,
+          "allclose": true
+        }
+      }
+    },
+    {
+      "patch_path": "patches/train/grass/park-1/park-1_00001_x576_y256.png",
+      "dimensions": [
+        1822,
+        1822
+      ],
+      "blocks": {
+        "hsv": {
+          "max_abs_difference": 9.374999998534861e-09,
+          "mean_abs_difference": 5.833333340382144e-10,
+          "allclose": true
+        },
+        "lbp": {
+          "max_abs_difference": 4.0470504725220735e-09,
+          "mean_abs_difference": 1.7682674428864952e-09,
+          "allclose": true
+        },
+        "hog": {
+          "max_abs_difference": 1.2784576397528724e-08,
+          "mean_abs_difference": 1.9438636010397924e-09,
+          "allclose": true
+        },
+        "all": {
+          "max_abs_difference": 1.2784576397528724e-08,
+          "mean_abs_difference": 1.9070571167381413e-09,
+          "allclose": true
+        }
+      }
+    },
+    {
+      "patch_path": "patches/train/gravel/park-1/park-1_00126_x0_y384.png",
+      "dimensions": [
+        1822,
+        1822
+      ],
+      "blocks": {
+        "hsv": {
+          "max_abs_difference": 1.2500000035053915e-08,
+          "mean_abs_difference": 8.718750011149837e-10,
+          "allclose": true
+        },
+        "lbp": {
+          "max_abs_difference": 4.5630645650884816e-09,
+          "mean_abs_difference": 1.8001781440513121e-09,
+          "allclose": true
+        },
+        "hog": {
+          "max_abs_difference": 1.4007186910358627e-08,
+          "mean_abs_difference": 2.0455578759153033e-09,
+          "allclose": true
+        },
+        "all": {
+          "max_abs_difference": 1.4007186910358627e-08,
+          "mean_abs_difference": 2.0132908203120896e-09,
+          "allclose": true
+        }
+      }
+    },
+    {
+      "patch_path": "patches/train/dirt/park-1/park-1_02076_x448_y192.png",
+      "dimensions": [
+        1822,
+        1822
+      ],
+      "blocks": {
+        "hsv": {
+          "max_abs_difference": 1.2499999979542764e-08,
+          "mean_abs_difference": 9.970833329552866e-10,
+          "allclose": true
+        },
+        "lbp": {
+          "max_abs_difference": 6.7180633556152e-09,
+          "mean_abs_difference": 2.8347167994879906e-09,
+          "allclose": true
+        },
+        "hog": {
+          "max_abs_difference": 1.4605712916893054e-08,
+          "mean_abs_difference": 2.1170166124627096e-09,
+          "allclose": true
+        },
+        "all": {
+          "max_abs_difference": 1.4605712916893054e-08,
+          "mean_abs_difference": 2.0914514118336734e-09,
+          "allclose": true
+        }
+      }
+    },
+    {
+      "patch_path": "patches/train/asphalt/park-1/park-1_02881_x256_y256.png",
+      "dimensions": [
+        1822,
+        1822
+      ],
+      "blocks": {
+        "hsv": {
+          "max_abs_difference": 6.249999989771382e-09,
+          "mean_abs_difference": 6.59375000590769e-10,
+          "allclose": true
+        },
+        "lbp": {
+          "max_abs_difference": 3.6190223734466898e-09,
+          "mean_abs_difference": 1.2809005738023682e-09,
+          "allclose": true
+        },
+        "hog": {
+          "max_abs_difference": 1.2060546894510082e-08,
+          "mean_abs_difference": 2.044497304771944e-09,
+          "allclose": true
+        },
+        "all": {
+          "max_abs_difference": 1.2060546894510082e-08,
+          "mean_abs_difference": 2.003815725238249e-09,
+          "allclose": true
+        }
+      }
+    },
+    {
+      "patch_path": "patches/val/asphalt/park-8/park-8_00001_x0_y320.png",
+      "dimensions": [
+        1822,
+        1822
+      ],
+      "blocks": {
+        "hsv": {
+          "max_abs_difference": 1.2499999979542764e-08,
+          "mean_abs_difference": 8.185416663023879e-10,
+          "allclose": true
+        },
+        "lbp": {
+          "max_abs_difference": 4.725189212129166e-09,
+          "mean_abs_difference": 1.2784305586377443e-09,
+          "allclose": true
+        },
+        "hog": {
+          "max_abs_difference": 1.3209152216475673e-08,
+          "mean_abs_difference": 2.082666083860675e-09,
+          "allclose": true
+        },
+        "all": {
+          "max_abs_difference": 1.3209152216475673e-08,
+          "mean_abs_difference": 2.044949109494579e-09,
+          "allclose": true
+        }
+      }
+    },
+    {
+      "patch_path": "patches/test/grass/trail-11/trail-11_00001_x0_y256.png",
+      "dimensions": [
+        1822,
+        1822
+      ],
+      "blocks": {
+        "hsv": {
+          "max_abs_difference": 6.249999989771382e-09,
+          "mean_abs_difference": 9.106249987205912e-10,
+          "allclose": true
+        },
+        "lbp": {
+          "max_abs_difference": 4.080657950433775e-09,
+          "mean_abs_difference": 1.6136009223233217e-09,
+          "allclose": true
+        },
+        "hog": {
+          "max_abs_difference": 1.418609618664135e-08,
+          "mean_abs_difference": 2.1484133288728057e-09,
+          "allclose": true
+        },
+        "all": {
+          "max_abs_difference": 1.418609618664135e-08,
+          "mean_abs_difference": 2.112868892038118e-09,
+          "allclose": true
+        }
+      }
+    },
+    {
+      "patch_path": "patches/test/gravel/trail-11/trail-11_00051_x64_y384.png",
+      "dimensions": [
+        1822,
+        1822
+      ],
+      "blocks": {
+        "hsv": {
+          "max_abs_difference": 6.249999989771382e-09,
+          "mean_abs_difference": 8.683333312827071e-10,
+          "allclose": true
+        },
+        "lbp": {
+          "max_abs_difference": 3.912620533119693e-09,
+          "mean_abs_difference": 1.7302000020202878e-09,
+          "allclose": true
+        },
+        "hog": {
+          "max_abs_difference": 1.4316177354700699e-08,
+          "mean_abs_difference": 2.0660174890670623e-09,
+          "allclose": true
+        },
+        "all": {
+          "max_abs_difference": 1.4316177354700699e-08,
+          "mean_abs_difference": 2.0326217621493254e-09,
+          "allclose": true
+        }
+      }
+    },
+    {
+      "patch_path": "patches/test/dirt/trail-11/trail-11_00961_x64_y448.png",
+      "dimensions": [
+        1822,
+        1822
+      ],
+      "blocks": {
+        "hsv": {
+          "max_abs_difference": 4.37500000116664e-09,
+          "mean_abs_difference": 6.912499984085008e-10,
+          "allclose": true
+        },
+        "lbp": {
+          "max_abs_difference": 3.3590316778076e-09,
+          "mean_abs_difference": 1.8033910767489835e-09,
+          "allclose": true
+        },
+        "hog": {
+          "max_abs_difference": 9.812927248553649e-09,
+          "mean_abs_difference": 1.9814923536478953e-09,
+          "allclose": true
+        },
+        "all": {
+          "max_abs_difference": 9.812927248553649e-09,
+          "mean_abs_difference": 1.9465238323413748e-09,
+          "allclose": true
+        }
+      }
+    },
+    {
+      "patch_path": "patches/test/asphalt/trail-11/trail-11_01681_x320_y320.png",
+      "dimensions": [
+        1822,
+        1822
+      ],
+      "blocks": {
+        "hsv": {
+          "max_abs_difference": 6.250000017526958e-09,
+          "mean_abs_difference": 7.345833329403114e-10,
+          "allclose": true
+        },
+        "lbp": {
+          "max_abs_difference": 3.514232640999815e-09,
+          "mean_abs_difference": 1.805061339288372e-09,
+          "allclose": true
+        },
+        "hog": {
+          "max_abs_difference": 7.302474985815266e-09,
+          "mean_abs_difference": 2.1266416739517398e-09,
+          "allclose": true
+        },
+        "all": {
+          "max_abs_difference": 7.302474985815266e-09,
+          "mean_abs_difference": 2.0882033623627264e-09,
+          "allclose": true
+        }
+      }
+    },
+    {
+      "patch_path": "patches/train/rock/trail-4/trail-4_02361_x448_y320.png",
+      "dimensions": [
+        1822,
+        1822
+      ],
+      "blocks": {
+        "hsv": {
+          "max_abs_difference": 4.999999997368221e-09,
+          "mean_abs_difference": 8.158333323920357e-10,
+          "allclose": true
+        },
+        "lbp": {
+          "max_abs_difference": 4.084625249145546e-09,
+          "mean_abs_difference": 1.1594322224528498e-09,
+          "allclose": true
+        },
+        "hog": {
+          "max_abs_difference": 1.3781738306128943e-08,
+          "mean_abs_difference": 2.061287527050484e-09,
+          "allclose": true
+        },
+        "all": {
+          "max_abs_difference": 1.3781738306128943e-08,
+          "mean_abs_difference": 2.023526630019978e-09,
+          "allclose": true
+        }
+      }
+    },
+    {
+      "patch_path": "patches/test/rock/trail-6/trail-6_01156_x384_y320.png",
+      "dimensions": [
+        1822,
+        1822
+      ],
+      "blocks": {
+        "hsv": {
+          "max_abs_difference": 3.749999977209484e-09,
+          "mean_abs_difference": 6.689583338440223e-10,
+          "allclose": true
+        },
+        "lbp": {
+          "max_abs_difference": 3.129692088821301e-09,
+          "mean_abs_difference": 1.1796371497674318e-09,
+          "allclose": true
+        },
+        "hog": {
+          "max_abs_difference": 1.4810180637425674e-08,
+          "mean_abs_difference": 1.9257541266198405e-09,
+          "allclose": true
+        },
+        "all": {
+          "max_abs_difference": 1.4810180637425674e-08,
+          "mean_abs_difference": 1.888549204653999e-09,
+          "allclose": true
+        }
+      }
+    }
+  ],
+  "tolerances": {
+    "rtol": 1e-05,
+    "atol": 1e-07
+  },
+  "hog_provenance": "reconstructed; original rugd_features.py missing",
+  "limitations": [
+    "Sample equivalence does not prove equivalence for all images.",
+    "No exhaustive pixel hash or near-duplicate image audit.",
+    "Labels checked against manifest/config; original masks not revalidated."
+  ]
+}

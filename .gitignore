@@ -35,7 +35,7 @@ secrets.*
 !/data/splits/**/*.txt
 !/data/splits/**/*.yaml
 !/data/splits/**/*.yml
-# Images, arrays, archives and model binaries anywhere
+# Images, arrays, archives, videos, USD simulation assets and model binaries anywhere
 *.jpg
 *.jpeg
 *.png
@@ -43,6 +43,13 @@ secrets.*
 *.tif
 *.tiff
 *.webp
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.usd
+*.usdc
+*.usdz
 *.npy
 *.npz
 *.parquet
@@ -92,3 +99,7 @@ Desktop.ini
 *.swp
 *.swo
 *~
+# Local feature CSVs, patch manifests and generated feature datasets
+/data/datasets/
+/data/features/
+/data/features-*/
