@@ -19,7 +19,7 @@ class EnsembleConfig:
     """Configuration contract for terrain ensemble prediction and validation tuning."""
 
     method: EnsembleMethod = "soft_voting"
-    class_names: tuple[str, ...] = ("asphalt", "dirt", "grass", "gravel", "rock")
+    class_names: tuple[str, ...] = ("grass", "gravel", "hard_surface", "mulch")
     model_names: tuple[str, ...] = ("knn", "svm", "random_forest", "cnn")
     weights: dict[str, float] | None = None
     calibration_required: tuple[str, ...] = ("svm",)

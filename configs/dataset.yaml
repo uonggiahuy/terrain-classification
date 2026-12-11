@@ -1,28 +1,33 @@
 # Shared dataset configuration for Traditional ML, CNN, Ensemble, Inference, and Simulation.
 # Relative paths are resolved from the repository root.
-schema_version: 2
+#
+# Canonical dataset (from 2026-12-10): rugd_hard_surface_v1 — 4 classes, 173,180
+# 64x64 RGB patches (purity >= 0.80) under data/rugd_hard_surface_data/ (not in Git).
+# hard_surface merges RUGD asphalt + concrete; mulch is new; dirt and rock are dropped
+# (too few Validation/Test patches in the old 5-class set). Same 18 sequences and the
+# same rugd_seq_split_v2 sequence split as the old set. The old 5-class paths remain
+# under legacy_5class for reference only; do not mix results across the two.
+schema_version: 3
 stage: active
 dataset: RUGD
 dataset_version: "WilliamBonilla62/RUGD@ee289541664a8346a869ef81eeca93a76f557120"
-num_classes: 5
-candidate_classes: [grass, dirt, gravel, rock, asphalt]
-class_names: [asphalt, dirt, grass, gravel, rock]
+dataset_variant: rugd_hard_surface_v1
+num_classes: 4
+candidate_classes: [grass, gravel, hard_surface, mulch]
+class_names: [grass, gravel, hard_surface, mulch]
 
-# Canonical integer mapping (alphabetical, matching src/features/dataset_features.py).
-# Team should confirm this shared mapping before training; Ensemble always aligns by class name.
+# Canonical integer mapping (alphabetical). Ensemble always aligns by class name.
 class_mapping:
-  asphalt: 0
-  dirt: 1
-  grass: 2
-  gravel: 3
-  rock: 4
+  grass: 0
+  gravel: 1
+  hard_surface: 2
+  mulch: 3
 
 rugd_source_mapping:
   grass: [grass]
-  dirt: [dirt]
   gravel: [gravel]
-  rock: [rock-bed]
-  asphalt: [asphalt]
+  hard_surface: [asphalt, concrete]
+  mulch: [mulch]
 
 seed: 42
 
@@ -30,20 +35,30 @@ paths:
   raw: data/raw
   processed: data/processed
   splits: data/splits
-  dataset_root: data/datasets/rugd_data
-  patches_root: data/datasets/rugd_data/patches
-  original_manifest: data/datasets/rugd_data/manifest.csv
-  original_sequence_splits: data/datasets/rugd_data/sequence_splits.csv
-  traditional_ml_output_dir: data/datasets/results_ML/rugd_knn_output
-  traditional_ml_features_csv: data/datasets/results_ML/rugd_knn_output/features_hsv_lbp_hog_new_split.csv
-  traditional_ml_sequence_splits: data/datasets/results_ML/rugd_knn_output/sequence_splits_new.csv
-  traditional_ml_patch_counts: data/datasets/results_ML/rugd_knn_output/patch_counts_new.csv
-  traditional_ml_legacy_features_csv: data/datasets/features_hsv_lbp_hog-001.csv
-  cnn_output_dir: data/datasets/results_CNN/rugd_cnn_output
-  cnn_manifest_full: data/datasets/results_CNN/rugd_cnn_output/manifest_full.csv
-  cnn_manifest_reduced: data/datasets/results_CNN/rugd_cnn_output/manifest_reduced.csv
-  cnn_sequence_splits: data/datasets/results_CNN/rugd_cnn_output/sequence_splits_new.csv
-  cnn_sampling_config: data/datasets/results_CNN/rugd_cnn_output/sampling_config.json
+  dataset_root: data/rugd_hard_surface_data
+  patches_root: data/rugd_hard_surface_data/patches
+  manifest: data/rugd_hard_surface_data/manifest.csv
+  sequence_splits: data/rugd_hard_surface_data/sequence_splits_new.csv
+  patch_counts: data/rugd_hard_surface_data/patch_counts.csv
+  # Precomputed 1822-d HSV+LBP+HOG features, rows in manifest order
+  # (arrays X, labels, original_labels, split, feature_names).
+  traditional_ml_features_npz: data/rugd_hard_surface_data/features.npz
+
+# Feature sources for KNN / SVM / Random Forest; model configs pick one via data_variant.
+traditional_ml_variants:
+  hard_surface_v1:
+    format: npz
+    features_npz: data/rugd_hard_surface_data/features.npz
+    manifest: data/rugd_hard_surface_data/manifest.csv
+    split_identifier: rugd_seq_split_v2
+    class_names: [grass, gravel, hard_surface, mulch]
+    class_mapping: {grass: 0, gravel: 1, hard_surface: 2, mulch: 3}
+  legacy_5class:
+    format: csv
+    features_csv: data/datasets/results_ML/rugd_knn_output/features_hsv_lbp_hog_new_split.csv
+    split_identifier: rugd_seq_split_v2
+    class_names: [asphalt, dirt, grass, gravel, rock]
+    class_mapping: {asphalt: 0, dirt: 1, grass: 2, gravel: 3, rock: 4}
 
 split:
   unit: scene_or_sequence
@@ -51,8 +66,10 @@ split:
   ignore_patch_path_directory_split: true
   canonical_identifier: rugd_seq_split_v2
   legacy_identifier: rugd_seq_split_v1
-  manifest: data/datasets/results_CNN/rugd_cnn_output/manifest_full.csv
-  sequence_splits: data/datasets/results_CNN/rugd_cnn_output/sequence_splits_new.csv
+  manifest: data/rugd_hard_surface_data/manifest.csv
+  sequence_splits: data/rugd_hard_surface_data/sequence_splits_new.csv
+  # Re-verified on rugd_hard_surface_v1 (2026-12-10): 0 sequences or (sequence, frame)
+  # in more than one split; manifest split matches sequence_splits_new.csv.
   compatibility_status: synchronized_v2_verified_no_leakage
   ratios:
     train: 0.7
@@ -68,9 +85,18 @@ patch:
 
 cnn_variants:
   full:
-    manifest: data/datasets/results_CNN/rugd_cnn_output/manifest_full.csv
+    manifest: data/rugd_hard_surface_data/manifest.csv
     undersampled: false
   reduced:
-    manifest: data/datasets/results_CNN/rugd_cnn_output/manifest_reduced.csv
-    sampling_config: data/datasets/results_CNN/rugd_cnn_output/sampling_config.json
+    # Not generated yet for rugd_hard_surface_v1. EXP02-EXP04 need a train-only
+    # undersampled manifest (same val/test as full) before they can run.
+    manifest: null
+    sampling_config: null
     undersampled: true
+
+# Old 5-class layout (asphalt, dirt, grass, gravel, rock), kept for reference only.
+legacy_5class:
+  dataset_root: data/datasets/rugd_data
+  traditional_ml_features_csv: data/datasets/results_ML/rugd_knn_output/features_hsv_lbp_hog_new_split.csv
+  cnn_manifest_full: data/datasets/results_CNN/rugd_cnn_output/manifest_full.csv
+  cnn_manifest_reduced: data/datasets/results_CNN/rugd_cnn_output/manifest_reduced.csv

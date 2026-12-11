@@ -22,10 +22,12 @@ from .feature_extractor import FeatureExtractor
 SPLITS = ('train', 'val', 'test')
 META = ['patch_path', 'split', 'sequence', 'frame', 'x', 'y', 'size', 'label', 'purity']
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_DATASET_DIR = Path('data/datasets/rugd_data')
+DEFAULT_DATASET_DIR = Path('data/rugd_hard_surface_data')
+# The canonical rugd_hard_surface_v1 features ship as features.npz (not CSV); the
+# CSV default below is the legacy 5-class table used only by the audit/export CLI.
 DEFAULT_FEATURES_CSV = Path('data/datasets/results_ML/rugd_knn_output/features_hsv_lbp_hog_new_split.csv')
-DEFAULT_MANIFEST = Path('data/datasets/results_CNN/rugd_cnn_output/manifest_full.csv')
-DEFAULT_SEQUENCE_SPLITS = Path('data/datasets/results_ML/rugd_knn_output/sequence_splits_new.csv')
+DEFAULT_MANIFEST = Path('data/rugd_hard_surface_data/manifest.csv')
+DEFAULT_SEQUENCE_SPLITS = Path('data/rugd_hard_surface_data/sequence_splits_new.csv')
 
 
 def class_mapping() -> dict[str, int]:

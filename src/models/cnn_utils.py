@@ -557,7 +557,6 @@ def resolve_experiment_config(
     variant = str(ov.get("dataset_variant") or preset["dataset_variant"])
     if variant not in ("full", "reduced"):
         raise ValueError(f"Invalid dataset_variant: {variant!r}")
-
     use_aug = bool(preset["use_augmentation"] if ov.get("use_augmentation") is None else ov["use_augmentation"])
     use_weighted = bool(preset["use_weighted_loss"] if ov.get("use_weighted_loss") is None else ov["use_weighted_loss"])
     use_sampler = bool(preset.get("use_weighted_sampler", False) if ov.get("use_weighted_sampler") is None else ov["use_weighted_sampler"])
@@ -569,7 +568,7 @@ def resolve_experiment_config(
         "dataset_variant": variant,
         "manifest_rel_path": dataset_cfg["cnn_variants"][variant]["manifest"],
         "manifest_full_rel_path": dataset_cfg["cnn_variants"]["full"]["manifest"],
-        "manifest_reduced_rel_path": dataset_cfg["cnn_variants"]["reduced"]["manifest"],
+        "manifest_reduced_rel_path": dataset_cfg["cnn_variants"]["reduced"].get("manifest"),
         "dataset_root_rel_path": dataset_cfg["paths"]["dataset_root"],
         "split_version": dataset_cfg["split"]["canonical_identifier"],
         "dataset_version": dataset_cfg["dataset_version"],
@@ -1052,8 +1051,7 @@ def scan_completed_experiments(
                 "best_val_accuracy": val_data.get("accuracy"),
                 "best_val_macro_f1": val_data.get("macro_f1"),
                 "balanced_accuracy": val_data.get("balanced_accuracy"),
-                "dirt_recall": per_class.get("dirt", {}).get("recall"),
-                "rock_recall": per_class.get("rock", {}).get("recall"),
+                "hard_surface_recall": per_class.get("hard_surface", {}).get("recall"),
                 "optimizer_steps_to_best": val_data.get("optimizer_steps_to_best", summary_data.get("optimizer_steps_to_best")),
                 "total_optimizer_steps": total_steps,
                 "attempted_optimizer_steps": attempted_steps,
@@ -1080,8 +1078,7 @@ def scan_completed_experiments(
                 "best_val_accuracy": None,
                 "best_val_macro_f1": None,
                 "balanced_accuracy": None,
-                "dirt_recall": None,
-                "rock_recall": None,
+                "hard_surface_recall": None,
                 "optimizer_steps_to_best": None,
                 "total_optimizer_steps": None,
                 "attempted_optimizer_steps": None,

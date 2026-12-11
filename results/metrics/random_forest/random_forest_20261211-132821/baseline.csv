@@ -1,0 +1,2 @@
+max_depth,min_samples_leaf,train_accuracy,train_macro_f1,val_accuracy,val_macro_f1,fit_seconds,val_predict_seconds
+,1,0.9969345217756344,0.9976888007409208,0.8960837887067395,0.8465632445376419,306.7654622580003,1.0747719410001082

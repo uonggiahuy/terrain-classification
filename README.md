@@ -49,30 +49,38 @@ flowchart LR
 
 ## 4. Dataset và hai nhánh dữ liệu
 
-### 4.1. Dataset nguồn (không tải lại, không trích xuất lại)
-- Bộ dữ liệu patch ảnh RGB **64×64** đã được preprocessing sẵn tại `data/datasets/rugd_data/` (**136.060 ảnh PNG**, **18 sequence**, ngưỡng purity ≥ 0.80, `seed = 42`).
-- Nhãn gốc từ `WilliamBonilla62/RUGD` ánh xạ `rock-bed` → `rock`; 5 lớp mục tiêu: `asphalt`, `dirt`, `grass`, `gravel`, `rock` (mapping chuẩn đề xuất trong `configs/dataset.yaml`: `asphalt=0, dirt=1, grass=2, gravel=3, rock=4`).
-- **Quy tắc bất biến:** Không tải lại RUGD, không chạy lại patch extraction, không xóa/di chuyển/sao chép hàng loạt `data/datasets/rugd_data/patches/`, không đổi kích thước hay nhãn patch.
+### 4.1. Dataset chính thức: `rugd_hard_surface_v1` (từ 2026-12-10)
+- Thư mục `data/rugd_hard_surface_data/` (không commit, đã ignore): `patches/`, `manifest.csv`, `features.npz`, `sequence_splits_new.csv`, `patch_counts.csv`.
+- **173.180 patch RGB 64×64**, purity ≥ 0.80, 18 sequence, split theo sequence `rugd_seq_split_v2`, `seed = 42`.
+- **4 lớp** (mapping trong `configs/dataset.yaml`): `grass=0`, `gravel=1`, `hard_surface=2` (gộp RUGD `asphalt` + `concrete`, cột `original_label` giữ nhãn gốc), `mulch=3`. Hai lớp `dirt`, `rock` của bộ cũ bị bỏ vì quá ít mẫu ở Val/Test.
+
+| Lớp | Train | Val | Test |
+|---|---:|---:|---:|
+| grass | 54.917 | 20.463 | 19.719 |
+| gravel | 12.734 | 4.080 | 9.010 |
+| hard_surface | 5.187 | 1.864 | 1.364 |
+| mulch | 29.593 | 6.533 | 7.716 |
+| **Tổng** | **102.431** | **32.940** | **37.809** |
+
+- **Quy tắc bất biến:** Không tải lại RUGD, không chạy lại patch extraction, không xóa/di chuyển/sao chép hàng loạt patch, không đổi kích thước hay nhãn patch.
+- Bộ 5 lớp cũ (`asphalt, dirt, grass, gravel, rock` trong `data/datasets/`, cấu hình ở `dataset.yaml:legacy_5class`) chỉ để tham khảo; **không trộn** số liệu hai bộ với nhau. Kết quả CNN EXP01–04 đã commit trong `results/` là của bộ cũ.
 
 ### 4.2. Nhánh Traditional ML (KNN, SVM, Random Forest)
-- Sử dụng file đặc trưng đã đồng bộ `rugd_seq_split_v2`: `data/datasets/results_ML/rugd_knn_output/features_hsv_lbp_hog_new_split.csv` (**136.060 dòng × 1.831 cột** = 9 cột metadata + **1.822 đặc trưng thô chưa scale**: 48 HSV + 10 LBP + 1.764 HOG, dùng chung cho cả **KNN, SVM và Random Forest**).
-- File `data/datasets/features_hsv_lbp_hog-001.csv` được giữ nguyên ở trạng thái read-only như bản lưu trữ `v1` cũ (legacy), **không** dùng mặc định cho huấn luyện mới.
-- Không chạy lại feature extraction và không áp dụng cấu hình undersampling của CNN lên KNN/SVM/RF.
-- Chỉ fit `StandardScaler` hoặc các phép biến đổi học tham số trên tập **Train** bên trong `sklearn.pipeline.Pipeline`.
+- Dùng `data/rugd_hard_surface_data/features.npz`: `X` (173.180 × **1.822** đặc trưng thô float32 = 48 HSV + 10 LBP + 1.764 HOG), `labels`, `original_labels`, `split`, `feature_names`; thứ tự dòng trùng `manifest.csv`.
+- Đã kiểm tra: đặc trưng tính lại bằng `src/features/FeatureExtractor` trên patch mẫu trùng khớp tuyệt đối với `features.npz`.
+- Đọc qua `src/training/feature_table.load_variant`, chọn bằng `data_variant` trong `configs/{knn,svm,random_forest}.yaml`.
+- Chỉ fit `StandardScaler` hoặc các phép biến đổi học tham số trên **Train** bên trong `sklearn.pipeline.Pipeline`.
 
-### 4.3. Nhánh Custom CNN (Full & Reduced)
-- CNN nhận trực tiếp **ảnh RGB 64×64** (không dùng vector HSV/LBP/HOG) thông qua Custom PyTorch `Dataset` đọc CSV manifest tại `data/datasets/results_CNN/rugd_cnn_output/`:
-  - **Full (`manifest_full.csv`):** 79.392 patch Train (toàn bộ Train của split mới).
-  - **Reduced (`manifest_reduced.csv`):** 34.138 patch Train đã undersampling (`caps={"grass": 15000, "gravel": 8000}`, `per_frame_cap=8`, `seed=42`).
-  - Cả hai biến thể dùng chung nguyên vẹn tập **Validation (26.350 patch)** và **Test (30.318 patch)**.
-- **Bắt buộc:** Đọc cột `split` trong manifest làm nguồn chân lý; **không** dùng `ImageFolder`, **không** dùng `random_split` và **không** suy luận split từ tên thư mục trong `patch_path` (41.713/136.060 dòng có tên thư mục cũ khác cột `split` mới).
+### 4.3. Nhánh Custom CNN
+- CNN nhận trực tiếp ảnh RGB 64×64 qua Custom PyTorch `Dataset`, đọc `data/rugd_hard_surface_data/manifest.csv` (biến thể **Full**).
+- **Reduced chưa có** cho bộ dữ liệu mới (`cnn_variants.reduced.manifest: null`), nên hiện chỉ chạy được **EXP01**; EXP02–EXP04 cần một manifest undersampling chỉ trên Train, giữ nguyên Val/Test.
+- **Bắt buộc:** đọc cột `split` trong manifest làm nguồn chân lý; không dùng `ImageFolder`/`random_split`.
 
-### 4.4. Kiểm tra tương thích & Trạng thái Data Leakage (`v2` — Đã giải quyết)
-- Re-audit thực tế tại [reports/dataset_reaudit_v2.md](reports/dataset_reaudit_v2.md) và [reports/dataset_compatibility_audit.md](reports/dataset_compatibility_audit.md) xác nhận:
-  - `features_hsv_lbp_hog_new_split.csv` giữ nguyên chính xác **136.060 vector đặc trưng gốc** (0/136.060 sai lệch hash so với file cũ) và đã đồng bộ hoàn toàn sang **`rugd_seq_split_v2`** (`train=79.392`, `val=26.350`, `test=30.318`).
-  - **0 Data Leakage** trên cả 3 cấp độ (`patch_path`, `sequence`, `(sequence, frame)`) giữa Traditional ML và CNN Full/Reduced.
-  - Tập **Validation (26.350)** và **Test (30.318)** giữa `Traditional ML`, `CNN Full` và `CNN Reduced` trùng khớp **100%**.
-  - **Kết luận:** Blocker Data Leakage từ lần audit `v1` **đã được giải quyết**; toàn nhóm có thể bắt đầu huấn luyện chính thức ngay.
+### 4.4. Kiểm tra Data Leakage (`rugd_hard_surface_v1`, 2026-12-10)
+- 0 sequence và 0 cặp `(sequence, frame)` nằm ở nhiều split; 0 `patch_path` trùng; split trong manifest khớp `sequence_splits_new.csv`; tên thư mục trong `patch_path` khớp cột `split` ở mọi dòng.
+- `features.npz` khớp 1–1 với `manifest.csv` (nhãn và split); không có NaN/inf.
+- Sequence: Train = creek, park-1, park-2, trail, trail-5, trail-7, trail-10, trail-12…15; Val = park-8, trail-4, village; Test = trail-3, trail-6, trail-9, trail-11.
+- Các báo cáo `reports/dataset_reaudit_v2.md`, `reports/dataset_compatibility_audit.md` mô tả bộ 5 lớp cũ.
 
 ---
 
@@ -242,6 +250,25 @@ python -m src.features.feature_extractor --mode audit \
   --csv data/datasets/results_ML/rugd_knn_output/features_hsv_lbp_hog_new_split.csv \
   --dataset-dir data/datasets/rugd_data --chunk-size 1024 \
   --samples-per-group 1 --report reports/my_feature_audit.json
+```
+
+### 10.1. SVM và Random Forest (Phúc)
+
+`src/training/train_svm.ipynb` và `train_random_forest.ipynb` đọc biến thể dữ liệu
+chọn bởi `data_variant` trong `configs/{svm,random_forest}.yaml`, khai báo ở
+`dataset.yaml:traditional_ml_variants`:
+
+- `hard_surface_v1` (mặc định, bộ chính thức): `features.npz` + `manifest.csv`, 4 lớp.
+- `legacy_5class`: CSV 5 lớp cũ, chỉ để tham khảo; không so sánh trực tiếp với bộ 4 lớp.
+Quy trình: tune trên tập con train phân tầng (`tuning_train_samples`), chọn theo
+validation Macro-F1, refit (`final_train_samples`), đánh giá test đúng một lần,
+lưu `checkpoints/<model>/<run_id>/model.joblib` + `metadata.json`. Đặt
+`TERRAIN_SCAFFOLD_ONLY=1` để chỉ chạy phần setup.
+
+```bash
+conda activate ml
+python -m ipykernel install --user --name ml --display-name "Python (ml)"
+jupyter lab src/training/train_svm.ipynb
 ```
 
 ---

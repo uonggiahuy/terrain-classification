@@ -31,7 +31,7 @@ class FeatureTests(unittest.TestCase):
         rows, vectors = [], []
         for i, (split, label) in enumerate(zip(
                 ('train', 'val', 'test', 'train', 'val', 'test'),
-                ('grass', 'rock', 'dirt', 'gravel', 'asphalt', 'grass'))):
+                ('grass', 'mulch', 'hard_surface', 'gravel', 'hard_surface', 'grass'))):
             path = f'patches/{split}/{label}/seq{i}/frame{i}_x0_y0.png'
             target = root / path
             target.parent.mkdir(parents=True)
@@ -97,7 +97,7 @@ class FeatureTests(unittest.TestCase):
                 export_dataset(root, output, source, chunk_size=1, export_csv=True)
             expected = pd.read_csv(source)
             mapping = json.loads((output / 'class_mapping.json').read_text())
-            self.assertEqual(mapping, {'asphalt': 0, 'dirt': 1, 'grass': 2, 'gravel': 3, 'rock': 4})
+            self.assertEqual(mapping, {'grass': 0, 'gravel': 1, 'hard_surface': 2, 'mulch': 3})
             for split in ('train', 'val', 'test'):
                 part = expected[expected.split == split]
                 matrix = np.load(output / split / 'X.npy')
@@ -145,8 +145,8 @@ class FeatureTests(unittest.TestCase):
             root = Path(temp) / 'dataset'
             rows, vectors = [], []
             samples = [
-                ('patches/val/rock/creek/creek_00001_x0_y0.png', 'train', 'creek', 'creek_00001', 'rock'),
-                ('patches/train/asphalt/trail-3/trail3_00001_x0_y0.png', 'test', 'trail-3', 'trail3_00001', 'asphalt'),
+                ('patches/val/mulch/creek/creek_00001_x0_y0.png', 'train', 'creek', 'creek_00001', 'mulch'),
+                ('patches/train/hard_surface/trail-3/trail3_00001_x0_y0.png', 'test', 'trail-3', 'trail3_00001', 'hard_surface'),
                 ('patches/train/grass/trail-4/trail4_00001_x0_y0.png', 'val', 'trail-4', 'trail4_00001', 'grass'),
             ]
             for i, (path, split, seq, frame, label) in enumerate(samples):
@@ -184,8 +184,8 @@ class FeatureTests(unittest.TestCase):
 
             leaked = pd.DataFrame(rows).copy()
             leaked.loc[1, 'sequence'] = 'creek'
-            leaked.loc[1, 'patch_path'] = 'patches/train/asphalt/creek/trail3_00001_x0_y0.png'
-            leaked_file = root / 'patches/train/asphalt/creek/trail3_00001_x0_y0.png'
+            leaked.loc[1, 'patch_path'] = 'patches/train/hard_surface/creek/trail3_00001_x0_y0.png'
+            leaked_file = root / 'patches/train/hard_surface/creek/trail3_00001_x0_y0.png'
             leaked_file.parent.mkdir(parents=True, exist_ok=True)
             Image.fromarray(self.image).save(leaked_file)
             with self.assertRaisesRegex(ValueError, 'sequence leakage'):

@@ -47,27 +47,27 @@ from src.models.cnn_utils import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-CLASS_MAPPING = {"asphalt": 0, "dirt": 1, "grass": 2, "gravel": 3, "rock": 4}
-CLASS_NAMES = ["asphalt", "dirt", "grass", "gravel", "rock"]
+CLASS_MAPPING = {"grass": 0, "gravel": 1, "hard_surface": 2, "mulch": 3}
+CLASS_NAMES = ["grass", "gravel", "hard_surface", "mulch"]
 
 
 def make_synthetic_cnn_dataset(base: Path) -> tuple[Path, Path, pd.DataFrame]:
-    """Build a synthetic 5-class dataset with logical split v2 != folder split v1."""
+    """Build a synthetic 4-class dataset with logical split v2 != folder split v1."""
     dataset_root = base / "rugd_data"
     rng = np.random.default_rng(42)
     specs = [
         # (folder_split, logical_split, seq, label)
-        ("val", "train", "creek", "rock"),
-        ("train", "train", "park-1", "asphalt"),
-        ("train", "train", "park-2", "dirt"),
+        ("val", "train", "creek", "hard_surface"),
+        ("train", "train", "park-1", "hard_surface"),
+        ("train", "train", "park-2", "mulch"),
         ("train", "train", "trail-5", "grass"),
         ("train", "train", "trail-5", "grass"),
         ("train", "train", "trail-7", "gravel"),
         ("train", "val", "trail-4", "grass"),
-        ("val", "val", "park-8", "asphalt"),
-        ("val", "val", "village", "rock"),
+        ("val", "val", "park-8", "hard_surface"),
+        ("val", "val", "village", "mulch"),
         ("train", "test", "trail-3", "gravel"),
-        ("test", "test", "trail-6", "dirt"),
+        ("test", "test", "trail-6", "mulch"),
     ]
     rows = []
     for i, (folder_split, logical_split, seq, label) in enumerate(specs):
@@ -163,18 +163,18 @@ class CNNTests(unittest.TestCase):
             self.assertEqual(len(train_ds), 6)
             self.assertEqual(len(val_ds), 3)
             # Logical split v2 puts 'creek' (from patches/val/...) into train
-            self.assertIn("patches/val/rock/creek/", train_ds.patch_paths[0])
+            self.assertIn("patches/val/hard_surface/creek/", train_ds.patch_paths[0])
 
             img_t, target = train_ds[0]
             self.assertEqual(tuple(img_t.shape), (3, 64, 64))
-            self.assertEqual(target, CLASS_MAPPING["rock"])
+            self.assertEqual(target, CLASS_MAPPING["hard_surface"])
 
             # Class weights strictly from train split
             train_only = loaded[loaded["split"] == "train"].reset_index(drop=True)
             weights_t, summary_df = compute_class_weights_from_train(train_only, CLASS_MAPPING)
-            self.assertEqual(tuple(weights_t.shape), (5,))
+            self.assertEqual(tuple(weights_t.shape), (4,))
             # grass has 2 samples vs 1 for others -> grass weight < others
-            self.assertLess(float(weights_t[CLASS_MAPPING["grass"]]), float(weights_t[CLASS_MAPPING["dirt"]]))
+            self.assertLess(float(weights_t[CLASS_MAPPING["grass"]]), float(weights_t[CLASS_MAPPING["mulch"]]))
             self.assertEqual(list(summary_df["class_name"]), CLASS_NAMES)
             with self.assertRaisesRegex(ValueError, "train"):
                 compute_class_weights_from_train(loaded, CLASS_MAPPING)
@@ -244,24 +244,24 @@ class CNNTests(unittest.TestCase):
                 validate_resume_compatibility(loaded_ckpt, eff2, norm, m_sha)
 
             # Metrics & metadata & Ensemble prediction DataFrame
-            y_true = [0, 1, 2, 3, 4]
-            y_pred = [0, 1, 2, 4, 4]
+            y_true = [0, 1, 2, 3]
+            y_pred = [0, 1, 3, 3]
             m = compute_classification_metrics(y_true, y_pred, CLASS_NAMES)
-            self.assertEqual(len(m["confusion_matrix"]), 5)
+            self.assertEqual(len(m["confusion_matrix"]), 4)
             meta_json = build_checkpoint_metadata("EXP01_test_run", eff1, norm, m_sha, 1, m, None)
             self.assertEqual(meta_json["class_to_index"], CLASS_MAPPING)
 
-            probs = torch.softmax(torch.randn(3, 5), dim=1).numpy()
+            probs = torch.softmax(torch.randn(3, 4), dim=1).numpy()
             meta_rows = [
                 {"patch_path": f"p{i}.png", "sequence": "s", "frame": f"f{i}", "split": "val"}
                 for i in range(3)
             ]
-            pred_df = build_predictions_dataframe(meta_rows, [0, 2, 4], probs, CLASS_NAMES)
+            pred_df = build_predictions_dataframe(meta_rows, [0, 2, 3], probs, CLASS_NAMES)
             self.assertEqual(
                 list(pred_df.columns),
                 ["patch_path", "sequence", "frame", "split", "true_label", "predicted_label",
                  "true_class_index", "predicted_class_index", "confidence",
-                 "prob_asphalt", "prob_dirt", "prob_grass", "prob_gravel", "prob_rock"],
+                 "prob_grass", "prob_gravel", "prob_hard_surface", "prob_mulch"],
             )
             np.testing.assert_allclose(pred_df[[f"prob_{c}" for c in CLASS_NAMES]].sum(axis=1), 1.0, atol=1e-5)
 
@@ -445,7 +445,7 @@ class CNNTests(unittest.TestCase):
             save_json_atomic(r1 / "config.json", {"experiment_id": "EXP01", "dataset_variant": "full", "use_augmentation": False, "use_weighted_loss": False})
             save_json_atomic(r1 / "validation_metrics.json", {
                 "best_epoch": 5, "accuracy": 0.80, "macro_f1": 0.70, "balanced_accuracy": 0.71,
-                "per_class": {"dirt": {"recall": 0.50}, "rock": {"recall": 0.60}},
+                "per_class": {"hard_surface": {"recall": 0.50}, "mulch": {"recall": 0.60}},
                 "optimizer_steps_to_best": 6205, "training_time_to_best_sec": 50.0,
             })
             save_json_atomic(r1 / "run_summary.json", {

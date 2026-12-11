@@ -13,14 +13,14 @@ metadata_filename: metadata.json
 metrics_dir: results/metrics/cnn
 figures_dir: results/figures/cnn
 predictions_dir: results/predictions/cnn
-normalization_cache_path: data/processed/cnn_train_full_normalization_v2.json
+normalization_cache_path: data/processed/cnn_train_full_normalization_hard_surface_v1.json
 scaling: not_applicable
 
 model:
   name: custom_cnn
   input_channels: 3
   image_size: 64
-  num_classes: 5
+  num_classes: 4
   filters: [32, 64, 128]
   dropout: 0.3
 

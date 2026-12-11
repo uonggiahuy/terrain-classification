@@ -101,5 +101,7 @@ Desktop.ini
 *~
 # Local feature CSVs, patch manifests and generated feature datasets
 /data/datasets/
+/data/rugd_hard_surface_data/
+/data/results/
 /data/features/
 /data/features-*/

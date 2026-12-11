@@ -41,10 +41,10 @@ class TemplateTests(unittest.TestCase):
             self.assertEqual(configs[name]["stage"], "scaffold")
 
         dataset = configs["dataset"]
-        self.assertEqual(dataset["num_classes"], 5)
-        self.assertEqual(len(set(dataset["candidate_classes"])), 5)
+        self.assertEqual(dataset["num_classes"], 4)
+        self.assertEqual(len(set(dataset["candidate_classes"])), 4)
         self.assertEqual(set(dataset["class_mapping"]), set(dataset["candidate_classes"]))
-        self.assertEqual(sorted(dataset["class_mapping"].values()), list(range(5)))
+        self.assertEqual(sorted(dataset["class_mapping"].values()), list(range(4)))
         self.assertIsInstance(dataset["seed"], int)
         self.assertEqual(dataset["split"]["unit"], "scene_or_sequence")
         self.assertEqual(dataset["split"]["compatibility_status"], "synchronized_v2_verified_no_leakage")
@@ -54,7 +54,7 @@ class TemplateTests(unittest.TestCase):
                 self.assertFalse(Path(path).is_absolute())
                 self.assertNotIn("results (1)", str(path))
         self.assertTrue(
-            str(dataset["paths"]["traditional_ml_features_csv"]).endswith("features_hsv_lbp_hog_new_split.csv")
+            str(dataset["paths"]["traditional_ml_features_npz"]).endswith("features.npz")
         )
         for variant in dataset["cnn_variants"].values():
             for key in ("manifest", "sampling_config"):
@@ -92,7 +92,7 @@ class TemplateTests(unittest.TestCase):
         self.assertEqual(cnn["model"]["name"], "custom_cnn")
         self.assertEqual(cnn["model"]["input_channels"], 3)
         self.assertEqual(cnn["model"]["image_size"], 64)
-        self.assertEqual(cnn["model"]["num_classes"], 5)
+        self.assertEqual(cnn["model"]["num_classes"], dataset["num_classes"])
         self.assertEqual(cnn["training"]["selection_metric"], "macro_f1")
         self.assertIn(cnn["dataset"]["variant"], {"full", "reduced"})
         self.assertEqual(cnn["checkpoint_filename"], "best_model.pth")
@@ -159,7 +159,7 @@ class TemplateTests(unittest.TestCase):
         for path in notebooks:
             notebook = nbformat.read(path, as_version=4)
             sources = [c.source for c in notebook.cells if c.cell_type == "code"]
-            env = {**os.environ, "MPLBACKEND": "Agg"}
+            env = {**os.environ, "MPLBACKEND": "Agg", "TERRAIN_SCAFFOLD_ONLY": "1"}
             for cwd in (ROOT, path.parent):
                 with self.subTest(notebook=path.name, cwd=str(cwd.relative_to(ROOT))):
                     result = subprocess.run(

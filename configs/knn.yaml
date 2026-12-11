@@ -4,7 +4,9 @@ stage: scaffold
 model: knn
 dataset_config: configs/dataset.yaml
 feature_config: configs/features.yaml
-data_branch: traditional_ml_features_csv
+data_branch: traditional_ml_features_npz
+# Which entry of dataset.yaml:traditional_ml_variants to train on.
+data_variant: hard_surface_v1
 split_identifier: rugd_seq_split_v2
 split_status: synchronized_v2_ready
 probability_output: native_predict_proba
