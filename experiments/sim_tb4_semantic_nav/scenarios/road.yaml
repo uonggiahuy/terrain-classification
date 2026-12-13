@@ -1,0 +1,17 @@
+# Map 1 - baseline: wide S-shaped road through grass, normal light.
+title: "Road through grass"
+world:
+  light: L3                 # lighting levels are defined in sim_tb4_terrain_gate/make_worlds.py
+  base: grass               # fills everything outside the regions
+  # One Gazebo geometry per entry. rect: [x0, y0, x1, y1] (m)
+  regions:
+    - {name: mulch_bed, label: mulch, rect: [0.0, 7.0, 3.0, 10.0]}
+    - {name: gravel_field, label: gravel, rect: [6.5, 0.0, 10.0, 5.0]}
+    - {name: road_south, label: hard_surface, rect: [1.0, 0.5, 5.5, 2.5]}
+    - {name: road_middle, label: hard_surface, rect: [3.5, 2.5, 5.5, 7.5]}
+    - {name: road_north, label: hard_surface, rect: [3.5, 7.5, 9.0, 9.5]}
+map:
+  free_class: hard_surface
+navigation:
+  start: {x: 1.75, y: 1.5, yaw: 0.0}
+  goal: {x: 8.25, y: 8.5, yaw: 0.0}

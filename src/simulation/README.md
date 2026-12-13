@@ -1,20 +1,11 @@
-# NVIDIA Isaac Sim Integration — Scaffold Only (Planned)
+# Mô phỏng Gazebo
 
-Thư mục `src/simulation/` dành cho giai đoạn tích hợp mô hình phân loại địa hình vào camera của robot mô phỏng trên **NVIDIA Isaac Sim**.
+Dự án chỉ chạy mô phỏng trên **Gazebo** (Ignition Fortress + ROS 2 Humble + TurtleBot 4). Cách chạy, kịch bản và giới hạn
+nằm trong [experiments/sim_tb4_semantic_nav/README.md](../../experiments/sim_tb4_semantic_nav/README.md).
 
-## Trạng thái hiện tại
-- **Status:** Planned / Scaffold Only (`Not Implemented`).
-- Chưa cài đặt Isaac Sim, chưa tải robot USD assets và chưa xác nhận phiên bản Isaac Sim thực tế.
+| File | Trạng thái |
+| --- | --- |
+| `semantic_mapping.py` | **Đang dùng.** Chiếu kết quả phân loại patch xuống mặt đất, dựng semantic map, đổi sang occupancy và chấm điểm map. NumPy thuần, không phụ thuộc simulator |
+| `camera_interface.py`, `terrain_classifier.py`, `robot_demo.py` | **Không dùng.** Scaffold cũ cho Isaac Sim, chưa được triển khai |
 
-## Phạm vi và giới hạn
-- Chỉ thực hiện **terrain classification theo patch 64×64** từ RGB camera của robot mô phỏng (không phải pixel-level semantic segmentation).
-- **Không** triển khai Reinforcement Learning, SLAM, autonomous navigation hoặc path planning trong giai đoạn hiện tại.
-- **Không** tự động cài Isaac Sim, **không** tải robot assets tự động và **không** giả định API Isaac Sim theo phiên bản chưa kiểm chứng.
-
-## Tách biệt môi trường
-- Nếu phiên bản Python hoặc thư viện của Isaac Sim không tương thích với conda environment `ML-terrain` dùng cho training, phải **tách riêng môi trường chạy Isaac Sim** khỏi môi trường training (ví dụ qua adapter hoặc process/IPC tách biệt), tuyệt đối không trộn dependency vào `requirements.txt`.
-
-## Cấu trúc module dự kiến
-- `camera_interface.py`: Định nghĩa `CameraFrame` và adapter đọc RGB frame từ camera Isaac Sim.
-- `terrain_classifier.py`: Cầu nối từ `CameraFrame` sang `BasePatchPredictor` / `RealtimeTerrainPredictor` trong `src/inference/`.
-- `robot_demo.py`: Script điều phối demo nhận diện địa hình và đo latency/FPS theo `configs/simulation.yaml`.
+Đây là phân loại theo patch 64×64, không phải phân đoạn ngữ nghĩa từng pixel.

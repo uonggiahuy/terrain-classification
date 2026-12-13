@@ -1,0 +1,34 @@
+# Terrain-gate experiment config (Gazebo Fortress + TurtleBot 4). Values marked "measured" come from P0 (2026-12-11).
+schema_version: 1
+simulator:
+  name: ignition_gazebo_fortress   # measured: 6.18, ROS 2 Humble
+  real_time_factor: 0.41           # measured, headless; all rates below are in SIM time
+camera:
+  topic: /oakd/rgb/preview/image_raw   # measured
+  encoding: rgb8                       # measured
+  width: 320
+  height: 240
+  rate_hz_sim: 30                      # measured
+  hfov_rad: 1.25
+  height_m: 0.244                      # measured via TF base_link -> oakd_rgb_camera_optical_frame
+robot:
+  cmd_vel_topic: /diffdrive_controller/cmd_vel_unstamped  # /cmd_vel is blocked by motion_control while docked
+  ground_truth_topic: /sim_ground_truth_pose              # nav_msgs/Odometry, best-effort QoS
+  odom_topic: /odom
+  spawn: {x: -4.0, y: 0.0, yaw: 3.1416}
+  speed_mps: 0.20
+  turn_rate_rps: 0.8
+  timeout_s_sim: 120
+roi:
+  rows: [176, 240]       # near band, ~0.45-0.97 m ahead of camera at h=0.244
+  patch: 64
+  stride: 32             # -> 9 patches
+gate:
+  unsafe_patch_fraction: 0.5
+  window: 5
+  trip_count: 3
+  safe_class: hard_surface
+inference:
+  rate_hz_sim: 10
+  threads: 1
+  models: [svm, random_forest, knn, cnn, ensemble, oracle, always_go]

@@ -117,7 +117,7 @@ def save_sklearn_run(
     metrics_dir: Path,
     tables: dict[str, list[dict[str, Any]]] | None = None,
 ) -> tuple[Path, Path]:
-    """Save ``model.joblib`` + ``metadata.json`` and metric summaries for one run.
+    """Save ``<model>.joblib`` (named by ``metadata["model"]``) + ``metadata.json`` and metric summaries for one run.
 
     Both run folders are created with ``exist_ok=False`` so an existing run is never
     overwritten. Returns ``(checkpoint_dir, metrics_dir)``.
@@ -126,9 +126,10 @@ def save_sklearn_run(
 
     import joblib
 
+    model_filename = f"{metadata['model']}.joblib"
     checkpoint_dir.mkdir(parents=True, exist_ok=False)
     metrics_dir.mkdir(parents=True, exist_ok=False)
-    joblib.dump(pipeline, checkpoint_dir / "model.joblib")
+    joblib.dump(pipeline, checkpoint_dir / model_filename)
     text = json.dumps(metadata, indent=2, ensure_ascii=False, default=_json_default)
     (checkpoint_dir / "metadata.json").write_text(text, encoding="utf-8")
     (metrics_dir / "metadata.json").write_text(text, encoding="utf-8")

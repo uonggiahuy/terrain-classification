@@ -85,7 +85,7 @@ class TemplateTests(unittest.TestCase):
                 for key in ("checkpoint_dir", "metrics_dir", "figures_dir", "predictions_dir"):
                     self.assertFalse(Path(config[key]).is_absolute())
                     self.assertTrue((ROOT / config[key]).is_dir())
-                self.assertEqual(config["checkpoint_filename"], "model.joblib")
+                self.assertEqual(config["checkpoint_filename"], f"{name}.joblib")
                 self.assertEqual(config["metadata_filename"], "metadata.json")
                 self.assertFalse((ROOT / config["checkpoint_dir"] / config["checkpoint_filename"]).exists())
 

@@ -1,0 +1,763 @@
+{
+  "exp_id": "semantic_nav_road_20261214-035316",
+  "created": "2026-12-13T20:53:17.357715+00:00",
+  "config": {
+    "schema_version": 3,
+    "seed": 42,
+    "world": {
+      "size": 10.0,
+      "px_per_m": 256,
+      "texture_period": 4.0,
+      "texture_sources": 6,
+      "light": "L3",
+      "base": "grass",
+      "regions": [
+        {
+          "name": "mulch_bed",
+          "label": "mulch",
+          "rect": [
+            0.0,
+            7.0,
+            3.0,
+            10.0
+          ]
+        },
+        {
+          "name": "gravel_field",
+          "label": "gravel",
+          "rect": [
+            6.5,
+            0.0,
+            10.0,
+            5.0
+          ]
+        },
+        {
+          "name": "road_south",
+          "label": "hard_surface",
+          "rect": [
+            1.0,
+            0.5,
+            5.5,
+            2.5
+          ]
+        },
+        {
+          "name": "road_middle",
+          "label": "hard_surface",
+          "rect": [
+            3.5,
+            2.5,
+            5.5,
+            7.5
+          ]
+        },
+        {
+          "name": "road_north",
+          "label": "hard_surface",
+          "rect": [
+            3.5,
+            7.5,
+            9.0,
+            9.5
+          ]
+        }
+      ]
+    },
+    "relief": {
+      "step": 0.05,
+      "base": 0.4,
+      "fade": 0.3,
+      "rolling": [
+        [
+          1.5,
+          0.04
+        ]
+      ],
+      "classes": {
+        "grass": [
+          [
+            0.6,
+            0.05
+          ],
+          [
+            0.07,
+            0.01
+          ]
+        ],
+        "gravel": [
+          [
+            0.8,
+            0.005
+          ],
+          [
+            0.15,
+            0.0006
+          ]
+        ],
+        "hard_surface": [
+          [
+            0.3,
+            0.002
+          ]
+        ],
+        "mulch": [
+          [
+            0.5,
+            0.06
+          ],
+          [
+            0.06,
+            0.012
+          ]
+        ]
+      }
+    },
+    "camera": {
+      "width": 320,
+      "height": 240,
+      "hfov_rad": 1.25,
+      "height_m": 0.2435
+    },
+    "capture": {
+      "spacing": 1.0,
+      "headings": 4
+    },
+    "patches": {
+      "top_rows": [
+        176,
+        160
+      ],
+      "stride": 32,
+      "purity": 0.8
+    },
+    "map": {
+      "resolution": 0.25,
+      "free_class": "hard_surface"
+    },
+    "models": [
+      "knn",
+      "svm",
+      "random_forest",
+      "cnn",
+      "adaptive_ensemble"
+    ],
+    "navigation": {
+      "spawn": {
+        "x": -2.0,
+        "y": -2.0,
+        "yaw": 0.0
+      },
+      "trials": 5,
+      "timeout_s_sim": 300,
+      "goal_tolerance": 0.5,
+      "robot_radius": 0.175,
+      "start": {
+        "x": 1.75,
+        "y": 1.5,
+        "yaw": 0.0
+      },
+      "goal": {
+        "x": 8.25,
+        "y": 8.5,
+        "yaw": 0.0
+      }
+    },
+    "title": "Road through grass",
+    "scenario": "road"
+  },
+  "class_names": [
+    "grass",
+    "gravel",
+    "hard_surface",
+    "mulch"
+  ],
+  "images": 400,
+  "patches": 6120,
+  "pure_patches": 5932,
+  "models": {
+    "knn": {
+      "status": "ok",
+      "artifacts": {
+        "checkpoint_path": "checkpoints/knn/best_knn.joblib"
+      },
+      "device": "cuda",
+      "seconds": 25.457704053999805,
+      "level1_patch": {
+        "accuracy": 0.9605529332434255,
+        "balanced_accuracy": 0.9628820348649332,
+        "macro_f1": 0.9549366827828911,
+        "weighted_f1": 0.9602969884933319,
+        "macro_f1_present_classes": 0.9549366827828911,
+        "per_class": {
+          "grass": {
+            "precision": 0.9926062846580407,
+            "recall": 0.9140425531914894,
+            "f1": 0.9517058041648205,
+            "support": 2350
+          },
+          "gravel": {
+            "precision": 0.9361702127659575,
+            "recall": 0.9960629921259843,
+            "f1": 0.9651883643299952,
+            "support": 1016
+          },
+          "hard_surface": {
+            "precision": 0.95125284738041,
+            "recall": 1.0,
+            "f1": 0.9750175110903573,
+            "support": 2088
+          },
+          "mulch": {
+            "precision": 0.9146341463414634,
+            "recall": 0.9414225941422594,
+            "f1": 0.9278350515463918,
+            "support": 478
+          }
+        },
+        "confusion_matrix": [
+          [
+            2148,
+            53,
+            107,
+            42
+          ],
+          [
+            4,
+            1012,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            2088,
+            0
+          ],
+          [
+            12,
+            16,
+            0,
+            450
+          ]
+        ],
+        "class_names": [
+          "grass",
+          "gravel",
+          "hard_surface",
+          "mulch"
+        ]
+      },
+      "level2_map": {
+        "coverage": 1.0,
+        "map_accuracy": 0.975,
+        "macro_f1": 0.9773765730454642,
+        "mean_iou": 0.955918141000321,
+        "iou": {
+          "grass": 0.9454022988505747,
+          "gravel": 0.9859154929577465,
+          "hard_surface": 0.9393346379647749,
+          "mulch": 0.9530201342281879
+        },
+        "fp_cells": 31,
+        "fn_cells": 0,
+        "fp_rate": 0.027678571428571427,
+        "fn_rate": 0.0,
+        "confusion_matrix": [
+          [
+            658,
+            2,
+            31,
+            5
+          ],
+          [
+            0,
+            280,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            480,
+            0
+          ],
+          [
+            0,
+            2,
+            0,
+            142
+          ]
+        ]
+      }
+    },
+    "svm": {
+      "status": "ok",
+      "artifacts": {
+        "checkpoint_path": "checkpoints/svm/svm_20261211-122001/svm.joblib",
+        "metadata_path": "checkpoints/svm/svm_20261211-122001/metadata.json",
+        "calibrator_path": "checkpoints/ensemble/final_test_adaptive_ens_rugd_hs_v1/calibration/svm_calibrator.joblib"
+      },
+      "device": "cuda",
+      "seconds": 10.501703110000108,
+      "level1_patch": {
+        "accuracy": 0.9109912339851652,
+        "balanced_accuracy": 0.9161438539584592,
+        "macro_f1": 0.8717810179987402,
+        "weighted_f1": 0.9185611225221955,
+        "macro_f1_present_classes": 0.8717810179987402,
+        "per_class": {
+          "grass": {
+            "precision": 0.9920792079207921,
+            "recall": 0.8527659574468085,
+            "f1": 0.917162471395881,
+            "support": 2350
+          },
+          "gravel": {
+            "precision": 0.991812865497076,
+            "recall": 0.8346456692913385,
+            "f1": 0.9064671298770711,
+            "support": 1016
+          },
+          "hard_surface": {
+            "precision": 0.9621421975992613,
+            "recall": 0.9980842911877394,
+            "f1": 0.9797837329572168,
+            "support": 2088
+          },
+          "mulch": {
+            "precision": 0.5252525252525253,
+            "recall": 0.9790794979079498,
+            "f1": 0.6837107377647919,
+            "support": 478
+          }
+        },
+        "confusion_matrix": [
+          [
+            2004,
+            7,
+            82,
+            257
+          ],
+          [
+            5,
+            848,
+            0,
+            163
+          ],
+          [
+            1,
+            0,
+            2084,
+            3
+          ],
+          [
+            10,
+            0,
+            0,
+            468
+          ]
+        ],
+        "class_names": [
+          "grass",
+          "gravel",
+          "hard_surface",
+          "mulch"
+        ]
+      },
+      "level2_map": {
+        "coverage": 1.0,
+        "map_accuracy": 0.97,
+        "macro_f1": 0.9629621252721049,
+        "mean_iou": 0.9296786595992185,
+        "iou": {
+          "grass": 0.9426111908177905,
+          "gravel": 0.9678571428571429,
+          "hard_surface": 0.9561752988047809,
+          "mulch": 0.8520710059171598
+        },
+        "fp_cells": 22,
+        "fn_cells": 0,
+        "fp_rate": 0.019642857142857142,
+        "fn_rate": 0.0,
+        "confusion_matrix": [
+          [
+            657,
+            0,
+            22,
+            17
+          ],
+          [
+            1,
+            271,
+            0,
+            8
+          ],
+          [
+            0,
+            0,
+            480,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            144
+          ]
+        ]
+      }
+    },
+    "random_forest": {
+      "status": "ok",
+      "artifacts": {
+        "checkpoint_path": "checkpoints/random_forest/random_forest_20261211-132821/random_forest.joblib",
+        "metadata_path": "checkpoints/random_forest/random_forest_20261211-132821/metadata.json"
+      },
+      "device": "cuda",
+      "seconds": 9.722860774999845,
+      "level1_patch": {
+        "accuracy": 0.9268374915711396,
+        "balanced_accuracy": 0.9200999773826495,
+        "macro_f1": 0.8898434005827587,
+        "weighted_f1": 0.9302013530343315,
+        "macro_f1_present_classes": 0.8898434005827587,
+        "per_class": {
+          "grass": {
+            "precision": 0.9880073800738007,
+            "recall": 0.9114893617021277,
+            "f1": 0.9482071713147411,
+            "support": 2350
+          },
+          "gravel": {
+            "precision": 1.0,
+            "recall": 0.7952755905511811,
+            "f1": 0.8859649122807017,
+            "support": 1016
+          },
+          "hard_surface": {
+            "precision": 0.9484958979033729,
+            "recall": 0.9966475095785441,
+            "f1": 0.9719757122839795,
+            "support": 2088
+          },
+          "mulch": {
+            "precision": 0.6128608923884514,
+            "recall": 0.9769874476987448,
+            "f1": 0.7532258064516129,
+            "support": 478
+          }
+        },
+        "confusion_matrix": [
+          [
+            2142,
+            0,
+            113,
+            95
+          ],
+          [
+            8,
+            808,
+            0,
+            200
+          ],
+          [
+            7,
+            0,
+            2081,
+            0
+          ],
+          [
+            11,
+            0,
+            0,
+            467
+          ]
+        ],
+        "class_names": [
+          "grass",
+          "gravel",
+          "hard_surface",
+          "mulch"
+        ]
+      },
+      "level2_map": {
+        "coverage": 1.0,
+        "map_accuracy": 0.97375,
+        "macro_f1": 0.9664798745133657,
+        "mean_iou": 0.9357325184948533,
+        "iou": {
+          "grass": 0.9584527220630372,
+          "gravel": 0.9464285714285714,
+          "hard_surface": 0.96,
+          "mulch": 0.8780487804878049
+        },
+        "fp_cells": 20,
+        "fn_cells": 0,
+        "fp_rate": 0.017857142857142856,
+        "fn_rate": 0.0,
+        "confusion_matrix": [
+          [
+            669,
+            0,
+            20,
+            7
+          ],
+          [
+            2,
+            265,
+            0,
+            13
+          ],
+          [
+            0,
+            0,
+            480,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            144
+          ]
+        ]
+      }
+    },
+    "cnn": {
+      "status": "ok",
+      "artifacts": {
+        "checkpoint_path": "checkpoints/cnn/rugd_hard_surface_data/EXP06_full_aug_multiscale_residual_seed42_20261212T084835Z/best_model.pth",
+        "metadata_path": "checkpoints/cnn/rugd_hard_surface_data/EXP06_full_aug_multiscale_residual_seed42_20261212T084835Z/metadata.json"
+      },
+      "device": "cuda",
+      "seconds": 1.4287837960000616,
+      "level1_patch": {
+        "accuracy": 0.9767363452461227,
+        "balanced_accuracy": 0.9762469969537352,
+        "macro_f1": 0.9680295753232699,
+        "weighted_f1": 0.9768390359284066,
+        "macro_f1_present_classes": 0.9680295753232699,
+        "per_class": {
+          "grass": {
+            "precision": 0.9925044091710759,
+            "recall": 0.9578723404255319,
+            "f1": 0.974880900822867,
+            "support": 2350
+          },
+          "gravel": {
+            "precision": 0.976401179941003,
+            "recall": 0.9773622047244095,
+            "f1": 0.9768814559763895,
+            "support": 1016
+          },
+          "hard_surface": {
+            "precision": 0.9802631578947368,
+            "recall": 0.9990421455938697,
+            "f1": 0.9895635673624289,
+            "support": 2088
+          },
+          "mulch": {
+            "precision": 0.8940269749518305,
+            "recall": 0.9707112970711297,
+            "f1": 0.9307923771313942,
+            "support": 478
+          }
+        },
+        "confusion_matrix": [
+          [
+            2251,
+            24,
+            42,
+            33
+          ],
+          [
+            2,
+            993,
+            0,
+            21
+          ],
+          [
+            1,
+            0,
+            2086,
+            1
+          ],
+          [
+            14,
+            0,
+            0,
+            464
+          ]
+        ],
+        "class_names": [
+          "grass",
+          "gravel",
+          "hard_surface",
+          "mulch"
+        ]
+      },
+      "level2_map": {
+        "coverage": 1.0,
+        "map_accuracy": 0.98375,
+        "macro_f1": 0.9850095108939995,
+        "mean_iou": 0.9706072044139312,
+        "iou": {
+          "grass": 0.9626972740315638,
+          "gravel": 1.0,
+          "hard_surface": 0.96,
+          "mulch": 0.959731543624161
+        },
+        "fp_cells": 20,
+        "fn_cells": 0,
+        "fp_rate": 0.017857142857142856,
+        "fn_rate": 0.0,
+        "confusion_matrix": [
+          [
+            671,
+            0,
+            20,
+            5
+          ],
+          [
+            0,
+            280,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            480,
+            0
+          ],
+          [
+            1,
+            0,
+            0,
+            143
+          ]
+        ]
+      }
+    },
+    "adaptive_ensemble": {
+      "status": "ok",
+      "artifacts": {
+        "ensemble_config_path": "checkpoints/ensemble/final_test_adaptive_ens_rugd_hs_v1/ensemble_config.json",
+        "cnn_checkpoint_path": "checkpoints/cnn/rugd_hard_surface_data/EXP06_full_aug_multiscale_residual_seed42_20261212T084835Z/best_model.pth",
+        "svm_checkpoint_path": "checkpoints/svm/svm_20261211-122001/svm.joblib",
+        "rf_checkpoint_path": "checkpoints/random_forest/random_forest_20261211-132821/random_forest.joblib"
+      },
+      "device": "cuda",
+      "early_exit_rate": 0.9604575163398693,
+      "seconds": 1.8451107209998554,
+      "level1_patch": {
+        "accuracy": 0.9787592717464598,
+        "balanced_accuracy": 0.9728097721464177,
+        "macro_f1": 0.9650863893315779,
+        "weighted_f1": 0.9790688100493741,
+        "macro_f1_present_classes": 0.9650863893315779,
+        "per_class": {
+          "grass": {
+            "precision": 0.9867123874839263,
+            "recall": 0.9795744680851064,
+            "f1": 0.9831304719197096,
+            "support": 2350
+          },
+          "gravel": {
+            "precision": 0.9989626556016598,
+            "recall": 0.9478346456692913,
+            "f1": 0.9727272727272728,
+            "support": 1016
+          },
+          "hard_surface": {
+            "precision": 0.9909394372913686,
+            "recall": 0.9952107279693486,
+            "f1": 0.9930704898446834,
+            "support": 2088
+          },
+          "mulch": {
+            "precision": 0.8605947955390335,
+            "recall": 0.9686192468619247,
+            "f1": 0.9114173228346457,
+            "support": 478
+          }
+        },
+        "confusion_matrix": [
+          [
+            2302,
+            1,
+            19,
+            28
+          ],
+          [
+            6,
+            963,
+            0,
+            47
+          ],
+          [
+            10,
+            0,
+            2078,
+            0
+          ],
+          [
+            15,
+            0,
+            0,
+            463
+          ]
+        ],
+        "class_names": [
+          "grass",
+          "gravel",
+          "hard_surface",
+          "mulch"
+        ]
+      },
+      "level2_map": {
+        "coverage": 1.0,
+        "map_accuracy": 0.983125,
+        "macro_f1": 0.982690836549866,
+        "mean_iou": 0.9660860961527389,
+        "iou": {
+          "grass": 0.9641833810888252,
+          "gravel": 0.9892857142857143,
+          "hard_surface": 0.963855421686747,
+          "mulch": 0.9470198675496688
+        },
+        "fp_cells": 18,
+        "fn_cells": 0,
+        "fp_rate": 0.01607142857142857,
+        "fn_rate": 0.0,
+        "confusion_matrix": [
+          [
+            673,
+            0,
+            18,
+            5
+          ],
+          [
+            1,
+            277,
+            0,
+            2
+          ],
+          [
+            0,
+            0,
+            480,
+            0
+          ],
+          [
+            1,
+            0,
+            0,
+            143
+          ]
+        ]
+      }
+    }
+  }
+}

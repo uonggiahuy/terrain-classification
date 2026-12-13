@@ -1,0 +1,41 @@
+# Settings shared by every scenario of the Semantic Costmap + Nav2 experiment (Gazebo Fortress + TurtleBot 4).
+# Map layout, allowed terrain, light, A and B live in scenarios/<name>.yaml.
+# Metres, radians; world origin = lower-left map corner.
+schema_version: 3
+seed: 42
+world:
+  size: 10.0
+  px_per_m: 256             # texture scale: one 64 px RUGD patch = 0.25 m
+  texture_period: 4.0       # metres before a texture repeats
+  texture_sources: 6        # RUGD test frames quilted into each texture
+relief:                     # terrain height; each layer is [correlation length (m), standard deviation (m)]
+  step: 0.05                # mesh resolution
+  base: 0.40                # mean height, keeps the surface above the simulator ground plane
+  fade: 0.30                # roughness fades to zero over this distance from a region border
+  rolling: [[1.5, 0.04]]
+  classes:
+    grass: [[0.6, 0.050], [0.07, 0.010]]
+    gravel: [[0.8, 0.005], [0.15, 0.0006]]   # driven on: TB4 casters clear the ground by only 2-4 mm
+    hard_surface: [[0.3, 0.002]]
+    mulch: [[0.5, 0.060], [0.06, 0.012]]
+camera:                     # identical to the TB4 OAK-D preview camera measured in P0
+  width: 320
+  height: 240
+  hfov_rad: 1.25
+  height_m: 0.2435
+capture:
+  spacing: 1.0              # grid of camera positions, offset by spacing/2
+  headings: 4               # 90 deg apart; 1 m x 4 headings covers 100% (2 m x 4: ~94%)
+patches:
+  top_rows: [176, 160]      # ground ~0.45-1.35 m ahead
+  stride: 32
+  purity: 0.80              # only for patch-level scoring, never for mapping
+map:
+  resolution: 0.25
+models: [knn, svm, random_forest, cnn, adaptive_ensemble]
+navigation:
+  spawn: {x: -2.0, y: -2.0, yaw: 0.0}   # off the map; the robot is then moved to A
+  trials: 5
+  timeout_s_sim: 300
+  goal_tolerance: 0.5
+  robot_radius: 0.175

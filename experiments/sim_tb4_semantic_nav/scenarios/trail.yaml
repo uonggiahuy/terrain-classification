@@ -1,0 +1,21 @@
+# Map 2 - policy reversed: only the gravel trail is allowed. The forest floor is mulch, the class gravel is
+# most often confused with, and a forbidden vehicle road offers an equally short way to B.
+title: "Gravel trail in a forest"
+world:
+  light: L3
+  base: mulch
+  regions:
+    - {name: trail_north, label: gravel, rect: [0.75, 8.0, 4.0, 9.5]}
+    - {name: trail_west, label: gravel, rect: [2.5, 4.25, 4.0, 8.0]}
+    - {name: trail_middle, label: gravel, rect: [4.0, 4.25, 7.5, 5.75]}
+    - {name: trail_south, label: gravel, rect: [6.0, 2.0, 7.5, 4.25]}
+    - {name: trail_end, label: gravel, rect: [6.0, 0.5, 9.5, 2.0]}
+    - {name: vehicle_road_north, label: hard_surface, rect: [4.0, 8.0, 9.5, 9.5]}
+    - {name: vehicle_road_east, label: hard_surface, rect: [8.0, 2.0, 9.5, 8.0]}
+    - {name: clearing_north, label: grass, rect: [4.75, 6.25, 7.25, 7.5]}
+    - {name: clearing_south, label: grass, rect: [0.75, 0.75, 4.5, 3.25]}
+map:
+  free_class: gravel
+navigation:
+  start: {x: 1.5, y: 8.75, yaw: 0.0}
+  goal: {x: 8.75, y: 1.25, yaw: 0.0}

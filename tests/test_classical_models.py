@@ -127,10 +127,10 @@ class FeatureTableTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             ckpt, met = Path(tmp) / "ckpt/run", Path(tmp) / "metrics/run"
             experiment.save_sklearn_run(model, {"model": "rf", "x": np.float32(1)}, ckpt, met, {"search": rows})
-            self.assertTrue((ckpt / "model.joblib").is_file())
+            self.assertTrue((ckpt / "rf.joblib").is_file())
             self.assertTrue((met / "search.csv").is_file())
             with self.assertRaises(FileExistsError):
-                experiment.save_sklearn_run(model, {}, ckpt, met)
+                experiment.save_sklearn_run(model, {"model": "rf"}, ckpt, met)
 
 
 if __name__ == "__main__":

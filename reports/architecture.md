@@ -2,9 +2,9 @@
 
 ## 1. Tổng quan kiến trúc
 
-Dự án **Phân loại địa hình cho robot sử dụng Machine Learning, Deep Learning và Ensemble Learning trên môi trường mô phỏng NVIDIA Isaac Sim** được tổ chức theo kiến trúc **configuration-driven**, **notebook-first training**, và **modular Python packages** dưới `src/`.
+Dự án **Phân loại địa hình cho robot sử dụng Machine Learning, Deep Learning và Ensemble Learning trên môi trường mô phỏng Gazebo** được tổ chức theo kiến trúc **configuration-driven**, **notebook-first training**, và **modular Python packages** dưới `src/`.
 
-Phạm vi kỹ thuật hiện tại là **patch-level terrain classification** trên patch RGB **64×64** cho 5 lớp (`grass`, `dirt`, `gravel`, `rock`, `asphalt`), không phải pixel-level semantic segmentation và không bao gồm RL/SLAM/navigation/path planning.
+Phạm vi kỹ thuật hiện tại là **patch-level terrain classification** trên patch RGB **64×64** cho 4 lớp (`grass`, `gravel`, `hard_surface`, `mulch`), không phải pixel-level semantic segmentation và không bao gồm RL/SLAM/navigation/path planning.
 
 ```mermaid
 flowchart TB
@@ -55,11 +55,12 @@ flowchart TB
 | --- | --- | --- |
 | Preprocessing & Audits | `src/preprocessing/` | Scaffold (`dataset.py`, `split_dataset.py`, `patch_extraction.py`) + notebook nguồn của Dũng (`RUGD_Tuan1_Colab.ipynb`, `RUGD_Chuan_bi_KNN.ipynb`) |
 | Feature Extraction | `src/features/` | **Implemented**: `color_histogram.py` (48), `lbp.py` (10), `hog.py` (1764), `feature_extractor.py` (1822-d), `dataset_features.py` |
-| Models | `src/models/` | Scaffold: `knn.py` (Dũng), `svm.py` & `random_forest.py` (Phúc), `cnn.py` (Huy), `ensemble.py` (Nhóm) |
+| Models | `src/models/` | `knn.py` (Dũng), `svm.py` & `random_forest.py` (Phúc), `cnn.py` (Huy), `ensemble.py` (Nhóm) |
 | Training Entrypoints | `src/training/` | **Notebook-first**: `train_knn.ipynb`, `train_svm.ipynb`, `train_random_forest.ipynb`, `train_cnn.ipynb`, `train_ensemble.ipynb` |
 | Evaluation | `src/evaluation/` | Scaffold: `metrics.py`, `visualization.py`, `compare_models.ipynb` |
-| Inference & Realtime | `src/inference/` | Contract: `patch_predictor.py`; Scaffold: `model_loader.py`, `predictor.py`, `realtime_predictor.py`, `infer_{knn,svm,random_forest,cnn,ensemble}.ipynb` |
-| Isaac Sim Integration | `src/simulation/` | Scaffold (`Planned`): `README.md`, `camera_interface.py`, `terrain_classifier.py`, `robot_demo.py` |
+| Ensemble | `src/ensemble/` | **Implemented**: hiệu chỉnh xác suất, ngưỡng theo lớp, `adaptive_ensemble.py` |
+| Inference & Realtime | `src/inference/` | **Implemented**: `TerrainClassifier` (`predictor.py`, `model_loader.py`), `batch_runner.py`, `smoke_test.py`; chưa làm: `realtime_predictor.py` |
+| Mô phỏng Gazebo + Nav2 | `experiments/sim_tb4_semantic_nav/`, `src/simulation/semantic_mapping.py` | Đã chạy 3 map với cả 5 mô hình. Các module còn lại trong `src/simulation/` là scaffold Isaac Sim không dùng |
 | Future App Placeholders | `src/backend/`, `frontend/` | README-only reserved directories (không mở rộng ở giai đoạn này) |
 
 ---
@@ -72,7 +73,7 @@ flowchart TB
 - `configs/cnn.yaml`: Cấu hình baseline Custom CNN (`filters: [32, 64, 128]`, `dropout: 0.3`, `epochs: 30`, `batch_size: 64`, `learning_rate: 0.001`, `optimizer: adam`, `loss: cross_entropy`, `early_stopping_patience: 7`, `selection_metric: macro_f1`, `dataset.variant: full`). Là nguồn đồng bộ duy nhất với cell cấu hình tập trung trong `src/training/train_cnn.ipynb`.
 - `configs/ensemble.yaml`: Cấu hình thành phần, phương pháp kết hợp (`hard_voting`, `soft_voting`, `weighted_soft_voting`), `selected_method: null` (chỉ chốt sau Validation).
 - `configs/inference.yaml`: Cấu hình batch/device/ROI/confidence threshold/realtime overlay & benchmark warmup.
-- `configs/simulation.yaml`: Cấu hình Isaac Sim, để `null` cho các tham số chưa xác minh (`isaac_sim_version`, `python_environment`, `robot.asset_name`, `camera.prim_path`).
+- `configs/simulation.yaml`: Scaffold Isaac Sim cũ, không dùng. Cấu hình Gazebo nằm ở `experiments/sim_tb4_semantic_nav/config.yaml` và `scenarios/*.yaml`.
 
 ---
 
@@ -98,9 +99,9 @@ flowchart LR
 
 ## 5. Checkpoint, Experiment Tracking và Tách biệt Môi trường
 
-- **Checkpoints (`checkpoints/<model>/<experiment_id>/`):** Tạo thư mục độc quyền (`exist_ok=False`), chứa `model.joblib` / `model.pth` / `ensemble_config.json` cùng `metadata.json` đầy đủ (model name, `class_names`, `class_to_index`, `dataset_version`, `split_identifier`, `dataset_variant`, `patch_size`, feature/normalization/architecture config, hyperparameters, `seed`, `validation_metrics`, timestamp, Git SHA, package versions).
+- **Checkpoints (`checkpoints/<model>/<experiment_id>/`):** Tạo thư mục độc quyền (`exist_ok=False`), chứa `<model>.joblib` / `model.pth` / `ensemble_config.json` cùng `metadata.json` đầy đủ (model name, `class_names`, `class_to_index`, `dataset_version`, `split_identifier`, `dataset_variant`, `patch_size`, feature/normalization/architecture config, hyperparameters, `seed`, `validation_metrics`, timestamp, Git SHA, package versions).
 - **Experiment Results:** `results/metrics/<model>/<experiment_id>/`, `results/figures/<experiment_id>/`, `results/predictions/<experiment_id>/`.
-- **Tách biệt môi trường Isaac Sim:** Training/Evaluation chạy trên conda env `ML-terrain` (Python 3.11.18, PyTorch 2.15.0+cu132, CUDA 13.2, RTX 4060 Laptop GPU). Môi trường Isaac Sim sẽ được giữ tách biệt nếu Python/library xung đột, không trộn vào `requirements.txt`.
+- **Tách biệt môi trường Gazebo:** Training/Evaluation chạy trên conda env `ML-terrain` (Python 3.11.18, PyTorch 2.15.0+cu132, CUDA 13.2, RTX 4060 Laptop GPU). Gazebo và ROS 2 chạy bằng Python hệ thống (3.10), không trộn vào `requirements.txt`.
 
 ---
 

@@ -28,6 +28,6 @@ ipykernel>=6.29,<8
 jupyterlab>=4,<5
 nbformat>=5.10,<6
 
-# Simulation-specific dependencies (NVIDIA Isaac Sim):
-# NOT included here. Keep Isaac Sim in an isolated Python environment if
-# simulator Python/library versions conflict with ML-terrain.
+# Simulation dependencies (Gazebo Fortress, ROS 2 Humble, TurtleBot 4, Nav2):
+# NOT included here. They are system packages that run on the system Python;
+# see experiments/sim_tb4_semantic_nav/README.md.

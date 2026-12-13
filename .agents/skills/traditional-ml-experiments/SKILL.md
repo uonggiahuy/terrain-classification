@@ -17,5 +17,5 @@ description: Train, tune, and interpret KNN, SVM, and Random Forest classifiers 
 
 ## Model & Ensemble Readiness Requirements
 - **SVM Soft Voting Requirement:** Standard SVC does not output calibrated probabilities by default. Enable valid probability estimation (`probability=True` or `CalibratedClassifierCV` fitted on Train/CV) before using SVM in Soft Voting or Weighted Soft Voting Ensemble.
-- Save the entire fitted `Pipeline` (`checkpoints/<model>/<experiment_id>/model.joblib`) plus complete `metadata.json` (including `split_identifier`, `class_to_index`, `feature_configuration`, `seed`, `validation_metrics`, and library versions).
+- Save the entire fitted `Pipeline` (`checkpoints/<model>/<experiment_id>/<model>.joblib`) plus complete `metadata.json` (including `split_identifier`, `class_to_index`, `feature_configuration`, `seed`, `validation_metrics`, and library versions).
 - Report Accuracy, Balanced Accuracy, Macro-F1, Weighted-F1, per-class Precision/Recall/F1, Confusion Matrix, training time, and inference latency.

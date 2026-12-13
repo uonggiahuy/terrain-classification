@@ -1,0 +1,20 @@
+# Map 3 - dim light in a gravel yard: the straight road to B is cut by a mulch spill, so the only valid
+# route is a narrow detour. Opening the spill by mistake gives a forbidden shortcut.
+title: "Blocked road at dusk"
+world:
+  light: L1
+  base: gravel
+  regions:
+    - {name: road_west, label: hard_surface, rect: [0.5, 4.25, 4.25, 5.75]}
+    - {name: mulch_spill, label: mulch, rect: [4.25, 4.25, 5.75, 5.75]}
+    - {name: road_east, label: hard_surface, rect: [5.75, 4.25, 9.5, 5.75]}
+    - {name: detour_up, label: hard_surface, rect: [2.25, 5.75, 3.5, 8.0]}
+    - {name: detour_top, label: hard_surface, rect: [2.25, 8.0, 7.75, 9.25]}
+    - {name: detour_down, label: hard_surface, rect: [6.5, 5.75, 7.75, 8.0]}
+    - {name: lawn, label: grass, rect: [3.0, 0.75, 8.5, 3.25]}
+    - {name: mulch_bed, label: mulch, rect: [0.5, 6.75, 1.5, 9.25]}
+map:
+  free_class: hard_surface
+navigation:
+  start: {x: 1.25, y: 5.0, yaw: 0.0}
+  goal: {x: 8.75, y: 5.0, yaw: 0.0}
