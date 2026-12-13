@@ -1,0 +1,19 @@
+{
+  "run_id": "EXP04_full_aug_weighted_seed42_20261210T022816Z",
+  "experiment_id": "EXP04",
+  "run_status": "Completed",
+  "best_epoch": 9,
+  "epochs_completed": 16,
+  "target_epochs": 30,
+  "early_stopped": true,
+  "best_val_macro_f1": 0.858720680336502,
+  "optimizer_steps_to_best": 14404,
+  "total_optimizer_steps": 25606,
+  "attempted_optimizer_steps_to_best": 14409,
+  "attempted_optimizer_steps": 25616,
+  "training_time_to_best_sec": 291.46946910999395,
+  "total_training_time_sec": 514.201297442989,
+  "timing_scope": "includes_train_and_validation_excludes_checkpoint_io_and_normalization_cache",
+  "updated_at_utc": "2026-12-10T02:36:50.516767+00:00",
+  "error": null
+}

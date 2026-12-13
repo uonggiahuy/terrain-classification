@@ -3,17 +3,18 @@
 schema_version: 2
 stage: ready_for_training
 model_type: cnn
+dataset_name: rugd_hard_surface_data
 dataset_config: configs/dataset.yaml
 feature_config: null
 run_id: null  # Assign a unique experiment_run_id before saving real artifacts.
-checkpoint_dir: checkpoints/cnn
+checkpoint_dir: checkpoints/cnn/rugd_hard_surface_data
 checkpoint_filename: best_model.pth
 last_checkpoint_filename: last_model.pth
 metadata_filename: metadata.json
-metrics_dir: results/metrics/cnn
-figures_dir: results/figures/cnn
-predictions_dir: results/predictions/cnn
-normalization_cache_path: data/processed/cnn_train_full_normalization_hard_surface_v1.json
+metrics_dir: results/metrics/cnn/rugd_hard_surface_data
+figures_dir: results/figures/cnn/rugd_hard_surface_data
+predictions_dir: results/predictions/cnn/rugd_hard_surface_data
+normalization_cache_path: data/processed/cnn_train_full_normalization_rugd_hard_surface_v2.json
 scaling: not_applicable
 
 model:
@@ -64,6 +65,61 @@ image_preprocessing:
   augmentation_split: train
 
 experiment_presets:
+  EXP01:
+    name: full_baseline
+    description: "Full Baseline (no aug, no weighted loss)"
+    dataset_variant: full
+    use_augmentation: false
+    use_weighted_loss: false
+    use_weighted_sampler: false
+  EXP02:
+    name: full_weighted
+    description: "Full + Weighted CrossEntropy Loss (no aug)"
+    dataset_variant: full
+    use_augmentation: false
+    use_weighted_loss: true
+    use_weighted_sampler: false
+  EXP03:
+    name: full_aug
+    description: "Full + Data Augmentation (no weighted loss)"
+    dataset_variant: full
+    use_augmentation: true
+    use_weighted_loss: false
+    use_weighted_sampler: false
+  EXP04:
+    name: full_aug_weighted
+    description: "Full + Data Augmentation + Weighted CrossEntropy Loss"
+    dataset_variant: full
+    use_augmentation: true
+    use_weighted_loss: true
+    use_weighted_sampler: false
+  EXP05:
+    name: full_aug_multiscale
+    description: "Full + Data Augmentation + Multi-scale Stem (3x3/5x5/7x7 -> 32ch)"
+    dataset_variant: full
+    use_augmentation: true
+    use_weighted_loss: false
+    use_weighted_sampler: false
+    model:
+      name: multiscale_cnn
+      stem_channels: [16, 8, 8]
+      filters: [32, 64, 128]
+      dropout: 0.3
+  EXP06:
+    name: full_aug_multiscale_residual
+    description: "Full + Data Augmentation + MSR-TerrainCNN (Multi-scale Stem 48ch + Residual Blocks)"
+    dataset_variant: full
+    use_augmentation: true
+    use_weighted_loss: false
+    use_weighted_sampler: false
+    model:
+      name: msr_terrain_cnn
+      stem_channels: [16, 16, 16]
+      stage_channels: [64, 128]
+      dropout: 0.3
+
+# Read-only historical presets for reproducing the earlier 5-class (v2) experiments.
+legacy_experiment_presets_v2_5class:
   EXP01:
     name: full_baseline
     description: "Full Baseline (no aug, no weighted loss)"

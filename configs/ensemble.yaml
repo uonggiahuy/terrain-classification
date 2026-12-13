@@ -1,10 +1,11 @@
-# Configuration scaffold for Ensemble Learning (combining KNN, SVM, Random Forest, Custom CNN).
-# Final voting/weighting method must NOT be locked prior to validation experiments.
-schema_version: 1
-stage: scaffold
+# Configuration for Confidence-based Adaptive Ensemble Learning
+# Final weights and thresholds must be selected strictly on Validation, never Test.
+schema_version: 2
+stage: ready_for_training
 model: ensemble
 dataset_config: configs/dataset.yaml
-run_id: null  # Assign a unique experiment_id before saving real artifacts.
+feature_config: configs/features.yaml
+run_id: null  # Set explicit run_id before saving official ensemble runs.
 checkpoint_dir: checkpoints/ensemble
 checkpoint_filename: ensemble_config.json
 metadata_filename: metadata.json
@@ -12,41 +13,133 @@ metrics_dir: results/metrics/ensemble
 figures_dir: results/figures
 predictions_dir: results/predictions
 
+class_names: [grass, gravel, hard_surface, mulch]
+class_mapping:
+  grass: 0
+  gravel: 1
+  hard_surface: 2
+  mulch: 3
+
 components:
   knn:
     enabled: true
-    checkpoint_path: null
-    metadata_path: null
-    status: not_ready
-    probability_calibration: null
+    adapter_key: knn
+    checkpoint_path: checkpoints/knn/best_knn.joblib
+    metadata_path: null  # Best KNN checkpoint currently stores payload dict without separate metadata.json
+    status: ready
+    normalization: L2_per_block
+    has_native_predict_proba: true
+    probability_calibration: evaluate_optional
   svm:
     enabled: true
-    checkpoint_path: null
-    metadata_path: null
-    status: not_ready
+    adapter_key: svm
+    checkpoint_path: checkpoints/svm/svm_20261211-122001/svm.joblib
+    metadata_path: checkpoints/svm/svm_20261211-122001/metadata.json
+    status: ready
+    normalization: embedded_standard_scaler_in_pipeline
+    has_native_predict_proba: false
     probability_calibration: required_before_soft_voting
   random_forest:
     enabled: true
-    checkpoint_path: null
-    metadata_path: null
-    status: not_ready
-    probability_calibration: null
+    adapter_key: rf
+    checkpoint_path: checkpoints/random_forest/random_forest_20261211-132821/random_forest.joblib
+    metadata_path: checkpoints/random_forest/random_forest_20261211-132821/metadata.json
+    status: ready
+    normalization: none_tree_thresholds
+    has_native_predict_proba: true
+    probability_calibration: evaluate_optional
   cnn:
     enabled: true
-    checkpoint_path: null
-    metadata_path: null
-    status: not_ready
-    probability_calibration: null
+    adapter_key: cnn
+    architecture_name: msr_terrain_cnn
+    experiment_id: EXP06
+    checkpoint_path: checkpoints/cnn/rugd_hard_surface_data/EXP06_full_aug_multiscale_residual_seed42_20261212T084835Z/best_model.pth
+    metadata_path: checkpoints/cnn/rugd_hard_surface_data/EXP06_full_aug_multiscale_residual_seed42_20261212T084835Z/metadata.json
+    status: ready
+    normalization: metadata_train_full_rgb
+    has_native_logits: true
+    probability_calibration: temperature_scaling
 
 ensemble:
-  candidate_methods: [hard_voting, soft_voting, weighted_soft_voting]
-  selected_method: null
+  candidate_methods: [weighted_soft_voting, adaptive_fixed, adaptive_class_dependent]
+  selected_method: null  # Locked only after official validation optimization.
   weights: null
   weight_tuning_split: val
   align_probabilities_by_class_name: true
   sample_id_column: patch_path
 
+adaptive:
+  primary_model: cnn
+  secondary_models: [knn, svm, rf]
+  validation_split_strategy:
+    method: contiguous_temporal_frame_block_per_sequence
+    ratios:
+      calibration: 0.30
+      tuning: 0.40
+      eval: 0.30
+    also_compute_loso_folds: true
+  calibration:
+    n_bins: 15
+    cnn_method: temperature_scaling
+    svm_candidates: [multinomial_logistic, ovr_platt_sigmoid, temperature_scaling]
+    rf_candidates: [identity, temperature_scaling, ovr_sigmoid, ovr_isotonic]
+    knn_candidates: [identity, temperature_scaling, ovr_sigmoid, ovr_isotonic]
+  weight_optimization:
+    simplex_step: 0.05
+    local_refine_step: 0.01
+    refine_top_k: 5
+    primary_objective: macro_f1
+    hs_precision_f1_tolerance: 0.0025
+    skip_zero_weight_models_in_deployment: true
+  threshold_optimization:
+    fixed_sweep:
+      min: 0.50
+      max: 0.99
+      step: 0.01
+    class_dependent_init:
+      grass: 0.85
+      gravel: 0.90
+      hard_surface: 0.95
+      mulch: 0.85
+    operating_point_drops:
+      balanced_max_f1_drop: 0.0025
+      efficiency_max_f1_drop: 0.0050
+  experiments:
+    ENS01: Full Weighted Soft Voting (calibrated)
+    ENS02: Adaptive Ensemble with Fixed Threshold (calibrated)
+    ENS03: Adaptive Ensemble with Class-dependent Threshold (calibrated)
+    ENS04: Adaptive Ensemble without Calibration (ablation)
+  benchmark:
+    warmup_runs: 5
+    single_patch_repeats: 50
+    batch_size: 64
+    batch_repeats: 20
+
 evaluation:
   selection_metric: macro_f1
   common_split_required: rugd_seq_split_v2
   test_split_locked: true
+
+final_locked_ensemble:
+  status: locked_for_final_test
+  source_experiment_run: adaptive_ens_rugd_hs_v1
+  selected_candidate: ENS03_class_balanced
+  locked_checkpoint_dir: checkpoints/ensemble/final_test_adaptive_ens_rugd_hs_v1
+  locked_config_path: checkpoints/ensemble/final_test_adaptive_ens_rugd_hs_v1/ensemble_config.json
+  checksums_path: checkpoints/ensemble/final_test_adaptive_ens_rugd_hs_v1/lock_manifest_checksums.json
+  primary_model: msr_terrain_cnn_EXP06
+  gating_mode: class_dependent
+  use_calibration: true
+  skip_zero_weight_models: true
+  load_inactive_models: false
+  cnn_temperature: 1.3414918799959246
+  weights:
+    cnn: 0.41
+    knn: 0.0
+    svm: 0.48
+    rf: 0.11
+  class_thresholds:
+    grass: 0.50
+    gravel: 0.80
+    hard_surface: 0.80
+    mulch: 0.50

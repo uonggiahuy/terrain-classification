@@ -1,0 +1,110 @@
+{
+  "TEST06_ENS01_FullWeightedSoftVoting": {
+    "n_samples": 37809,
+    "early_exit_count": 0,
+    "fallback_count": 37809,
+    "early_exit_rate": 0.0,
+    "fallback_rate": 1.0,
+    "early_exit_rate_by_cnn_predicted_class": {
+      "grass": 0.0,
+      "gravel": 0.0,
+      "hard_surface": 0.0,
+      "mulch": 0.0
+    },
+    "average_active_models": 3.0,
+    "early_exit_accuracy": null,
+    "fallback_accuracy_before_fusion": 0.9495093760744796,
+    "fallback_accuracy_after_fusion": 0.9479753497844429,
+    "cnn_errors_fixed": 595,
+    "cnn_correct_broken": 653,
+    "net_error_reduction": -58,
+    "actual_model_activation_counts": {
+      "cnn": 37809,
+      "feature_extractor": 37809,
+      "svm": 37809,
+      "rf": 37809,
+      "knn": 0
+    }
+  },
+  "TEST07_ENS02_FixedBalanced": {
+    "n_samples": 37809,
+    "early_exit_count": 33341,
+    "fallback_count": 4468,
+    "early_exit_rate": 0.8818270782088921,
+    "fallback_rate": 0.11817292179110794,
+    "early_exit_rate_by_cnn_predicted_class": {
+      "grass": 0.9349821903376311,
+      "gravel": 0.8795964125560538,
+      "hard_surface": 0.5926640926640927,
+      "mulch": 0.7883838383838384
+    },
+    "average_active_models": 1.2363458435822159,
+    "early_exit_accuracy": 0.9853633664257221,
+    "fallback_accuracy_before_fusion": 0.6819606087735004,
+    "fallback_accuracy_after_fusion": 0.6998657117278424,
+    "cnn_errors_fixed": 573,
+    "cnn_correct_broken": 493,
+    "net_error_reduction": 80,
+    "actual_model_activation_counts": {
+      "cnn": 37809,
+      "feature_extractor": 4468,
+      "svm": 4468,
+      "rf": 4468,
+      "knn": 0
+    }
+  },
+  "TEST08_ENS03_ClassBalanced_FINAL": {
+    "n_samples": 37809,
+    "early_exit_count": 36347,
+    "fallback_count": 1462,
+    "early_exit_rate": 0.9613319579994182,
+    "fallback_rate": 0.038668042000581875,
+    "early_exit_rate_by_cnn_predicted_class": {
+      "grass": 0.9973912607234234,
+      "gravel": 0.9034753363228699,
+      "hard_surface": 0.6544401544401545,
+      "mulch": 0.9758838383838384
+    },
+    "average_active_models": 1.0773360840011637,
+    "early_exit_accuracy": 0.963958511018791,
+    "fallback_accuracy_before_fusion": 0.5902872777017784,
+    "fallback_accuracy_after_fusion": 0.600547195622435,
+    "cnn_errors_fixed": 309,
+    "cnn_correct_broken": 294,
+    "net_error_reduction": 15,
+    "actual_model_activation_counts": {
+      "cnn": 37809,
+      "feature_extractor": 1462,
+      "svm": 1462,
+      "rf": 1462,
+      "knn": 0
+    }
+  },
+  "TEST09_ENS04_ClassBalanced_NoCal": {
+    "n_samples": 37809,
+    "early_exit_count": 36698,
+    "fallback_count": 1111,
+    "early_exit_rate": 0.9706154619270544,
+    "fallback_rate": 0.029384538072945596,
+    "early_exit_rate_by_cnn_predicted_class": {
+      "grass": 0.998294285857623,
+      "gravel": 0.9245515695067265,
+      "hard_surface": 0.7345559845559846,
+      "mulch": 0.9837121212121213
+    },
+    "average_active_models": 1.0587690761458912,
+    "early_exit_accuracy": 0.9612512943484659,
+    "fallback_accuracy_before_fusion": 0.5616561656165616,
+    "fallback_accuracy_after_fusion": 0.5994599459945995,
+    "cnn_errors_fixed": 148,
+    "cnn_correct_broken": 106,
+    "net_error_reduction": 42,
+    "actual_model_activation_counts": {
+      "cnn": 37809,
+      "feature_extractor": 1111,
+      "svm": 1111,
+      "rf": 1111,
+      "knn": 0
+    }
+  }
+}

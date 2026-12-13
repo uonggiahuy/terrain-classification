@@ -37,7 +37,8 @@ class TemplateTests(unittest.TestCase):
         self.assertEqual(configs["dataset"]["stage"], "active")
         self.assertEqual(configs["features"]["stage"], "implemented")
         self.assertEqual(configs["cnn"]["stage"], "ready_for_training")
-        for name in (*CLASSICAL_MODELS, "ensemble", "inference", "simulation"):
+        self.assertEqual(configs["ensemble"]["stage"], "ready_for_training")
+        for name in (*CLASSICAL_MODELS, "inference", "simulation"):
             self.assertEqual(configs[name]["stage"], "scaffold")
 
         dataset = configs["dataset"]
@@ -96,7 +97,7 @@ class TemplateTests(unittest.TestCase):
         self.assertEqual(cnn["training"]["selection_metric"], "macro_f1")
         self.assertIn(cnn["dataset"]["variant"], {"full", "reduced"})
         self.assertEqual(cnn["checkpoint_filename"], "best_model.pth")
-        self.assertEqual(set(cnn["experiment_presets"]), {"EXP01", "EXP02", "EXP03", "EXP04"})
+        self.assertEqual(set(cnn["experiment_presets"]), {"EXP01", "EXP02", "EXP03", "EXP04", "EXP05", "EXP06"})
         for key in ("checkpoint_dir", "metrics_dir", "figures_dir", "predictions_dir"):
             self.assertFalse(Path(cnn[key]).is_absolute())
             self.assertTrue((ROOT / cnn[key]).is_dir())

@@ -1,0 +1,907 @@
+{
+  "runtime_environment": {
+    "timestamp": "2026-12-13T18:06:55.965611+00:00",
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+    "processor": "x86_64",
+    "cpu_count": 20,
+    "torch_num_threads": 14,
+    "device": "cuda",
+    "cuda_available": true,
+    "gpu_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "torch_version": "2.15.0+cu132"
+  },
+  "uses_prediction_cache": false,
+  "checkpoint_load_seconds": {
+    "cnn": 0.007374966000497807,
+    "knn": 0.16356662599991978,
+    "svm": 0.0052542280000125174,
+    "rf": 0.04665984199982631
+  },
+  "results_by_batch_size": {
+    "batch_size_1": {
+      "TEST01_KNN": {
+        "batch_size": 1,
+        "repeats": 256,
+        "feature_extraction_ms": {
+          "mean": 2.4431209531456943,
+          "median": 1.987782000014704,
+          "p95": 3.3615474994803662,
+          "p99": 3.514276199803134,
+          "std": 0.7090170854466408,
+          "per_patch_mean_ms": 2.4431209531456943,
+          "throughput_patches_per_sec": 409.3125224571579
+        },
+        "model_only_ms": {
+          "mean": 137.6052355546804,
+          "median": 136.05890799999543,
+          "p95": 153.7273142498634,
+          "p99": 164.42814920033015,
+          "std": 8.495124717411418,
+          "per_patch_mean_ms": 137.6052355546804,
+          "throughput_patches_per_sec": 7.2671653514420855
+        },
+        "end_to_end_ms": {
+          "mean": 140.0483565078261,
+          "median": 138.2721970003331,
+          "p95": 156.91993425002693,
+          "p99": 167.09175135019902,
+          "std": 8.8030140838891,
+          "per_patch_mean_ms": 140.0483565078261,
+          "throughput_patches_per_sec": 7.140390825965306
+        }
+      },
+      "TEST02_SVM": {
+        "batch_size": 1,
+        "repeats": 256,
+        "feature_extraction_ms": {
+          "mean": 2.183320136708744,
+          "median": 2.1614325005430146,
+          "p95": 2.441676249873126,
+          "p99": 2.8792535999400535,
+          "std": 0.2916763082340275,
+          "per_patch_mean_ms": 2.183320136708744,
+          "throughput_patches_per_sec": 458.01803555362
+        },
+        "model_only_ms": {
+          "mean": 10.822882781265974,
+          "median": 8.504172500579443,
+          "p95": 18.891105749844428,
+          "p99": 21.600828900136516,
+          "std": 4.7837366805405095,
+          "per_patch_mean_ms": 10.822882781265974,
+          "throughput_patches_per_sec": 92.39682441456027
+        },
+        "end_to_end_ms": {
+          "mean": 13.006202917974719,
+          "median": 10.704152499783959,
+          "p95": 21.027914749993215,
+          "p99": 23.618528200222467,
+          "std": 4.798216635003726,
+          "per_patch_mean_ms": 13.006202917974719,
+          "throughput_patches_per_sec": 76.88639077112882
+        }
+      },
+      "TEST03_RandomForest": {
+        "batch_size": 1,
+        "repeats": 256,
+        "feature_extraction_ms": {
+          "mean": 1.5756782148486081,
+          "median": 1.5695439997216454,
+          "p95": 1.7129559996647004,
+          "p99": 1.766879250089914,
+          "std": 0.11772113001980362,
+          "per_patch_mean_ms": 1.5756782148486081,
+          "throughput_patches_per_sec": 634.6473477746727
+        },
+        "model_only_ms": {
+          "mean": 10.986562156229951,
+          "median": 10.95878200021616,
+          "p95": 11.534277999544429,
+          "p99": 12.469904349882196,
+          "std": 0.44607415991999116,
+          "per_patch_mean_ms": 10.986562156229951,
+          "throughput_patches_per_sec": 91.02028330426803
+        },
+        "end_to_end_ms": {
+          "mean": 12.562240371078559,
+          "median": 12.537071999759064,
+          "p95": 13.230359500084887,
+          "p99": 14.085906949594571,
+          "std": 0.5016553901739554,
+          "per_patch_mean_ms": 12.562240371078559,
+          "throughput_patches_per_sec": 79.60363521639435
+        }
+      },
+      "TEST04_CustomCNN_EXP03": {
+        "batch_size": 1,
+        "repeats": 256,
+        "model_only_ms": {
+          "mean": 0.3794040312037339,
+          "median": 0.32428699978481745,
+          "p95": 0.44933150070392003,
+          "p99": 1.202680100368518,
+          "std": 0.3426737216730788,
+          "per_patch_mean_ms": 0.3794040312037339,
+          "throughput_patches_per_sec": 2635.712638126968
+        },
+        "end_to_end_ms": {
+          "mean": 0.5207733437870843,
+          "median": 0.4471010001907416,
+          "p95": 0.6073797499084321,
+          "p99": 2.2854200001802236,
+          "std": 0.38785091939276267,
+          "per_patch_mean_ms": 0.5207733437870843,
+          "throughput_patches_per_sec": 1920.2211709377455
+        }
+      },
+      "TEST05_MSRTerrainCNN_EXP06": {
+        "batch_size": 1,
+        "repeats": 256,
+        "model_only_ms": {
+          "mean": 0.4860977070109129,
+          "median": 0.4785275000358524,
+          "p95": 0.5499045003034553,
+          "p99": 0.6030325999290653,
+          "std": 0.033863374001704284,
+          "per_patch_mean_ms": 0.4860977070109129,
+          "throughput_patches_per_sec": 2057.1995826706293
+        },
+        "end_to_end_ms": {
+          "mean": 0.6219002304490573,
+          "median": 0.611411000136286,
+          "p95": 0.707918500438609,
+          "p99": 0.7869680001022061,
+          "std": 0.0425326541622337,
+          "per_patch_mean_ms": 0.6219002304490573,
+          "throughput_patches_per_sec": 1607.97496292601
+        }
+      },
+      "TEST06_ENS01_FullWeightedSoftVoting": {
+        "batch_size": 1,
+        "repeats": 256,
+        "early_exit_rate": 0.0,
+        "fallback_rate": 1.0,
+        "average_active_models": 3.0,
+        "active_secondary_models": [
+          "svm",
+          "rf"
+        ],
+        "model_activation_counts": {
+          "cnn": 256,
+          "knn": 0,
+          "svm": 256,
+          "rf": 256
+        },
+        "end_to_end_ms": {
+          "mean": 37.3382196992047,
+          "median": 35.727017000226624,
+          "p95": 57.53754900069907,
+          "p99": 83.3539320497947,
+          "std": 11.899057196883769,
+          "per_patch_mean_ms": 37.3382196992047,
+          "throughput_patches_per_sec": 26.782208901655263
+        },
+        "model_only_ms": {
+          "mean": 34.75234764055202,
+          "median": 33.52610950059898,
+          "p95": 53.56766249883549,
+          "p99": 75.35458925026418,
+          "std": 11.188181637770397,
+          "per_patch_mean_ms": 34.75234764055202,
+          "throughput_patches_per_sec": 28.77503443344686
+        },
+        "breakdown_mean_ms": {
+          "cnn_ms": 1.7515482539174343,
+          "feature_extraction_ms": 2.5826870898484344,
+          "knn_ms": 0.0,
+          "svm_ms": 14.718632132801446,
+          "rf_ms": 18.176137105420764,
+          "fusion_ms": 0.10603014841237268
+        }
+      },
+      "TEST07_ENS02_FixedBalanced": {
+        "batch_size": 1,
+        "repeats": 256,
+        "early_exit_rate": 0.90234375,
+        "fallback_rate": 0.09765625,
+        "average_active_models": 1.1953125,
+        "model_activation_counts": {
+          "cnn": 256,
+          "feature_extractor_samples": 25,
+          "knn": 0,
+          "svm": 25,
+          "rf": 25
+        },
+        "end_to_end_ms": {
+          "mean": 4.686937863258578,
+          "median": 0.892377499894792,
+          "p95": 36.330307000071116,
+          "p99": 44.60045609944243,
+          "std": 11.470488625370734,
+          "per_patch_mean_ms": 4.686937863258578,
+          "throughput_patches_per_sec": 213.35891986943332
+        },
+        "model_only_ms": {
+          "mean": 4.432927207027149,
+          "median": 0.8918085000004794,
+          "p95": 34.23897275001764,
+          "p99": 40.745038699424164,
+          "std": 10.68324960643598,
+          "per_patch_mean_ms": 4.432927207027149,
+          "throughput_patches_per_sec": 225.58457499928798
+        },
+        "early_exit_branch_ms": {
+          "mean": 1.0243017315855807,
+          "median": 0.8827430001474568,
+          "p95": 1.5252670000336366,
+          "p99": 3.694716700101687,
+          "std": 0.45344971901660897,
+          "per_patch_mean_ms": 1.0243017315855807,
+          "throughput_patches_per_sec": 976.2748311008295
+        },
+        "fallback_branch_ms": {
+          "mean": 38.52969571991707,
+          "median": 36.37385199999699,
+          "p95": 60.01977080013598,
+          "p99": 64.02931111999351,
+          "std": 8.724249789553818,
+          "per_patch_mean_ms": 38.52969571991707,
+          "throughput_patches_per_sec": 25.95400719666395
+        },
+        "breakdown_mean_ms": {
+          "cnn_ms": 1.0008521094135858,
+          "feature_extraction_ms": 0.2523795898383696,
+          "knn_ms": 0.0,
+          "svm_ms": 1.6772195742120743,
+          "rf_ms": 1.7328767539126488,
+          "gating_fusion_ms": 0.02197876948883959
+        },
+        "latency_reduction_pct_vs_full_ensemble": 87.4473451037131
+      },
+      "TEST08_ENS03_ClassBalanced_FINAL": {
+        "batch_size": 1,
+        "repeats": 256,
+        "early_exit_rate": 0.9609375,
+        "fallback_rate": 0.0390625,
+        "average_active_models": 1.078125,
+        "model_activation_counts": {
+          "cnn": 256,
+          "feature_extractor_samples": 10,
+          "knn": 0,
+          "svm": 10,
+          "rf": 10
+        },
+        "end_to_end_ms": {
+          "mean": 2.2175704648255135,
+          "median": 0.8620045000498067,
+          "p95": 1.545202999977846,
+          "p99": 36.309138850492666,
+          "std": 6.571451831457336,
+          "per_patch_mean_ms": 2.2175704648255135,
+          "throughput_patches_per_sec": 450.94395684904816
+        },
+        "model_only_ms": {
+          "mean": 2.1345601054640895,
+          "median": 0.8615434999228455,
+          "p95": 1.5442727501522313,
+          "p99": 34.24529554981745,
+          "std": 6.163672502950573,
+          "per_patch_mean_ms": 2.1345601054640895,
+          "throughput_patches_per_sec": 468.48060049477175
+        },
+        "early_exit_branch_ms": {
+          "mean": 0.8961700975483038,
+          "median": 0.8607055001448316,
+          "p95": 1.0296319999270054,
+          "p99": 1.5456997999081068,
+          "std": 0.14105022052335522,
+          "per_patch_mean_ms": 0.8961700975483038,
+          "throughput_patches_per_sec": 1115.8595926551764
+        },
+        "fallback_branch_ms": {
+          "mean": 34.72401949984487,
+          "median": 35.73504699943442,
+          "p95": 36.861290899742016,
+          "p99": 36.96998857978542,
+          "std": 2.323183854342123,
+          "per_patch_mean_ms": 34.72401949984487,
+          "throughput_patches_per_sec": 28.798509343207442
+        },
+        "breakdown_mean_ms": {
+          "cnn_ms": 0.8803985741892006,
+          "feature_extraction_ms": 0.08209714453855099,
+          "knn_ms": 0.0,
+          "svm_ms": 0.625385242184251,
+          "rf_ms": 0.6108133710860386,
+          "gating_fusion_ms": 0.01796291800459926
+        },
+        "latency_reduction_pct_vs_full_ensemble": 94.06085645569023
+      }
+    },
+    "batch_size_64": {
+      "TEST01_KNN": {
+        "batch_size": 64,
+        "repeats": 16,
+        "feature_extraction_ms": {
+          "mean": 91.54943825012651,
+          "median": 89.61392250012068,
+          "p95": 100.09115325055973,
+          "p99": 100.2038146501036,
+          "std": 5.03711573156676,
+          "per_patch_mean_ms": 1.4304599726582268,
+          "throughput_patches_per_sec": 699.0758351257448
+        },
+        "model_only_ms": {
+          "mean": 180.08302656249953,
+          "median": 179.50473800055988,
+          "p95": 194.17337549998592,
+          "p99": 198.2081031002508,
+          "std": 8.512285982158534,
+          "per_patch_mean_ms": 2.813797290039055,
+          "throughput_patches_per_sec": 355.3916280821068
+        },
+        "end_to_end_ms": {
+          "mean": 271.63246481262604,
+          "median": 272.0018805007385,
+          "p95": 287.81190999984574,
+          "p99": 296.15970519976145,
+          "std": 10.514820536746628,
+          "per_patch_mean_ms": 4.244257262697282,
+          "throughput_patches_per_sec": 235.6124848484059
+        }
+      },
+      "TEST02_SVM": {
+        "batch_size": 64,
+        "repeats": 16,
+        "feature_extraction_ms": {
+          "mean": 128.21808549989555,
+          "median": 121.98223799987318,
+          "p95": 148.63349699999162,
+          "p99": 158.20815300039612,
+          "std": 13.971520507159173,
+          "per_patch_mean_ms": 2.003407585935868,
+          "throughput_patches_per_sec": 499.14955250249886
+        },
+        "model_only_ms": {
+          "mean": 103.5474149376796,
+          "median": 104.96399600015138,
+          "p95": 215.90444850039603,
+          "p99": 254.08037369975315,
+          "std": 79.50740903988738,
+          "per_patch_mean_ms": 1.6179283584012438,
+          "throughput_patches_per_sec": 618.0743385870003
+        },
+        "end_to_end_ms": {
+          "mean": 231.76550043757516,
+          "median": 234.5231234999119,
+          "p95": 352.6764979997097,
+          "p99": 397.1500291994744,
+          "std": 83.60857490294742,
+          "per_patch_mean_ms": 3.621335944337112,
+          "throughput_patches_per_sec": 276.14118528930095
+        }
+      },
+      "TEST03_RandomForest": {
+        "batch_size": 64,
+        "repeats": 16,
+        "feature_extraction_ms": {
+          "mean": 88.92831043760907,
+          "median": 88.3738930006075,
+          "p95": 92.02154899980997,
+          "p99": 92.28765139982897,
+          "std": 2.147691419732581,
+          "per_patch_mean_ms": 1.3895048505876417,
+          "throughput_patches_per_sec": 719.680827006171
+        },
+        "model_only_ms": {
+          "mean": 14.224301812475915,
+          "median": 14.164501000323071,
+          "p95": 15.075670750320569,
+          "p99": 15.203045349790045,
+          "std": 0.444275722045539,
+          "per_patch_mean_ms": 0.22225471581993617,
+          "throughput_patches_per_sec": 4499.34210084509
+        },
+        "end_to_end_ms": {
+          "mean": 103.15261225008499,
+          "median": 102.23471550034446,
+          "p95": 106.94028350008011,
+          "p99": 107.13890389997687,
+          "std": 2.4619914594085133,
+          "per_patch_mean_ms": 1.611759566407578,
+          "throughput_patches_per_sec": 620.4399346168499
+        }
+      },
+      "TEST04_CustomCNN_EXP03": {
+        "batch_size": 64,
+        "repeats": 16,
+        "model_only_ms": {
+          "mean": 2.4869259374327157,
+          "median": 2.4816925001687196,
+          "p95": 2.5349539998842374,
+          "p99": 2.5445971999488393,
+          "std": 0.023997068179955717,
+          "per_patch_mean_ms": 0.03885821777238618,
+          "throughput_patches_per_sec": 25734.58221520983
+        },
+        "end_to_end_ms": {
+          "mean": 5.376425874828783,
+          "median": 5.363161999866861,
+          "p95": 5.636756499825424,
+          "p99": 5.6553409002845,
+          "std": 0.1377920701899677,
+          "per_patch_mean_ms": 0.08400665429419973,
+          "throughput_patches_per_sec": 11903.818910557962
+        }
+      },
+      "TEST05_MSRTerrainCNN_EXP06": {
+        "batch_size": 64,
+        "repeats": 16,
+        "model_only_ms": {
+          "mean": 5.849538937468424,
+          "median": 5.8536540000204695,
+          "p95": 5.885603000024275,
+          "p99": 5.887981399973796,
+          "std": 0.03180168692114715,
+          "per_patch_mean_ms": 0.09139904589794412,
+          "throughput_patches_per_sec": 10941.033247946558
+        },
+        "end_to_end_ms": {
+          "mean": 9.214274124985877,
+          "median": 9.208114499870135,
+          "p95": 10.037211000053503,
+          "p99": 10.113240600367135,
+          "std": 0.3732217775041506,
+          "per_patch_mean_ms": 0.14397303320290433,
+          "throughput_patches_per_sec": 6945.745170143621
+        }
+      },
+      "TEST06_ENS01_FullWeightedSoftVoting": {
+        "batch_size": 64,
+        "repeats": 16,
+        "early_exit_rate": 0.0,
+        "fallback_rate": 1.0,
+        "average_active_models": 3.0,
+        "active_secondary_models": [
+          "svm",
+          "rf"
+        ],
+        "model_activation_counts": {
+          "cnn": 1024,
+          "knn": 0,
+          "svm": 1024,
+          "rf": 1024
+        },
+        "end_to_end_ms": {
+          "mean": 178.9865251874403,
+          "median": 154.01561650014628,
+          "p95": 312.16748525002913,
+          "p99": 385.29927064992074,
+          "std": 66.0096753126796,
+          "per_patch_mean_ms": 2.7966644560537546,
+          "throughput_patches_per_sec": 357.568816607715
+        },
+        "model_only_ms": {
+          "mean": 67.64841437524183,
+          "median": 39.73627499954091,
+          "p95": 200.2247892505693,
+          "p99": 274.0265442505915,
+          "std": 65.94566502155178,
+          "per_patch_mean_ms": 1.0570064746131536,
+          "throughput_patches_per_sec": 946.0679986524993
+        },
+        "breakdown_mean_ms": {
+          "cnn_ms": 10.268855687513678,
+          "feature_extraction_ms": 111.33488424979987,
+          "knn_ms": 0.0,
+          "svm_ms": 37.26120931258947,
+          "rf_ms": 20.012411437562605,
+          "fusion_ms": 0.10593793757607273
+        }
+      },
+      "TEST07_ENS02_FixedBalanced": {
+        "batch_size": 64,
+        "repeats": 16,
+        "early_exit_rate": 0.8828125,
+        "fallback_rate": 0.1171875,
+        "average_active_models": 1.234375,
+        "model_activation_counts": {
+          "cnn": 1024,
+          "feature_extractor_samples": 120,
+          "knn": 0,
+          "svm": 120,
+          "rf": 120
+        },
+        "end_to_end_ms": {
+          "mean": 49.76339349985892,
+          "median": 49.8876729998301,
+          "p95": 53.29602400024669,
+          "p99": 53.96675679994587,
+          "std": 2.3574070416415975,
+          "per_patch_mean_ms": 0.7775530234352956,
+          "throughput_patches_per_sec": 1286.0859257956643
+        },
+        "model_only_ms": {
+          "mean": 34.88972074984531,
+          "median": 34.67486499903316,
+          "p95": 36.325356249790275,
+          "p99": 36.73422564966131,
+          "std": 1.085115752843757,
+          "per_patch_mean_ms": 0.545151886716333,
+          "throughput_patches_per_sec": 1834.3511677514289
+        },
+        "early_exit_branch_ms": null,
+        "fallback_branch_ms": {
+          "mean": 49.76339349985892,
+          "median": 49.8876729998301,
+          "p95": 53.29602400024669,
+          "p99": 53.96675679994587,
+          "std": 2.3574070416415975,
+          "per_patch_mean_ms": 0.7775530234352956,
+          "throughput_patches_per_sec": 1286.0859257956643
+        },
+        "breakdown_mean_ms": {
+          "cnn_ms": 10.423595562372157,
+          "feature_extraction_ms": 14.861894687442145,
+          "knn_ms": 0.0,
+          "svm_ms": 7.68604775004178,
+          "rf_ms": 16.638220937409187,
+          "gating_fusion_ms": 0.14185650002218608
+        },
+        "latency_reduction_pct_vs_full_ensemble": 72.19712855604904
+      },
+      "TEST08_ENS03_ClassBalanced_FINAL": {
+        "batch_size": 64,
+        "repeats": 16,
+        "early_exit_rate": 0.96875,
+        "fallback_rate": 0.03125,
+        "average_active_models": 1.0625,
+        "model_activation_counts": {
+          "cnn": 1024,
+          "feature_extractor_samples": 32,
+          "knn": 0,
+          "svm": 32,
+          "rf": 32
+        },
+        "end_to_end_ms": {
+          "mean": 44.348399937518934,
+          "median": 45.11915500052055,
+          "p95": 53.36665775030269,
+          "p99": 53.97194434990524,
+          "std": 6.706517548293263,
+          "per_patch_mean_ms": 0.6929437490237333,
+          "throughput_patches_per_sec": 1443.118581282923
+        },
+        "model_only_ms": {
+          "mean": 40.33431224991091,
+          "median": 42.790825499650964,
+          "p95": 47.79414725044262,
+          "p99": 49.44917825077937,
+          "std": 6.1936619670470625,
+          "per_patch_mean_ms": 0.630223628904858,
+          "throughput_patches_per_sec": 1586.7383483188403
+        },
+        "early_exit_branch_ms": null,
+        "fallback_branch_ms": {
+          "mean": 44.348399937518934,
+          "median": 45.11915500052055,
+          "p95": 53.36665775030269,
+          "p99": 53.97194434990524,
+          "std": 6.706517548293263,
+          "per_patch_mean_ms": 0.6929437490237333,
+          "throughput_patches_per_sec": 1443.118581282923
+        },
+        "breakdown_mean_ms": {
+          "cnn_ms": 10.124661500015009,
+          "feature_extraction_ms": 4.002945062552499,
+          "knn_ms": 0.0,
+          "svm_ms": 14.722339250056393,
+          "rf_ms": 15.361846937537393,
+          "gating_fusion_ms": 0.12546456230211334
+        },
+        "latency_reduction_pct_vs_full_ensemble": 75.22249236858703
+      }
+    }
+  },
+  "models": {
+    "TEST01_KNN": {
+      "batch_size": 1,
+      "repeats": 256,
+      "feature_extraction_ms": {
+        "mean": 2.4431209531456943,
+        "median": 1.987782000014704,
+        "p95": 3.3615474994803662,
+        "p99": 3.514276199803134,
+        "std": 0.7090170854466408,
+        "per_patch_mean_ms": 2.4431209531456943,
+        "throughput_patches_per_sec": 409.3125224571579
+      },
+      "model_only_ms": {
+        "mean": 137.6052355546804,
+        "median": 136.05890799999543,
+        "p95": 153.7273142498634,
+        "p99": 164.42814920033015,
+        "std": 8.495124717411418,
+        "per_patch_mean_ms": 137.6052355546804,
+        "throughput_patches_per_sec": 7.2671653514420855
+      },
+      "end_to_end_ms": {
+        "mean": 140.0483565078261,
+        "median": 138.2721970003331,
+        "p95": 156.91993425002693,
+        "p99": 167.09175135019902,
+        "std": 8.8030140838891,
+        "per_patch_mean_ms": 140.0483565078261,
+        "throughput_patches_per_sec": 7.140390825965306
+      }
+    },
+    "TEST02_SVM": {
+      "batch_size": 1,
+      "repeats": 256,
+      "feature_extraction_ms": {
+        "mean": 2.183320136708744,
+        "median": 2.1614325005430146,
+        "p95": 2.441676249873126,
+        "p99": 2.8792535999400535,
+        "std": 0.2916763082340275,
+        "per_patch_mean_ms": 2.183320136708744,
+        "throughput_patches_per_sec": 458.01803555362
+      },
+      "model_only_ms": {
+        "mean": 10.822882781265974,
+        "median": 8.504172500579443,
+        "p95": 18.891105749844428,
+        "p99": 21.600828900136516,
+        "std": 4.7837366805405095,
+        "per_patch_mean_ms": 10.822882781265974,
+        "throughput_patches_per_sec": 92.39682441456027
+      },
+      "end_to_end_ms": {
+        "mean": 13.006202917974719,
+        "median": 10.704152499783959,
+        "p95": 21.027914749993215,
+        "p99": 23.618528200222467,
+        "std": 4.798216635003726,
+        "per_patch_mean_ms": 13.006202917974719,
+        "throughput_patches_per_sec": 76.88639077112882
+      }
+    },
+    "TEST03_RandomForest": {
+      "batch_size": 1,
+      "repeats": 256,
+      "feature_extraction_ms": {
+        "mean": 1.5756782148486081,
+        "median": 1.5695439997216454,
+        "p95": 1.7129559996647004,
+        "p99": 1.766879250089914,
+        "std": 0.11772113001980362,
+        "per_patch_mean_ms": 1.5756782148486081,
+        "throughput_patches_per_sec": 634.6473477746727
+      },
+      "model_only_ms": {
+        "mean": 10.986562156229951,
+        "median": 10.95878200021616,
+        "p95": 11.534277999544429,
+        "p99": 12.469904349882196,
+        "std": 0.44607415991999116,
+        "per_patch_mean_ms": 10.986562156229951,
+        "throughput_patches_per_sec": 91.02028330426803
+      },
+      "end_to_end_ms": {
+        "mean": 12.562240371078559,
+        "median": 12.537071999759064,
+        "p95": 13.230359500084887,
+        "p99": 14.085906949594571,
+        "std": 0.5016553901739554,
+        "per_patch_mean_ms": 12.562240371078559,
+        "throughput_patches_per_sec": 79.60363521639435
+      }
+    },
+    "TEST04_CustomCNN_EXP03": {
+      "batch_size": 1,
+      "repeats": 256,
+      "model_only_ms": {
+        "mean": 0.3794040312037339,
+        "median": 0.32428699978481745,
+        "p95": 0.44933150070392003,
+        "p99": 1.202680100368518,
+        "std": 0.3426737216730788,
+        "per_patch_mean_ms": 0.3794040312037339,
+        "throughput_patches_per_sec": 2635.712638126968
+      },
+      "end_to_end_ms": {
+        "mean": 0.5207733437870843,
+        "median": 0.4471010001907416,
+        "p95": 0.6073797499084321,
+        "p99": 2.2854200001802236,
+        "std": 0.38785091939276267,
+        "per_patch_mean_ms": 0.5207733437870843,
+        "throughput_patches_per_sec": 1920.2211709377455
+      }
+    },
+    "TEST05_MSRTerrainCNN_EXP06": {
+      "batch_size": 1,
+      "repeats": 256,
+      "model_only_ms": {
+        "mean": 0.4860977070109129,
+        "median": 0.4785275000358524,
+        "p95": 0.5499045003034553,
+        "p99": 0.6030325999290653,
+        "std": 0.033863374001704284,
+        "per_patch_mean_ms": 0.4860977070109129,
+        "throughput_patches_per_sec": 2057.1995826706293
+      },
+      "end_to_end_ms": {
+        "mean": 0.6219002304490573,
+        "median": 0.611411000136286,
+        "p95": 0.707918500438609,
+        "p99": 0.7869680001022061,
+        "std": 0.0425326541622337,
+        "per_patch_mean_ms": 0.6219002304490573,
+        "throughput_patches_per_sec": 1607.97496292601
+      }
+    },
+    "TEST06_ENS01_FullWeightedSoftVoting": {
+      "batch_size": 1,
+      "repeats": 256,
+      "early_exit_rate": 0.0,
+      "fallback_rate": 1.0,
+      "average_active_models": 3.0,
+      "active_secondary_models": [
+        "svm",
+        "rf"
+      ],
+      "model_activation_counts": {
+        "cnn": 256,
+        "knn": 0,
+        "svm": 256,
+        "rf": 256
+      },
+      "end_to_end_ms": {
+        "mean": 37.3382196992047,
+        "median": 35.727017000226624,
+        "p95": 57.53754900069907,
+        "p99": 83.3539320497947,
+        "std": 11.899057196883769,
+        "per_patch_mean_ms": 37.3382196992047,
+        "throughput_patches_per_sec": 26.782208901655263
+      },
+      "model_only_ms": {
+        "mean": 34.75234764055202,
+        "median": 33.52610950059898,
+        "p95": 53.56766249883549,
+        "p99": 75.35458925026418,
+        "std": 11.188181637770397,
+        "per_patch_mean_ms": 34.75234764055202,
+        "throughput_patches_per_sec": 28.77503443344686
+      },
+      "breakdown_mean_ms": {
+        "cnn_ms": 1.7515482539174343,
+        "feature_extraction_ms": 2.5826870898484344,
+        "knn_ms": 0.0,
+        "svm_ms": 14.718632132801446,
+        "rf_ms": 18.176137105420764,
+        "fusion_ms": 0.10603014841237268
+      }
+    },
+    "TEST07_ENS02_FixedBalanced": {
+      "batch_size": 1,
+      "repeats": 256,
+      "early_exit_rate": 0.90234375,
+      "fallback_rate": 0.09765625,
+      "average_active_models": 1.1953125,
+      "model_activation_counts": {
+        "cnn": 256,
+        "feature_extractor_samples": 25,
+        "knn": 0,
+        "svm": 25,
+        "rf": 25
+      },
+      "end_to_end_ms": {
+        "mean": 4.686937863258578,
+        "median": 0.892377499894792,
+        "p95": 36.330307000071116,
+        "p99": 44.60045609944243,
+        "std": 11.470488625370734,
+        "per_patch_mean_ms": 4.686937863258578,
+        "throughput_patches_per_sec": 213.35891986943332
+      },
+      "model_only_ms": {
+        "mean": 4.432927207027149,
+        "median": 0.8918085000004794,
+        "p95": 34.23897275001764,
+        "p99": 40.745038699424164,
+        "std": 10.68324960643598,
+        "per_patch_mean_ms": 4.432927207027149,
+        "throughput_patches_per_sec": 225.58457499928798
+      },
+      "early_exit_branch_ms": {
+        "mean": 1.0243017315855807,
+        "median": 0.8827430001474568,
+        "p95": 1.5252670000336366,
+        "p99": 3.694716700101687,
+        "std": 0.45344971901660897,
+        "per_patch_mean_ms": 1.0243017315855807,
+        "throughput_patches_per_sec": 976.2748311008295
+      },
+      "fallback_branch_ms": {
+        "mean": 38.52969571991707,
+        "median": 36.37385199999699,
+        "p95": 60.01977080013598,
+        "p99": 64.02931111999351,
+        "std": 8.724249789553818,
+        "per_patch_mean_ms": 38.52969571991707,
+        "throughput_patches_per_sec": 25.95400719666395
+      },
+      "breakdown_mean_ms": {
+        "cnn_ms": 1.0008521094135858,
+        "feature_extraction_ms": 0.2523795898383696,
+        "knn_ms": 0.0,
+        "svm_ms": 1.6772195742120743,
+        "rf_ms": 1.7328767539126488,
+        "gating_fusion_ms": 0.02197876948883959
+      },
+      "latency_reduction_pct_vs_full_ensemble": 87.4473451037131
+    },
+    "TEST08_ENS03_ClassBalanced_FINAL": {
+      "batch_size": 1,
+      "repeats": 256,
+      "early_exit_rate": 0.9609375,
+      "fallback_rate": 0.0390625,
+      "average_active_models": 1.078125,
+      "model_activation_counts": {
+        "cnn": 256,
+        "feature_extractor_samples": 10,
+        "knn": 0,
+        "svm": 10,
+        "rf": 10
+      },
+      "end_to_end_ms": {
+        "mean": 2.2175704648255135,
+        "median": 0.8620045000498067,
+        "p95": 1.545202999977846,
+        "p99": 36.309138850492666,
+        "std": 6.571451831457336,
+        "per_patch_mean_ms": 2.2175704648255135,
+        "throughput_patches_per_sec": 450.94395684904816
+      },
+      "model_only_ms": {
+        "mean": 2.1345601054640895,
+        "median": 0.8615434999228455,
+        "p95": 1.5442727501522313,
+        "p99": 34.24529554981745,
+        "std": 6.163672502950573,
+        "per_patch_mean_ms": 2.1345601054640895,
+        "throughput_patches_per_sec": 468.48060049477175
+      },
+      "early_exit_branch_ms": {
+        "mean": 0.8961700975483038,
+        "median": 0.8607055001448316,
+        "p95": 1.0296319999270054,
+        "p99": 1.5456997999081068,
+        "std": 0.14105022052335522,
+        "per_patch_mean_ms": 0.8961700975483038,
+        "throughput_patches_per_sec": 1115.8595926551764
+      },
+      "fallback_branch_ms": {
+        "mean": 34.72401949984487,
+        "median": 35.73504699943442,
+        "p95": 36.861290899742016,
+        "p99": 36.96998857978542,
+        "std": 2.323183854342123,
+        "per_patch_mean_ms": 34.72401949984487,
+        "throughput_patches_per_sec": 28.798509343207442
+      },
+      "breakdown_mean_ms": {
+        "cnn_ms": 0.8803985741892006,
+        "feature_extraction_ms": 0.08209714453855099,
+        "knn_ms": 0.0,
+        "svm_ms": 0.625385242184251,
+        "rf_ms": 0.6108133710860386,
+        "gating_fusion_ms": 0.01796291800459926
+      },
+      "latency_reduction_pct_vs_full_ensemble": 94.06085645569023
+    }
+  },
+  "hardware_disclaimer": "Measured on development laptop (RTX 4060 Laptop GPU + 20-core CPU); NOT equivalent to edge latency on TurtleBot 4 onboard CPU or teammate's Isaac Sim host."
+}

@@ -1,0 +1,27 @@
+{
+  "all_12_checks_passed": true,
+  "n_test_samples": 37809,
+  "all_confusion_matrix_sums_equal_n_test": true,
+  "trace_div_n_equals_accuracy_all": true,
+  "macro_f1_equals_classification_report_all": true,
+  "same_sample_ids_enforced": true,
+  "zero_nan_or_inf_probabilities": true,
+  "post_test_checksums_unchanged_count": 14,
+  "final_ens_weights_unchanged": true,
+  "final_ens_thresholds_unchanged": true,
+  "final_ens_cnn_temp_unchanged": 1.3414918799959246,
+  "knn_loaded_in_final_ens": false,
+  "knn_activations_in_final_ens": 0,
+  "standalone_average_active_models_1_0": true,
+  "ens01_average_active_models": 3.0,
+  "ens03_average_active_models": 1.0773360840011637,
+  "ens03_expected_1_plus_2x_fallback": 1.0773360840011637,
+  "live_vs_cache_512_max_prob_diff": 1.971263098682341e-05,
+  "prior_test_provenance_cross_check": {
+    "svm_raw_vs_margin_argmax_agreement": 1.0,
+    "svm_metadata_test_accuracy": 0.9387182945859451,
+    "svm_eval_test_accuracy": 0.9387182945859451,
+    "rf_metadata_test_accuracy": 0.9386389483985295,
+    "rf_eval_test_accuracy": 0.9386389483985295
+  }
+}

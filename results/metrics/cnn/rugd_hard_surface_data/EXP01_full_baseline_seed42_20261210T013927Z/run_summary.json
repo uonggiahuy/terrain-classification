@@ -1,0 +1,19 @@
+{
+  "run_id": "EXP01_full_baseline_seed42_20261210T013927Z",
+  "experiment_id": "EXP01",
+  "run_status": "Completed",
+  "best_epoch": 6,
+  "epochs_completed": 13,
+  "target_epochs": 30,
+  "early_stopped": true,
+  "best_val_macro_f1": 0.8456748246262386,
+  "optimizer_steps_to_best": 9602,
+  "total_optimizer_steps": 20804,
+  "attempted_optimizer_steps_to_best": 9606,
+  "attempted_optimizer_steps": 20813,
+  "training_time_to_best_sec": 76.00071341101284,
+  "total_training_time_sec": 172.1722149980269,
+  "timing_scope": "includes_train_and_validation_excludes_checkpoint_io_and_normalization_cache",
+  "updated_at_utc": "2026-12-10T01:42:20.185544+00:00",
+  "error": null
+}

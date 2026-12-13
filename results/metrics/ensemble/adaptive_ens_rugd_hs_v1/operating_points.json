@@ -1,0 +1,345 @@
+{
+  "weights_used": {
+    "cnn": 0.41,
+    "knn": 0.0,
+    "svm": 0.48,
+    "rf": 0.11
+  },
+  "ENS02_fixed": {
+    "accuracy_oriented": {
+      "threshold": 0.98,
+      "macro_f1": 0.9339135759965013,
+      "accuracy": 0.9520568663036902,
+      "balanced_accuracy": 0.9281763808639634,
+      "hard_surface_precision": 0.9673405909797823,
+      "hard_surface_recall": 0.8962536023054755,
+      "hard_surface_f1": 0.9304412864622289,
+      "hard_surface_iou": 0.8699300699300699,
+      "gravel_to_hard_surface": 21,
+      "total_false_hard_surface": 21,
+      "early_exit_rate": 0.631881427707199,
+      "fallback_rate": 0.368118572292801,
+      "average_active_models": 1.736237144585602,
+      "estimated_relative_compute_cost": 0.5787457148618673
+    },
+    "balanced": {
+      "threshold": 0.86,
+      "macro_f1": 0.9312093344786734,
+      "accuracy": 0.9522837265577737,
+      "balanced_accuracy": 0.9254993247533999,
+      "hard_surface_precision": 0.9622641509433962,
+      "hard_surface_recall": 0.8818443804034583,
+      "hard_surface_f1": 0.9203007518796993,
+      "hard_surface_iou": 0.8523676880222841,
+      "gravel_to_hard_surface": 24,
+      "total_false_hard_surface": 24,
+      "early_exit_rate": 0.8678917120387175,
+      "fallback_rate": 0.1321082879612825,
+      "average_active_models": 1.264216575922565,
+      "estimated_relative_compute_cost": 0.4214055253075217
+    },
+    "efficiency_oriented": {
+      "threshold": 0.81,
+      "macro_f1": 0.9285387761870553,
+      "accuracy": 0.9519056261343013,
+      "balanced_accuracy": 0.9227285298771863,
+      "hard_surface_precision": 0.9572784810126582,
+      "hard_surface_recall": 0.8717579250720461,
+      "hard_surface_f1": 0.9125188536953243,
+      "hard_surface_iou": 0.8391123439667129,
+      "gravel_to_hard_surface": 27,
+      "total_false_hard_surface": 27,
+      "early_exit_rate": 0.896400483968542,
+      "fallback_rate": 0.103599516031458,
+      "average_active_models": 1.207199032062916,
+      "estimated_relative_compute_cost": 0.4023996773543053
+    }
+  },
+  "ENS03_class_dependent": {
+    "accuracy_oriented": {
+      "thresholds": {
+        "grass": 0.7,
+        "gravel": 0.97,
+        "hard_surface": 0.88,
+        "mulch": 0.5
+      },
+      "macro_f1": 0.9391438325936443,
+      "accuracy": 0.9565940713853599,
+      "balanced_accuracy": 0.9343145026982347,
+      "hard_surface_precision": 0.9661538461538461,
+      "hard_surface_recall": 0.9048991354466859,
+      "hard_surface_f1": 0.9345238095238095,
+      "hard_surface_iou": 0.8770949720670391,
+      "gravel_to_hard_surface": 22,
+      "total_false_hard_surface": 22,
+      "early_exit_rate": 0.9138687235329703,
+      "fallback_rate": 0.08613127646702967,
+      "average_active_models": 1.1722625529340593,
+      "estimated_relative_compute_cost": 0.3907541843113531
+    },
+    "balanced": {
+      "thresholds": {
+        "grass": 0.5,
+        "gravel": 0.8,
+        "hard_surface": 0.8,
+        "mulch": 0.5
+      },
+      "macro_f1": 0.9307253494003191,
+      "accuracy": 0.9537961282516636,
+      "balanced_accuracy": 0.9227501212597621,
+      "hard_surface_precision": 0.963258785942492,
+      "hard_surface_recall": 0.8688760806916427,
+      "hard_surface_f1": 0.9136363636363637,
+      "hard_surface_iou": 0.8410041841004184,
+      "gravel_to_hard_surface": 23,
+      "total_false_hard_surface": 23,
+      "early_exit_rate": 0.9674077434966727,
+      "fallback_rate": 0.03259225650332731,
+      "average_active_models": 1.0651845130066546,
+      "estimated_relative_compute_cost": 0.35506150433555156
+    },
+    "efficiency_oriented": {
+      "thresholds": {
+        "grass": 0.5,
+        "gravel": 0.75,
+        "hard_surface": 0.6,
+        "mulch": 0.5
+      },
+      "macro_f1": 0.9284698204959663,
+      "accuracy": 0.9534180278281912,
+      "balanced_accuracy": 0.9231166515378313,
+      "hard_surface_precision": 0.946875,
+      "hard_surface_recall": 0.8731988472622478,
+      "hard_surface_f1": 0.9085457271364318,
+      "hard_surface_iou": 0.8324175824175825,
+      "gravel_to_hard_surface": 34,
+      "total_false_hard_surface": 34,
+      "early_exit_rate": 0.9725499092558983,
+      "fallback_rate": 0.02745009074410165,
+      "average_active_models": 1.0549001814882033,
+      "estimated_relative_compute_cost": 0.3516333938294011
+    }
+  },
+  "hard_surface_threshold_sensitivity": [
+    {
+      "hard_surface_threshold": 0.5,
+      "thresholds": {
+        "grass": 0.85,
+        "gravel": 0.9,
+        "hard_surface": 0.5,
+        "mulch": 0.85
+      },
+      "macro_f1": 0.9292542966124597,
+      "accuracy": 0.9523593466424682,
+      "balanced_accuracy": 0.9291136690639189,
+      "hard_surface_precision": 0.922514619883041,
+      "hard_surface_recall": 0.909221902017291,
+      "hard_surface_f1": 0.9158200290275762,
+      "hard_surface_iou": 0.8447121820615796,
+      "gravel_to_hard_surface": 53,
+      "total_false_hard_surface": 53,
+      "early_exit_rate": 0.8725045372050817,
+      "fallback_rate": 0.1274954627949183,
+      "average_active_models": 1.2549909255898366,
+      "estimated_relative_compute_cost": 0.4183303085299455
+    },
+    {
+      "hard_surface_threshold": 0.7,
+      "thresholds": {
+        "grass": 0.85,
+        "gravel": 0.9,
+        "hard_surface": 0.7,
+        "mulch": 0.85
+      },
+      "macro_f1": 0.9319307220289429,
+      "accuracy": 0.9527374470659408,
+      "balanced_accuracy": 0.9288753627016932,
+      "hard_surface_precision": 0.946969696969697,
+      "hard_surface_recall": 0.9005763688760807,
+      "hard_surface_f1": 0.9231905465288035,
+      "hard_surface_iou": 0.8573388203017832,
+      "gravel_to_hard_surface": 35,
+      "total_false_hard_surface": 35,
+      "early_exit_rate": 0.8703871748336358,
+      "fallback_rate": 0.1296128251663642,
+      "average_active_models": 1.2592256503327284,
+      "estimated_relative_compute_cost": 0.4197418834442428
+    },
+    {
+      "hard_surface_threshold": 0.8,
+      "thresholds": {
+        "grass": 0.85,
+        "gravel": 0.9,
+        "hard_surface": 0.8,
+        "mulch": 0.85
+      },
+      "macro_f1": 0.9320718686622963,
+      "accuracy": 0.9525862068965517,
+      "balanced_accuracy": 0.9277840908611418,
+      "hard_surface_precision": 0.9539170506912442,
+      "hard_surface_recall": 0.8948126801152738,
+      "hard_surface_f1": 0.9234200743494424,
+      "hard_surface_iou": 0.8577348066298343,
+      "gravel_to_hard_surface": 30,
+      "total_false_hard_surface": 30,
+      "early_exit_rate": 0.8694041137326074,
+      "fallback_rate": 0.1305958862673926,
+      "average_active_models": 1.2611917725347852,
+      "estimated_relative_compute_cost": 0.42039725751159507
+    },
+    {
+      "hard_surface_threshold": 0.85,
+      "thresholds": {
+        "grass": 0.85,
+        "gravel": 0.9,
+        "hard_surface": 0.85,
+        "mulch": 0.85
+      },
+      "macro_f1": 0.9324864324675679,
+      "accuracy": 0.9525862068965517,
+      "balanced_accuracy": 0.9274132801156914,
+      "hard_surface_precision": 0.9596899224806201,
+      "hard_surface_recall": 0.8919308357348703,
+      "hard_surface_f1": 0.9245705750560119,
+      "hard_surface_iou": 0.8597222222222223,
+      "gravel_to_hard_surface": 26,
+      "total_false_hard_surface": 26,
+      "early_exit_rate": 0.8689503932244405,
+      "fallback_rate": 0.13104960677555955,
+      "average_active_models": 1.262099213551119,
+      "estimated_relative_compute_cost": 0.420699737850373
+    },
+    {
+      "hard_surface_threshold": 0.9,
+      "thresholds": {
+        "grass": 0.85,
+        "gravel": 0.9,
+        "hard_surface": 0.9,
+        "mulch": 0.85
+      },
+      "macro_f1": 0.9328012650295634,
+      "accuracy": 0.9526618269812462,
+      "balanced_accuracy": 0.9274026999177911,
+      "hard_surface_precision": 0.9626168224299065,
+      "hard_surface_recall": 0.8904899135446686,
+      "hard_surface_f1": 0.9251497005988024,
+      "hard_surface_iou": 0.8607242339832869,
+      "gravel_to_hard_surface": 24,
+      "total_false_hard_surface": 24,
+      "early_exit_rate": 0.868723532970357,
+      "fallback_rate": 0.13127646702964302,
+      "average_active_models": 1.262552934059286,
+      "estimated_relative_compute_cost": 0.420850978019762
+    },
+    {
+      "hard_surface_threshold": 0.93,
+      "thresholds": {
+        "grass": 0.85,
+        "gravel": 0.9,
+        "hard_surface": 0.93,
+        "mulch": 0.85
+      },
+      "macro_f1": 0.9321531744715514,
+      "accuracy": 0.9524349667271628,
+      "balanced_accuracy": 0.9263220082751399,
+      "hard_surface_precision": 0.9624413145539906,
+      "hard_surface_recall": 0.8861671469740634,
+      "hard_surface_f1": 0.9227306826706677,
+      "hard_surface_iou": 0.8565459610027855,
+      "gravel_to_hard_surface": 24,
+      "total_false_hard_surface": 24,
+      "early_exit_rate": 0.8678917120387175,
+      "fallback_rate": 0.1321082879612825,
+      "average_active_models": 1.264216575922565,
+      "estimated_relative_compute_cost": 0.4214055253075217
+    },
+    {
+      "hard_surface_threshold": 0.95,
+      "thresholds": {
+        "grass": 0.85,
+        "gravel": 0.9,
+        "hard_surface": 0.95,
+        "mulch": 0.85
+      },
+      "macro_f1": 0.9316564250814976,
+      "accuracy": 0.9522837265577737,
+      "balanced_accuracy": 0.925601547180039,
+      "hard_surface_precision": 0.9623233908948194,
+      "hard_surface_recall": 0.8832853025936599,
+      "hard_surface_f1": 0.9211119459053343,
+      "hard_surface_iou": 0.8537604456824512,
+      "gravel_to_hard_surface": 24,
+      "total_false_hard_surface": 24,
+      "early_exit_rate": 0.8674379915305506,
+      "fallback_rate": 0.13256200846944943,
+      "average_active_models": 1.2651240169388989,
+      "estimated_relative_compute_cost": 0.4217080056462996
+    },
+    {
+      "hard_surface_threshold": 0.97,
+      "thresholds": {
+        "grass": 0.85,
+        "gravel": 0.9,
+        "hard_surface": 0.97,
+        "mulch": 0.85
+      },
+      "macro_f1": 0.9320806791986471,
+      "accuracy": 0.9523593466424682,
+      "balanced_accuracy": 0.9257763723548642,
+      "hard_surface_precision": 0.9653543307086614,
+      "hard_surface_recall": 0.8832853025936599,
+      "hard_surface_f1": 0.9224981188863808,
+      "hard_surface_iou": 0.8561452513966481,
+      "gravel_to_hard_surface": 22,
+      "total_false_hard_surface": 22,
+      "early_exit_rate": 0.8659255898366606,
+      "fallback_rate": 0.13407441016333943,
+      "average_active_models": 1.2681488203266789,
+      "estimated_relative_compute_cost": 0.4227162734422263
+    },
+    {
+      "hard_surface_threshold": 0.99,
+      "thresholds": {
+        "grass": 0.85,
+        "gravel": 0.9,
+        "hard_surface": 0.99,
+        "mulch": 0.85
+      },
+      "macro_f1": 0.9323319095057438,
+      "accuracy": 0.9524349667271628,
+      "balanced_accuracy": 0.9257657921569641,
+      "hard_surface_precision": 0.9683544303797469,
+      "hard_surface_recall": 0.8818443804034583,
+      "hard_surface_f1": 0.9230769230769231,
+      "hard_surface_iou": 0.8571428571428571,
+      "gravel_to_hard_surface": 20,
+      "total_false_hard_surface": 20,
+      "early_exit_rate": 0.859271022383545,
+      "fallback_rate": 0.14072897761645498,
+      "average_active_models": 1.28145795523291,
+      "estimated_relative_compute_cost": 0.42715265174430334
+    },
+    {
+      "hard_surface_threshold": 1.01,
+      "thresholds": {
+        "grass": 0.85,
+        "gravel": 0.9,
+        "hard_surface": 1.01,
+        "mulch": 0.85
+      },
+      "macro_f1": 0.9317550112029274,
+      "accuracy": 0.9522837265577737,
+      "balanced_accuracy": 0.924859925689138,
+      "hard_surface_precision": 0.9697452229299363,
+      "hard_surface_recall": 0.877521613832853,
+      "hard_surface_f1": 0.9213313161875946,
+      "hard_surface_iou": 0.8541374474053296,
+      "gravel_to_hard_surface": 19,
+      "total_false_hard_surface": 19,
+      "early_exit_rate": 0.8259225650332729,
+      "fallback_rate": 0.17407743496672712,
+      "average_active_models": 1.3481548699334542,
+      "estimated_relative_compute_cost": 0.44938495664448475
+    }
+  ]
+}

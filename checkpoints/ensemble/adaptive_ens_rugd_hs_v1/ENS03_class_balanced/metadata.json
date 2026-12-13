@@ -1,0 +1,404 @@
+{
+  "official_experiment_run_id": "adaptive_ens_rugd_hs_v1",
+  "status": "candidate_not_locked_for_test",
+  "dataset_version": "WilliamBonilla62/RUGD@ee289541664a8346a869ef81eeca93a76f557120",
+  "split_identifier": "rugd_seq_split_v2",
+  "validation_split_strategy": "contiguous_temporal_frame_block_per_sequence",
+  "run_id": "ENS03_class_balanced",
+  "timestamp": "2026-12-13T17:18:03.903219+00:00",
+  "git_sha": "c4eec7bf94a77ae16b14016a229d421a821df306",
+  "class_names": [
+    "grass",
+    "gravel",
+    "hard_surface",
+    "mulch"
+  ],
+  "class_to_index": {
+    "grass": 0,
+    "gravel": 1,
+    "hard_surface": 2,
+    "mulch": 3
+  },
+  "package_versions": {
+    "numpy": "2.4.6",
+    "pandas": "2.3.3",
+    "Pillow": "12.3.0",
+    "scikit-learn": "1.9.1",
+    "torch": "2.15.0",
+    "torchvision": "0.29.2",
+    "PyYAML": "6.0.4"
+  },
+  "optimization_summary": {
+    "candidate_name": "ENS03_class_balanced",
+    "tuning_metrics": {
+      "accuracy": 0.9537961282516636,
+      "balanced_accuracy": 0.9227501212597621,
+      "macro_precision": 0.9406408872594993,
+      "macro_recall": 0.9227501212597621,
+      "macro_f1": 0.9307253494003191,
+      "weighted_f1": 0.953603264737677,
+      "per_class": {
+        "grass": {
+          "precision": 0.9675745784695201,
+          "recall": 0.9801720019111323,
+          "f1": 0.9738325520678811,
+          "support": 8372
+        },
+        "gravel": {
+          "precision": 0.8848684210526315,
+          "recall": 0.9405594405594405,
+          "f1": 0.911864406779661,
+          "support": 1430
+        },
+        "hard_surface": {
+          "precision": 0.963258785942492,
+          "recall": 0.8688760806916427,
+          "f1": 0.9136363636363637,
+          "support": 694
+        },
+        "mulch": {
+          "precision": 0.9468617635733538,
+          "recall": 0.9013929618768328,
+          "f1": 0.9235680751173709,
+          "support": 2728
+        }
+      },
+      "confusion_matrix": [
+        [
+          8206,
+          51,
+          0,
+          115
+        ],
+        [
+          40,
+          1345,
+          23,
+          22
+        ],
+        [
+          21,
+          69,
+          603,
+          1
+        ],
+        [
+          214,
+          55,
+          0,
+          2459
+        ]
+      ],
+      "normalized_confusion_matrix": [
+        [
+          0.980172,
+          0.006092,
+          0.0,
+          0.013736
+        ],
+        [
+          0.027972,
+          0.940559,
+          0.016084,
+          0.015385
+        ],
+        [
+          0.030259,
+          0.099424,
+          0.868876,
+          0.001441
+        ],
+        [
+          0.078446,
+          0.020161,
+          0.0,
+          0.901393
+        ]
+      ],
+      "classification_report": {
+        "grass": {
+          "precision": 0.9675745784695201,
+          "recall": 0.9801720019111323,
+          "f1-score": 0.9738325520678811,
+          "support": 8372.0
+        },
+        "gravel": {
+          "precision": 0.8848684210526315,
+          "recall": 0.9405594405594405,
+          "f1-score": 0.911864406779661,
+          "support": 1430.0
+        },
+        "hard_surface": {
+          "precision": 0.963258785942492,
+          "recall": 0.8688760806916427,
+          "f1-score": 0.9136363636363637,
+          "support": 694.0
+        },
+        "mulch": {
+          "precision": 0.9468617635733538,
+          "recall": 0.9013929618768328,
+          "f1-score": 0.9235680751173709,
+          "support": 2728.0
+        },
+        "accuracy": 0.9537961282516636,
+        "macro avg": {
+          "precision": 0.9406408872594993,
+          "recall": 0.9227501212597621,
+          "f1-score": 0.9307253494003191,
+          "support": 13224.0
+        },
+        "weighted avg": {
+          "precision": 0.9541316319966943,
+          "recall": 0.9537961282516636,
+          "f1-score": 0.953603264737677,
+          "support": 13224.0
+        }
+      },
+      "hard_surface_metrics": {
+        "positive_class": "hard_surface",
+        "negative_classes": [
+          "grass",
+          "gravel",
+          "mulch"
+        ],
+        "tp": 603,
+        "fp": 23,
+        "fn": 91,
+        "tn": 12507,
+        "precision": 0.963258785942492,
+        "recall": 0.8688760806916427,
+        "f1": 0.9136363636363637,
+        "fpr": 0.0018355945730247406,
+        "fnr": 0.13112391930835735,
+        "patch_level_iou": 0.8410041841004184
+      },
+      "critical_error_counts": {
+        "gravel_to_mulch": 22,
+        "hard_surface_to_gravel": 69,
+        "gravel_to_hard_surface": 23,
+        "grass_to_hard_surface": 0,
+        "mulch_to_hard_surface": 0,
+        "total_false_hard_surface": 23
+      },
+      "adaptive": {
+        "n_samples": 13224,
+        "early_exit_count": 12793,
+        "fallback_count": 431,
+        "early_exit_rate": 0.9674077434966727,
+        "fallback_rate": 0.03259225650332728,
+        "early_exit_rate_by_cnn_predicted_class": {
+          "grass": 0.994979079497908,
+          "gravel": 0.8176959619952494,
+          "hard_surface": 0.9214743589743589,
+          "mulch": 0.9870638965111721
+        },
+        "average_active_models": 1.0651845130066546,
+        "early_exit_accuracy": 0.9641210036738842,
+        "fallback_accuracy_before_fusion": 0.35498839907192575,
+        "fallback_accuracy_after_fusion": 0.6473317865429234,
+        "cnn_errors_fixed": 161,
+        "cnn_correct_broken": 35,
+        "net_error_reduction": 126
+      },
+      "config_params": {
+        "class_thresholds": {
+          "grass": 0.5,
+          "gravel": 0.8,
+          "hard_surface": 0.8,
+          "mulch": 0.5
+        },
+        "weights": {
+          "cnn": 0.41,
+          "knn": 0.0,
+          "svm": 0.48,
+          "rf": 0.11
+        }
+      }
+    },
+    "held_out_eval_metrics": {
+      "accuracy": 0.9083690987124463,
+      "balanced_accuracy": 0.8736264188442081,
+      "macro_precision": 0.8901865970799862,
+      "macro_recall": 0.8736264188442081,
+      "macro_f1": 0.8784291969912534,
+      "weighted_f1": 0.9062094721029843,
+      "per_class": {
+        "grass": {
+          "precision": 0.930407887106128,
+          "recall": 0.9717343024429639,
+          "f1": 0.9506221607742446,
+          "support": 4953
+        },
+        "gravel": {
+          "precision": 0.9102222222222223,
+          "recall": 0.7140864714086471,
+          "f1": 0.8003126221180149,
+          "support": 1434
+        },
+        "hard_surface": {
+          "precision": 0.8432956381260097,
+          "recall": 0.9173989455184535,
+          "f1": 0.8787878787878788,
+          "support": 569
+        },
+        "mulch": {
+          "precision": 0.8768206408655846,
+          "recall": 0.8912859560067682,
+          "f1": 0.8839941262848752,
+          "support": 2364
+        }
+      },
+      "confusion_matrix": [
+        [
+          4813,
+          53,
+          0,
+          87
+        ],
+        [
+          104,
+          1024,
+          97,
+          209
+        ],
+        [
+          37,
+          10,
+          522,
+          0
+        ],
+        [
+          219,
+          38,
+          0,
+          2107
+        ]
+      ],
+      "normalized_confusion_matrix": [
+        [
+          0.971734,
+          0.010701,
+          0.0,
+          0.017565
+        ],
+        [
+          0.072524,
+          0.714086,
+          0.067643,
+          0.145746
+        ],
+        [
+          0.065026,
+          0.017575,
+          0.917399,
+          0.0
+        ],
+        [
+          0.09264,
+          0.016074,
+          0.0,
+          0.891286
+        ]
+      ],
+      "classification_report": {
+        "grass": {
+          "precision": 0.930407887106128,
+          "recall": 0.9717343024429639,
+          "f1-score": 0.9506221607742446,
+          "support": 4953.0
+        },
+        "gravel": {
+          "precision": 0.9102222222222223,
+          "recall": 0.7140864714086471,
+          "f1-score": 0.8003126221180149,
+          "support": 1434.0
+        },
+        "hard_surface": {
+          "precision": 0.8432956381260097,
+          "recall": 0.9173989455184535,
+          "f1-score": 0.8787878787878788,
+          "support": 569.0
+        },
+        "mulch": {
+          "precision": 0.8768206408655846,
+          "recall": 0.8912859560067682,
+          "f1-score": 0.8839941262848752,
+          "support": 2364.0
+        },
+        "accuracy": 0.9083690987124463,
+        "macro avg": {
+          "precision": 0.8901865970799862,
+          "recall": 0.8736264188442081,
+          "f1-score": 0.8784291969912534,
+          "support": 9320.0
+        },
+        "weighted avg": {
+          "precision": 0.9083914318243842,
+          "recall": 0.9083690987124463,
+          "f1-score": 0.9062094721029843,
+          "support": 9320.0
+        }
+      },
+      "hard_surface_metrics": {
+        "positive_class": "hard_surface",
+        "negative_classes": [
+          "grass",
+          "gravel",
+          "mulch"
+        ],
+        "tp": 522,
+        "fp": 97,
+        "fn": 47,
+        "tn": 8654,
+        "precision": 0.8432956381260097,
+        "recall": 0.9173989455184535,
+        "f1": 0.8787878787878788,
+        "fpr": 0.011084447491715232,
+        "fnr": 0.08260105448154657,
+        "patch_level_iou": 0.7837837837837838
+      },
+      "critical_error_counts": {
+        "gravel_to_mulch": 209,
+        "hard_surface_to_gravel": 10,
+        "gravel_to_hard_surface": 97,
+        "grass_to_hard_surface": 0,
+        "mulch_to_hard_surface": 0,
+        "total_false_hard_surface": 97
+      },
+      "adaptive": {
+        "n_samples": 9320,
+        "early_exit_count": 8640,
+        "fallback_count": 680,
+        "early_exit_rate": 0.927038626609442,
+        "fallback_rate": 0.07296137339055794,
+        "early_exit_rate_by_cnn_predicted_class": {
+          "grass": 0.9890131841789852,
+          "gravel": 0.7065959059893859,
+          "hard_surface": 0.7996715927750411,
+          "mulch": 0.9513830678960603
+        },
+        "average_active_models": 1.145922746781116,
+        "early_exit_accuracy": 0.9376157407407407,
+        "fallback_accuracy_before_fusion": 0.4808823529411765,
+        "fallback_accuracy_after_fusion": 0.5367647058823529,
+        "cnn_errors_fixed": 170,
+        "cnn_correct_broken": 132,
+        "net_error_reduction": 38
+      },
+      "config_params": {
+        "class_thresholds": {
+          "grass": 0.5,
+          "gravel": 0.8,
+          "hard_surface": 0.8,
+          "mulch": 0.5
+        },
+        "weights": {
+          "cnn": 0.41,
+          "knn": 0.0,
+          "svm": 0.48,
+          "rf": 0.11
+        }
+      }
+    }
+  }
+}

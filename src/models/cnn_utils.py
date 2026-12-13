@@ -543,11 +543,35 @@ def resolve_experiment_config(
     preset = presets[experiment_id]
     ov = overrides or {}
 
-    model_cfg = dict(cnn_cfg["model"])
+    base_model = dict(cnn_cfg["model"])
+    preset_model = dict(preset.get("model") or {})
+    arch_name = str(preset_model.get("name", base_model.get("name", "custom_cnn")))
+    model_cfg: dict[str, Any] = {
+        "name": arch_name,
+        "input_channels": int(preset_model.get("input_channels", base_model.get("input_channels", 3))),
+        "image_size": int(preset_model.get("image_size", base_model.get("image_size", 64))),
+        "num_classes": int(preset_model.get("num_classes", base_model.get("num_classes", 4))),
+    }
+    if "stem_channels" in preset_model:
+        model_cfg["stem_channels"] = [int(v) for v in preset_model["stem_channels"]]
+    if "stage_channels" in preset_model:
+        model_cfg["stage_channels"] = [int(v) for v in preset_model["stage_channels"]]
+    elif "filters" in preset_model:
+        model_cfg["filters"] = [int(v) for v in preset_model["filters"]]
+    elif arch_name != "msr_terrain_cnn" and "filters" in base_model:
+        model_cfg["filters"] = [int(v) for v in base_model["filters"]]
+    model_cfg["dropout"] = float(preset_model.get("dropout", base_model.get("dropout", 0.3)))
+
     if ov.get("filters") is not None:
         model_cfg["filters"] = [int(v) for v in ov["filters"]]
     if ov.get("dropout") is not None:
         model_cfg["dropout"] = float(ov["dropout"])
+
+    class_mapping = dict(dataset_cfg["class_mapping"])
+    if int(model_cfg["num_classes"]) != len(class_mapping):
+        raise ValueError(
+            f"Model num_classes ({model_cfg['num_classes']}) != len(class_mapping) ({len(class_mapping)})"
+        )
 
     train_cfg = dict(cnn_cfg["training"])
     for key in ("epochs", "batch_size", "learning_rate", "early_stopping_patience", "seed", "use_amp", "num_workers", "use_scheduler", "weight_decay"):
@@ -557,28 +581,38 @@ def resolve_experiment_config(
     variant = str(ov.get("dataset_variant") or preset["dataset_variant"])
     if variant not in ("full", "reduced"):
         raise ValueError(f"Invalid dataset_variant: {variant!r}")
+
     use_aug = bool(preset["use_augmentation"] if ov.get("use_augmentation") is None else ov["use_augmentation"])
     use_weighted = bool(preset["use_weighted_loss"] if ov.get("use_weighted_loss") is None else ov["use_weighted_loss"])
     use_sampler = bool(preset.get("use_weighted_sampler", False) if ov.get("use_weighted_sampler") is None else ov["use_weighted_sampler"])
+
+    cnn_variants = dataset_cfg.get("cnn_variants", {})
+    full_manifest_rel = cnn_variants.get("full", {}).get("manifest")
+    reduced_manifest_rel = cnn_variants.get("reduced", {}).get("manifest")
+    active_manifest_rel = cnn_variants.get(variant, {}).get("manifest")
 
     return {
         "experiment_id": experiment_id,
         "preset_name": preset["name"],
         "description": preset.get("description", ""),
+        "dataset_name": cnn_cfg.get("dataset_name", dataset_cfg.get("dataset_name", dataset_cfg.get("dataset"))),
         "dataset_variant": variant,
-        "manifest_rel_path": dataset_cfg["cnn_variants"][variant]["manifest"],
-        "manifest_full_rel_path": dataset_cfg["cnn_variants"]["full"]["manifest"],
-        "manifest_reduced_rel_path": dataset_cfg["cnn_variants"]["reduced"].get("manifest"),
+        "manifest_rel_path": active_manifest_rel,
+        "manifest_full_rel_path": full_manifest_rel,
+        "manifest_reduced_rel_path": reduced_manifest_rel,
         "dataset_root_rel_path": dataset_cfg["paths"]["dataset_root"],
         "split_version": dataset_cfg["split"]["canonical_identifier"],
         "dataset_version": dataset_cfg["dataset_version"],
-        "class_mapping": dict(dataset_cfg["class_mapping"]),
-        "class_names": sorted(dataset_cfg["class_mapping"], key=dataset_cfg["class_mapping"].__getitem__),
+        "class_mapping": class_mapping,
+        "class_names": sorted(class_mapping, key=class_mapping.__getitem__),
         "use_augmentation": use_aug,
         "use_weighted_loss": use_weighted,
         "use_weighted_sampler": use_sampler,
         "augmentation": dict(cnn_cfg.get("augmentation", {})),
-        "normalization_cache_rel_path": cnn_cfg.get("normalization_cache_path", "data/processed/cnn_train_full_normalization_v2.json"),
+        "normalization_cache_rel_path": cnn_cfg.get(
+            "normalization_cache_path",
+            "data/processed/cnn_train_full_normalization_rugd_hard_surface_v2.json",
+        ),
         "model": model_cfg,
         "training": train_cfg,
     }
@@ -728,7 +762,12 @@ def validate_evaluation_checkpoint(
     variant = checkpoint["dataset_variant"]
     if variant not in dataset_cfg.get("cnn_variants", {}):
         raise ValueError(f"Unknown checkpoint dataset_variant {variant!r}")
-    manifest_path = project_root / dataset_cfg["cnn_variants"][variant]["manifest"]
+    manifest_rel = dataset_cfg["cnn_variants"][variant].get("manifest")
+    if not manifest_rel:
+        raise FileNotFoundError(
+            f"Manifest for checkpoint variant {variant!r} is not configured (None) in configs/dataset.yaml."
+        )
+    manifest_path = project_root / manifest_rel
     if not manifest_path.is_file():
         raise FileNotFoundError(f"Manifest for checkpoint variant {variant!r} not found: {manifest_path}")
     actual_sha = compute_file_sha256(manifest_path)
@@ -860,6 +899,8 @@ def build_checkpoint_metadata(
     best_val_metrics: dict[str, Any],
     git_commit_sha: str | None,
     run_tracking: dict[str, Any] | None = None,
+    model_complexity: dict[str, Any] | None = None,
+    checkpoint_size_bytes: int | None = None,
 ) -> dict[str, Any]:
     """Build metadata.json adhering to AGENTS.md and README.md repository conventions."""
     payload = {
@@ -867,8 +908,11 @@ def build_checkpoint_metadata(
         "experiment_id": effective_config["experiment_id"],
         "preset_name": effective_config["preset_name"],
         "model_name": effective_config["model"]["name"],
+        "num_classes": len(effective_config["class_names"]),
         "class_names": effective_config["class_names"],
         "class_to_index": effective_config["class_mapping"],
+        "dataset_name": effective_config.get("dataset_name"),
+        "dataset_root": effective_config.get("dataset_root_rel_path"),
         "dataset_version": effective_config["dataset_version"],
         "split_identifier": effective_config["split_version"],
         "dataset_variant": effective_config["dataset_variant"],
@@ -896,9 +940,164 @@ def build_checkpoint_metadata(
         "git_commit_sha": git_commit_sha,
         "library_versions": collect_library_versions(),
     }
+    if model_complexity is not None:
+        payload["model_complexity"] = dict(model_complexity)
+    if checkpoint_size_bytes is not None:
+        payload["checkpoint_size_bytes"] = int(checkpoint_size_bytes)
+        payload["checkpoint_size_mb"] = round(int(checkpoint_size_bytes) / (1024 * 1024), 4)
     if run_tracking is not None:
         payload["run_tracking"] = dict(run_tracking)
     return payload
+
+
+def profile_cnn_complexity(
+    model: torch.nn.Module,
+    input_size: tuple[int, int, int, int] = (1, 3, 64, 64),
+) -> dict[str, Any]:
+    """Measure exact PyTorch parameter counts and Conv2d/Linear MACs & FLOPs.
+
+    Convention:
+    - 1 MAC = 1 multiply-accumulate operation on Conv2d or Linear weights.
+    - FLOPs = 2 * MACs (elementwise BatchNorm, ReLU, Pooling, Dropout excluded).
+    """
+    total_params = sum(p.numel() for p in model.parameters())
+    trainable_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
+    non_trainable_params = int(total_params - trainable_params)
+
+    tracked_types = (
+        torch.nn.Conv2d,
+        torch.nn.BatchNorm2d,
+        torch.nn.MaxPool2d,
+        torch.nn.AdaptiveAvgPool2d,
+        torch.nn.Linear,
+    )
+    layers: list[dict[str, Any]] = []
+    handles = []
+    total_macs = 0
+
+    def _register(name: str, mod: torch.nn.Module) -> None:
+        def _hook(m: torch.nn.Module, inp: tuple[torch.Tensor, ...], out: torch.Tensor) -> None:
+            nonlocal total_macs
+            in_shape = tuple(inp[0].shape) if inp else ()
+            out_shape = tuple(out.shape)
+            params = sum(p.numel() for p in m.parameters())
+            macs = 0
+            kernel_str = "-"
+            stride_str = "-"
+            padding_str = "-"
+            if isinstance(m, torch.nn.Conv2d):
+                _, _, out_h, out_w = out.shape
+                k_h, k_w = m.kernel_size
+                macs = int(out_h * out_w * m.out_channels * (m.in_channels // m.groups) * k_h * k_w)
+                kernel_str = f"{k_h}x{k_w}"
+                stride_str = str(m.stride[0] if m.stride[0] == m.stride[1] else m.stride)
+                padding_str = str(m.padding[0] if m.padding[0] == m.padding[1] else m.padding)
+            elif isinstance(m, torch.nn.Linear):
+                macs = int(m.in_features * m.out_features)
+            elif isinstance(m, torch.nn.MaxPool2d):
+                k = m.kernel_size
+                kernel_str = f"{k}x{k}" if isinstance(k, int) else f"{k[0]}x{k[1]}"
+                stride_str = str(m.stride)
+                padding_str = str(m.padding)
+            elif isinstance(m, torch.nn.AdaptiveAvgPool2d):
+                kernel_str = f"output={m.output_size}"
+
+            total_macs += macs
+            layers.append({
+                "layer": name,
+                "type": type(m).__name__,
+                "input_shape": in_shape,
+                "output_shape": out_shape,
+                "kernel_size": kernel_str,
+                "stride": stride_str,
+                "padding": padding_str,
+                "parameters": int(params),
+                "macs": int(macs),
+                "flops": int(2 * macs),
+            })
+
+        handles.append(mod.register_forward_hook(_hook))
+
+    was_training = model.training
+    device = next(model.parameters()).device
+    try:
+        model.eval()
+        for mod_name, mod in model.named_modules():
+            if mod_name and isinstance(mod, tracked_types):
+                _register(mod_name, mod)
+        dummy = torch.zeros(*input_size, device=device)
+        with torch.inference_mode():
+            _ = model(dummy)
+    finally:
+        for h in handles:
+            h.remove()
+        model.train(was_training)
+
+    return {
+        "input_shape": list(input_size),
+        "total_parameters": int(total_params),
+        "trainable_parameters": int(trainable_params),
+        "non_trainable_parameters": int(non_trainable_params),
+        "total_macs": int(total_macs),
+        "total_flops": int(2 * total_macs),
+        "convention": "1 MAC = 1 Conv2d/Linear multiply-accumulate; FLOPs = 2 * MACs (BN/ReLU/Pool excluded)",
+        "layers": layers,
+    }
+
+
+def compute_hard_surface_and_error_metrics(
+    cm: np.ndarray | Sequence[Sequence[int]],
+    class_names: Sequence[str],
+) -> tuple[dict[str, Any] | None, dict[str, int]]:
+    """Compute binary Hard Surface navigation metrics (IoU/FPR/FNR) and critical confusion counts."""
+    mat = np.asarray(cm, dtype=np.int64)
+    idx_map = {name: i for i, name in enumerate(class_names)}
+
+    def _pair(src: str, dst: str) -> int:
+        if src in idx_map and dst in idx_map:
+            return int(mat[idx_map[src], idx_map[dst]])
+        return 0
+
+    hs_metrics: dict[str, Any] | None = None
+    false_hs_total = 0
+    if "hard_surface" in idx_map:
+        hs_idx = idx_map["hard_surface"]
+        tp = int(mat[hs_idx, hs_idx])
+        fp = int(mat[:, hs_idx].sum() - tp)
+        fn = int(mat[hs_idx, :].sum() - tp)
+        tn = int(mat.sum() - tp - fp - fn)
+        false_hs_total = fp
+
+        precision = float(tp / (tp + fp)) if (tp + fp) > 0 else 0.0
+        recall = float(tp / (tp + fn)) if (tp + fn) > 0 else 0.0
+        f1 = float((2 * tp) / (2 * tp + fp + fn)) if (2 * tp + fp + fn) > 0 else 0.0
+        fpr = float(fp / (fp + tn)) if (fp + tn) > 0 else 0.0
+        fnr = float(fn / (fn + tp)) if (fn + tp) > 0 else 0.0
+        patch_iou = float(tp / (tp + fp + fn)) if (tp + fp + fn) > 0 else 0.0
+        hs_metrics = {
+            "positive_class": "hard_surface",
+            "negative_classes": [c for c in class_names if c != "hard_surface"],
+            "tp": tp,
+            "fp": fp,
+            "fn": fn,
+            "tn": tn,
+            "precision": precision,
+            "recall": recall,
+            "f1": f1,
+            "fpr": fpr,
+            "fnr": fnr,
+            "patch_level_iou": patch_iou,
+        }
+
+    critical_errors = {
+        "gravel_to_mulch": _pair("gravel", "mulch"),
+        "hard_surface_to_gravel": _pair("hard_surface", "gravel"),
+        "gravel_to_hard_surface": _pair("gravel", "hard_surface"),
+        "grass_to_hard_surface": _pair("grass", "hard_surface"),
+        "mulch_to_hard_surface": _pair("mulch", "hard_surface"),
+        "total_false_hard_surface": int(false_hs_total),
+    }
+    return hs_metrics, critical_errors
 
 
 def compute_classification_metrics(
@@ -906,7 +1105,7 @@ def compute_classification_metrics(
     y_pred: Sequence[int],
     class_names: Sequence[str],
 ) -> dict[str, Any]:
-    """Compute unified multi-class metrics and confusion matrices in canonical class order."""
+    """Compute unified multi-class metrics, confusion matrices, and Hard Surface safety metrics."""
     labels = list(range(len(class_names)))
     y_t = np.asarray(y_true, dtype=np.int64)
     y_p = np.asarray(y_pred, dtype=np.int64)
@@ -938,6 +1137,7 @@ def compute_classification_metrics(
     report_dict = classification_report(
         y_t, y_p, labels=labels, target_names=list(class_names), output_dict=True, zero_division=0
     )
+    hs_metrics, critical_errors = compute_hard_surface_and_error_metrics(cm, class_names)
     return {
         "accuracy": acc,
         "balanced_accuracy": bal_acc,
@@ -949,6 +1149,8 @@ def compute_classification_metrics(
         "confusion_matrix": cm.tolist(),
         "normalized_confusion_matrix": np.round(cm_norm, 6).tolist(),
         "classification_report": report_dict,
+        "hard_surface_metrics": hs_metrics,
+        "critical_error_counts": critical_errors,
     }
 
 
@@ -994,10 +1196,12 @@ def build_predictions_dataframe(
 def scan_completed_experiments(
     metrics_root: str | Path,
     presets: dict[str, Any],
+    class_names: Sequence[str] | None = None,
 ) -> pd.DataFrame:
     """Scan saved CNN experiment runs honestly, distinguishing Completed/Interrupted/Failed/Not Run."""
     root = Path(metrics_root)
     recorded_runs: list[dict[str, Any]] = []
+    observed_classes: set[str] = set()
     if root.is_dir():
         for run_dir in sorted(p for p in root.iterdir() if p.is_dir()):
             cfg_file = run_dir / "config.json"
@@ -1024,34 +1228,103 @@ def scan_completed_experiments(
             total_steps = summary_data.get("total_optimizer_steps", val_data.get("total_optimizer_steps"))
             attempted_steps = summary_data.get("attempted_optimizer_steps", val_data.get("attempted_optimizer_steps"))
             early_stopped = summary_data.get("early_stopped", val_data.get("early_stopped"))
+            best_epoch = val_data.get("best_epoch", summary_data.get("best_epoch"))
 
-            if (epochs_completed is None or total_time_sec is None or total_steps is None) and hist_file.is_file():
-                hdf = pd.read_csv(hist_file)
-                if not hdf.empty:
-                    if epochs_completed is None:
-                        epochs_completed = int(hdf["epoch"].iloc[-1])
-                    if total_time_sec is None and "epoch_duration_sec" in hdf.columns:
-                        total_time_sec = float(hdf["epoch_duration_sec"].sum())
-                    if total_steps is None and "total_optimizer_steps" in hdf.columns:
-                        total_steps = int(hdf["total_optimizer_steps"].iloc[-1])
-                    if attempted_steps is None and "total_attempted_optimizer_steps" in hdf.columns:
-                        attempted_steps = int(hdf["total_attempted_optimizer_steps"].iloc[-1])
+            hdf = pd.read_csv(hist_file) if hist_file.is_file() else pd.DataFrame()
+            if not hdf.empty:
+                if epochs_completed is None:
+                    epochs_completed = int(hdf["epoch"].iloc[-1])
+                if total_time_sec is None and "epoch_duration_sec" in hdf.columns:
+                    total_time_sec = float(hdf["epoch_duration_sec"].sum())
+                if total_steps is None and "total_optimizer_steps" in hdf.columns:
+                    total_steps = int(hdf["total_optimizer_steps"].iloc[-1])
+                if attempted_steps is None and "total_attempted_optimizer_steps" in hdf.columns:
+                    attempted_steps = int(hdf["total_attempted_optimizer_steps"].iloc[-1])
 
+            best_val_loss = val_data.get("val_loss")
+            best_val_acc = val_data.get("accuracy")
+            best_val_f1 = val_data.get("macro_f1")
+
+            acc_gap = val_data.get("train_val_acc_gap")
+            f1_gap = val_data.get("train_val_macro_f1_gap")
+            loss_gap = val_data.get("train_val_loss_gap")
+            if (acc_gap is None or f1_gap is None or loss_gap is None) and not hdf.empty and best_epoch is not None:
+                best_rows = hdf[hdf["epoch"] == int(best_epoch)]
+                if not best_rows.empty:
+                    b_row = best_rows.iloc[0]
+                    if acc_gap is None and best_val_acc is not None and "train_accuracy" in hdf.columns:
+                        acc_gap = float(b_row["train_accuracy"]) - float(best_val_acc)
+                    if f1_gap is None and best_val_f1 is not None and "train_macro_f1" in hdf.columns:
+                        f1_gap = float(b_row["train_macro_f1"]) - float(best_val_f1)
+                    if loss_gap is None and "train_unweighted_loss" in hdf.columns:
+                        v_loss_ref = best_val_loss if best_val_loss is not None else (
+                            float(b_row["val_loss"]) if "val_loss" in hdf.columns else None
+                        )
+                        if v_loss_ref is not None:
+                            loss_gap = float(v_loss_ref) - float(b_row["train_unweighted_loss"])
+
+            exp_id = cfg_data.get("experiment_id", run_dir.name.split("_")[0])
+            preset_name = cfg_data.get("preset_name") or presets.get(exp_id, {}).get("name")
+            model_name = (
+                cfg_data.get("model", {}).get("name")
+                or presets.get(exp_id, {}).get("model", {}).get("name")
+                or "custom_cnn"
+            )
             per_class = val_data.get("per_class", {})
+            if isinstance(per_class, dict):
+                observed_classes.update(per_class.keys())
+
+            hs_metrics = val_data.get("hard_surface_metrics")
+            crit_errors = val_data.get("critical_error_counts")
+            if (hs_metrics is None or crit_errors is None) and "confusion_matrix" in val_data:
+                cm_classes = list(class_names) if class_names is not None else list(per_class.keys())
+                if len(cm_classes) == len(val_data["confusion_matrix"]):
+                    comp_hs, comp_err = compute_hard_surface_and_error_metrics(val_data["confusion_matrix"], cm_classes)
+                    if hs_metrics is None:
+                        hs_metrics = comp_hs
+                    if crit_errors is None:
+                        crit_errors = comp_err
+            hs_metrics = hs_metrics or {}
+            crit_errors = crit_errors or {}
+
+            complexity = val_data.get("model_complexity") or summary_data or {}
+            ckpt_bytes = val_data.get("best_checkpoint_size_bytes", summary_data.get("best_checkpoint_size_bytes"))
+            ckpt_mb = round(int(ckpt_bytes) / (1024 * 1024), 4) if ckpt_bytes is not None else None
+
             recorded_runs.append({
                 "run_id": run_dir.name,
-                "experiment_id": cfg_data.get("experiment_id", run_dir.name.split("_")[0]),
+                "experiment_id": exp_id,
+                "model_name": model_name,
+                "preset_name": preset_name,
                 "run_status": run_status,
                 "dataset": cfg_data.get("dataset_variant"),
                 "augmentation": cfg_data.get("use_augmentation"),
                 "weighted_loss": cfg_data.get("use_weighted_loss"),
-                "best_epoch": val_data.get("best_epoch", summary_data.get("best_epoch")),
+                "best_epoch": best_epoch,
                 "epochs_completed": epochs_completed,
                 "early_stopped": early_stopped,
-                "best_val_accuracy": val_data.get("accuracy"),
-                "best_val_macro_f1": val_data.get("macro_f1"),
+                "best_val_loss": best_val_loss,
+                "best_val_accuracy": best_val_acc,
+                "best_val_macro_f1": best_val_f1,
                 "balanced_accuracy": val_data.get("balanced_accuracy"),
-                "hard_surface_recall": per_class.get("hard_surface", {}).get("recall"),
+                "train_val_acc_gap": acc_gap,
+                "train_val_macro_f1_gap": f1_gap,
+                "train_val_loss_gap": loss_gap,
+                "hard_surface_tp": hs_metrics.get("tp"),
+                "hard_surface_fp": hs_metrics.get("fp"),
+                "hard_surface_fn": hs_metrics.get("fn"),
+                "hard_surface_iou": hs_metrics.get("patch_level_iou"),
+                "hard_surface_fpr": hs_metrics.get("fpr"),
+                "hard_surface_fnr": hs_metrics.get("fnr"),
+                "gravel_to_mulch": crit_errors.get("gravel_to_mulch"),
+                "hard_surface_to_gravel": crit_errors.get("hard_surface_to_gravel"),
+                "gravel_to_hard_surface": crit_errors.get("gravel_to_hard_surface"),
+                "grass_to_hard_surface": crit_errors.get("grass_to_hard_surface"),
+                "mulch_to_hard_surface": crit_errors.get("mulch_to_hard_surface"),
+                "total_parameters": complexity.get("total_parameters"),
+                "total_macs": complexity.get("total_macs"),
+                "checkpoint_size_mb": ckpt_mb,
+                "_per_class": per_class if isinstance(per_class, dict) else {},
                 "optimizer_steps_to_best": val_data.get("optimizer_steps_to_best", summary_data.get("optimizer_steps_to_best")),
                 "total_optimizer_steps": total_steps,
                 "attempted_optimizer_steps": attempted_steps,
@@ -1059,15 +1332,26 @@ def scan_completed_experiments(
                 "total_training_time_sec": total_time_sec,
             })
 
+    target_classes = list(class_names) if class_names is not None else sorted(observed_classes)
+    for run_row in recorded_runs:
+        per_class = run_row.pop("_per_class")
+        for cls_name in target_classes:
+            cls_metrics = per_class.get(cls_name, {}) if isinstance(per_class, dict) else {}
+            run_row[f"{cls_name}_precision"] = cls_metrics.get("precision")
+            run_row[f"{cls_name}_recall"] = cls_metrics.get("recall")
+            run_row[f"{cls_name}_f1"] = cls_metrics.get("f1")
+
     rows: list[dict[str, Any]] = []
     for exp_id, preset in presets.items():
         matches = [r for r in recorded_runs if r["experiment_id"] == exp_id]
         if matches:
             rows.extend(matches)
         else:
-            rows.append({
+            unrun_row: dict[str, Any] = {
                 "run_id": None,
                 "experiment_id": exp_id,
+                "model_name": preset.get("model", {}).get("name", "custom_cnn"),
+                "preset_name": preset.get("name"),
                 "run_status": "Not Run",
                 "dataset": preset["dataset_variant"],
                 "augmentation": preset["use_augmentation"],
@@ -1075,14 +1359,38 @@ def scan_completed_experiments(
                 "best_epoch": None,
                 "epochs_completed": None,
                 "early_stopped": None,
+                "best_val_loss": None,
                 "best_val_accuracy": None,
                 "best_val_macro_f1": None,
                 "balanced_accuracy": None,
-                "hard_surface_recall": None,
+                "train_val_acc_gap": None,
+                "train_val_macro_f1_gap": None,
+                "train_val_loss_gap": None,
+                "hard_surface_tp": None,
+                "hard_surface_fp": None,
+                "hard_surface_fn": None,
+                "hard_surface_iou": None,
+                "hard_surface_fpr": None,
+                "hard_surface_fnr": None,
+                "gravel_to_mulch": None,
+                "hard_surface_to_gravel": None,
+                "gravel_to_hard_surface": None,
+                "grass_to_hard_surface": None,
+                "mulch_to_hard_surface": None,
+                "total_parameters": None,
+                "total_macs": None,
+                "checkpoint_size_mb": None,
+            }
+            for cls_name in target_classes:
+                unrun_row[f"{cls_name}_precision"] = None
+                unrun_row[f"{cls_name}_recall"] = None
+                unrun_row[f"{cls_name}_f1"] = None
+            unrun_row.update({
                 "optimizer_steps_to_best": None,
                 "total_optimizer_steps": None,
                 "attempted_optimizer_steps": None,
                 "training_time_to_best_sec": None,
                 "total_training_time_sec": None,
             })
+            rows.append(unrun_row)
     return pd.DataFrame(rows)

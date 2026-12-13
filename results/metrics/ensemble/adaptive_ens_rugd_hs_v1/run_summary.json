@@ -1,0 +1,46 @@
+{
+  "run_id": "adaptive_ens_rugd_hs_v1",
+  "timestamp": "2026-12-13T17:19:38.036704+00:00",
+  "total_runtime_seconds": 199.598,
+  "stage_timings_seconds": {
+    "stage0_env_audit_s": 0.108,
+    "stage1_prediction_cache_s": 70.276,
+    "stage2_base_reproduction_s": 0.288,
+    "stage3_complementarity_s": 0.004,
+    "stage4_splits_calibration_s": 6.307,
+    "stage5_weight_opt_s": 22.884,
+    "stage6_threshold_opt_s": 4.054,
+    "stage7_comparison_s": 1.436,
+    "stage8_save_benchmark_s": 92.483,
+    "stage9_plots_report_s": 1.725
+  },
+  "dataset_split": "val_only_test_locked",
+  "n_val_samples": 32940,
+  "cache_reused": false,
+  "saved_candidate_configs": {
+    "ENS01_full_weighted_soft_voting": "checkpoints/ensemble/adaptive_ens_rugd_hs_v1/ENS01_full_weighted_soft_voting/ensemble_config.json",
+    "ENS02_fixed_accuracy_oriented": "checkpoints/ensemble/adaptive_ens_rugd_hs_v1/ENS02_fixed_accuracy_oriented/ensemble_config.json",
+    "ENS03_class_accuracy_oriented": "checkpoints/ensemble/adaptive_ens_rugd_hs_v1/ENS03_class_accuracy_oriented/ensemble_config.json",
+    "ENS02_fixed_balanced": "checkpoints/ensemble/adaptive_ens_rugd_hs_v1/ENS02_fixed_balanced/ensemble_config.json",
+    "ENS03_class_balanced": "checkpoints/ensemble/adaptive_ens_rugd_hs_v1/ENS03_class_balanced/ensemble_config.json",
+    "ENS02_fixed_efficiency_oriented": "checkpoints/ensemble/adaptive_ens_rugd_hs_v1/ENS02_fixed_efficiency_oriented/ensemble_config.json",
+    "ENS03_class_efficiency_oriented": "checkpoints/ensemble/adaptive_ens_rugd_hs_v1/ENS03_class_efficiency_oriented/ensemble_config.json"
+  },
+  "saved_figures": [
+    "results/figures/ensemble_adaptive_ens_rugd_hs_v1/model_comparison_accuracy_macro_f1.png",
+    "results/figures/ensemble_adaptive_ens_rugd_hs_v1/per_class_f1_comparison.png",
+    "results/figures/ensemble_adaptive_ens_rugd_hs_v1/ensemble_confusion_matrices.png",
+    "results/figures/ensemble_adaptive_ens_rugd_hs_v1/error_correction_analysis.png",
+    "results/figures/ensemble_adaptive_ens_rugd_hs_v1/model_activation_rate.png",
+    "results/figures/ensemble_adaptive_ens_rugd_hs_v1/reliability_diagrams_before_after.png",
+    "results/figures/ensemble_adaptive_ens_rugd_hs_v1/cnn_confidence_histogram.png",
+    "results/figures/ensemble_adaptive_ens_rugd_hs_v1/threshold_vs_macro_f1.png",
+    "results/figures/ensemble_adaptive_ens_rugd_hs_v1/threshold_vs_early_exit_rate.png",
+    "results/figures/ensemble_adaptive_ens_rugd_hs_v1/threshold_vs_hard_surface_precision_recall.png",
+    "results/figures/ensemble_adaptive_ens_rugd_hs_v1/macro_f1_vs_inference_cost.png",
+    "results/figures/ensemble_adaptive_ens_rugd_hs_v1/pareto_frontier.png",
+    "results/figures/ensemble_adaptive_ens_rugd_hs_v1/latency_comparison.png",
+    "results/figures/ensemble_adaptive_ens_rugd_hs_v1/macro_f1_vs_latency.png"
+  ],
+  "svm_raw_vs_margin_argmax_agreement": 1.0
+}

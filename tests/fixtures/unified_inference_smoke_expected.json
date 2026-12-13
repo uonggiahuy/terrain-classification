@@ -1,0 +1,701 @@
+{
+  "note": "Deterministic CPU reference outputs on generate_synthetic_smoke_patches(seed=2026) from locked main-repo checkpoints.",
+  "seed": 2026,
+  "n_samples": 8,
+  "models": {
+    "knn": [
+      {
+        "sample_id": "smoke_00",
+        "class_id": 0,
+        "class_name": "grass",
+        "probabilities": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "confidence": 1.0,
+        "active_models": [
+          "knn"
+        ],
+        "early_exit": null,
+        "cnn_confidence": null
+      },
+      {
+        "sample_id": "smoke_01",
+        "class_id": 2,
+        "class_name": "hard_surface",
+        "probabilities": [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        "confidence": 1.0,
+        "active_models": [
+          "knn"
+        ],
+        "early_exit": null,
+        "cnn_confidence": null
+      },
+      {
+        "sample_id": "smoke_02",
+        "class_id": 0,
+        "class_name": "grass",
+        "probabilities": [
+          0.84,
+          0.16,
+          0.0,
+          0.0
+        ],
+        "confidence": 0.84,
+        "active_models": [
+          "knn"
+        ],
+        "early_exit": null,
+        "cnn_confidence": null
+      },
+      {
+        "sample_id": "smoke_03",
+        "class_id": 2,
+        "class_name": "hard_surface",
+        "probabilities": [
+          0.12,
+          0.0,
+          0.88,
+          0.0
+        ],
+        "confidence": 0.88,
+        "active_models": [
+          "knn"
+        ],
+        "early_exit": null,
+        "cnn_confidence": null
+      },
+      {
+        "sample_id": "smoke_04",
+        "class_id": 2,
+        "class_name": "hard_surface",
+        "probabilities": [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        "confidence": 1.0,
+        "active_models": [
+          "knn"
+        ],
+        "early_exit": null,
+        "cnn_confidence": null
+      },
+      {
+        "sample_id": "smoke_05",
+        "class_id": 2,
+        "class_name": "hard_surface",
+        "probabilities": [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        "confidence": 1.0,
+        "active_models": [
+          "knn"
+        ],
+        "early_exit": null,
+        "cnn_confidence": null
+      },
+      {
+        "sample_id": "smoke_06",
+        "class_id": 0,
+        "class_name": "grass",
+        "probabilities": [
+          0.6,
+          0.4,
+          0.0,
+          0.0
+        ],
+        "confidence": 0.6,
+        "active_models": [
+          "knn"
+        ],
+        "early_exit": null,
+        "cnn_confidence": null
+      },
+      {
+        "sample_id": "smoke_07",
+        "class_id": 2,
+        "class_name": "hard_surface",
+        "probabilities": [
+          0.04,
+          0.0,
+          0.96,
+          0.0
+        ],
+        "confidence": 0.96,
+        "active_models": [
+          "knn"
+        ],
+        "early_exit": null,
+        "cnn_confidence": null
+      }
+    ],
+    "svm": [
+      {
+        "sample_id": "smoke_00",
+        "class_id": 3,
+        "class_name": "mulch",
+        "probabilities": [
+          0.877916207716697,
+          0.054378745826541,
+          0.04434641820075969,
+          0.023358628256002354
+        ],
+        "confidence": 0.023358628256002354,
+        "active_models": [
+          "svm"
+        ],
+        "early_exit": null,
+        "cnn_confidence": null
+      },
+      {
+        "sample_id": "smoke_01",
+        "class_id": 2,
+        "class_name": "hard_surface",
+        "probabilities": [
+          0.5968775409959403,
+          0.0006520111098149068,
+          0.40229061906165076,
+          0.00017982883259407337
+        ],
+        "confidence": 0.40229061906165076,
+        "active_models": [
+          "svm"
+        ],
+        "early_exit": null,
+        "cnn_confidence": null
+      },
+      {
+        "sample_id": "smoke_02",
+        "class_id": 3,
+        "class_name": "mulch",
+        "probabilities": [
+          0.2010751294762222,
+          0.00036160618866766737,
+          8.731451825925603e-06,
+          0.7985545328832843
+        ],
+        "confidence": 0.7985545328832843,
+        "active_models": [
+          "svm"
+        ],
+        "early_exit": null,
+        "cnn_confidence": null
+      },
+      {
+        "sample_id": "smoke_03",
+        "class_id": 3,
+        "class_name": "mulch",
+        "probabilities": [
+          0.8929171588088188,
+          0.03361066892046626,
+          0.006357136456717699,
+          0.06711503581399735
+        ],
+        "confidence": 0.06711503581399735,
+        "active_models": [
+          "svm"
+        ],
+        "early_exit": null,
+        "cnn_confidence": null
+      },
+      {
+        "sample_id": "smoke_04",
+        "class_id": 3,
+        "class_name": "mulch",
+        "probabilities": [
+          0.877916207716697,
+          0.054378745826541,
+          0.04434641820075969,
+          0.023358628256002354
+        ],
+        "confidence": 0.023358628256002354,
+        "active_models": [
+          "svm"
+        ],
+        "early_exit": null,
+        "cnn_confidence": null
+      },
+      {
+        "sample_id": "smoke_05",
+        "class_id": 2,
+        "class_name": "hard_surface",
+        "probabilities": [
+          0.9320662046384718,
+          0.007927428655216187,
+          0.035038738442937735,
+          0.02496762826337424
+        ],
+        "confidence": 0.035038738442937735,
+        "active_models": [
+          "svm"
+        ],
+        "early_exit": null,
+        "cnn_confidence": null
+      },
+      {
+        "sample_id": "smoke_06",
+        "class_id": 0,
+        "class_name": "grass",
+        "probabilities": [
+          0.8288836444043912,
+          0.0003774347805094205,
+          5.781717559208801e-07,
+          0.1707383426433435
+        ],
+        "confidence": 0.8288836444043912,
+        "active_models": [
+          "svm"
+        ],
+        "early_exit": null,
+        "cnn_confidence": null
+      },
+      {
+        "sample_id": "smoke_07",
+        "class_id": 3,
+        "class_name": "mulch",
+        "probabilities": [
+          0.7221767186779895,
+          0.009815916283947679,
+          0.002627084398028001,
+          0.2653802806400349
+        ],
+        "confidence": 0.2653802806400349,
+        "active_models": [
+          "svm"
+        ],
+        "early_exit": null,
+        "cnn_confidence": null
+      }
+    ],
+    "random_forest": [
+      {
+        "sample_id": "smoke_00",
+        "class_id": 0,
+        "class_name": "grass",
+        "probabilities": [
+          0.5780309525600963,
+          0.07614825382635089,
+          0.27960628444937513,
+          0.06621450916417765
+        ],
+        "confidence": 0.5780309525600963,
+        "active_models": [
+          "random_forest"
+        ],
+        "early_exit": null,
+        "cnn_confidence": null
+      },
+      {
+        "sample_id": "smoke_01",
+        "class_id": 2,
+        "class_name": "hard_surface",
+        "probabilities": [
+          0.02626365364279596,
+          0.05757724822932437,
+          0.8763504779967822,
+          0.039808620131097476
+        ],
+        "confidence": 0.8763504779967822,
+        "active_models": [
+          "random_forest"
+        ],
+        "early_exit": null,
+        "cnn_confidence": null
+      },
+      {
+        "sample_id": "smoke_02",
+        "class_id": 0,
+        "class_name": "grass",
+        "probabilities": [
+          0.4820517332222273,
+          0.18196491760484668,
+          0.196385974136029,
+          0.139597375036897
+        ],
+        "confidence": 0.4820517332222273,
+        "active_models": [
+          "random_forest"
+        ],
+        "early_exit": null,
+        "cnn_confidence": null
+      },
+      {
+        "sample_id": "smoke_03",
+        "class_id": 2,
+        "class_name": "hard_surface",
+        "probabilities": [
+          0.21342968094984455,
+          0.17273060944040294,
+          0.37753284652208985,
+          0.23630686308766266
+        ],
+        "confidence": 0.37753284652208985,
+        "active_models": [
+          "random_forest"
+        ],
+        "early_exit": null,
+        "cnn_confidence": null
+      },
+      {
+        "sample_id": "smoke_04",
+        "class_id": 2,
+        "class_name": "hard_surface",
+        "probabilities": [
+          0.269909929627783,
+          0.11391227599265763,
+          0.5017645966294203,
+          0.11441319775013901
+        ],
+        "confidence": 0.5017645966294203,
+        "active_models": [
+          "random_forest"
+        ],
+        "early_exit": null,
+        "cnn_confidence": null
+      },
+      {
+        "sample_id": "smoke_05",
+        "class_id": 2,
+        "class_name": "hard_surface",
+        "probabilities": [
+          0.18738395244962483,
+          0.17957902520632532,
+          0.4870300531451358,
+          0.146006969198914
+        ],
+        "confidence": 0.4870300531451358,
+        "active_models": [
+          "random_forest"
+        ],
+        "early_exit": null,
+        "cnn_confidence": null
+      },
+      {
+        "sample_id": "smoke_06",
+        "class_id": 0,
+        "class_name": "grass",
+        "probabilities": [
+          0.5858418312004625,
+          0.18310168360393395,
+          0.09439108938673832,
+          0.13666539580886522
+        ],
+        "confidence": 0.5858418312004625,
+        "active_models": [
+          "random_forest"
+        ],
+        "early_exit": null,
+        "cnn_confidence": null
+      },
+      {
+        "sample_id": "smoke_07",
+        "class_id": 3,
+        "class_name": "mulch",
+        "probabilities": [
+          0.19092184173031845,
+          0.09633233189532654,
+          0.2451129636761575,
+          0.4676328626981975
+        ],
+        "confidence": 0.4676328626981975,
+        "active_models": [
+          "random_forest"
+        ],
+        "early_exit": null,
+        "cnn_confidence": null
+      }
+    ],
+    "cnn": [
+      {
+        "sample_id": "smoke_00",
+        "class_id": 0,
+        "class_name": "grass",
+        "probabilities": [
+          0.98892967334458,
+          6.492263339176086e-05,
+          9.295024329458782e-08,
+          0.0110053110717849
+        ],
+        "confidence": 0.98892967334458,
+        "active_models": [
+          "cnn"
+        ],
+        "early_exit": null,
+        "cnn_confidence": 0.98892967334458
+      },
+      {
+        "sample_id": "smoke_01",
+        "class_id": 2,
+        "class_name": "hard_surface",
+        "probabilities": [
+          6.041125733064828e-05,
+          9.100154250193827e-05,
+          0.9998480129249768,
+          5.742751905933262e-07
+        ],
+        "confidence": 0.9998480129249768,
+        "active_models": [
+          "cnn"
+        ],
+        "early_exit": null,
+        "cnn_confidence": 0.9998480129249768
+      },
+      {
+        "sample_id": "smoke_02",
+        "class_id": 3,
+        "class_name": "mulch",
+        "probabilities": [
+          0.2671483714137801,
+          0.009626024757252534,
+          1.8785639857755177e-05,
+          0.7232068181891097
+        ],
+        "confidence": 0.7232068181891097,
+        "active_models": [
+          "cnn"
+        ],
+        "early_exit": null,
+        "cnn_confidence": 0.7232068181891097
+      },
+      {
+        "sample_id": "smoke_03",
+        "class_id": 1,
+        "class_name": "gravel",
+        "probabilities": [
+          4.188640299315024e-05,
+          0.6853346063043547,
+          0.14838048052518357,
+          0.16624302676746858
+        ],
+        "confidence": 0.6853346063043547,
+        "active_models": [
+          "cnn"
+        ],
+        "early_exit": null,
+        "cnn_confidence": 0.6853346063043547
+      },
+      {
+        "sample_id": "smoke_04",
+        "class_id": 0,
+        "class_name": "grass",
+        "probabilities": [
+          0.936760909354549,
+          0.017178097940466916,
+          0.009516921481595466,
+          0.03654407122338869
+        ],
+        "confidence": 0.936760909354549,
+        "active_models": [
+          "cnn"
+        ],
+        "early_exit": null,
+        "cnn_confidence": 0.936760909354549
+      },
+      {
+        "sample_id": "smoke_05",
+        "class_id": 2,
+        "class_name": "hard_surface",
+        "probabilities": [
+          0.00013014531598558435,
+          0.1513357985049411,
+          0.8454842324252162,
+          0.0030498237538571327
+        ],
+        "confidence": 0.8454842324252162,
+        "active_models": [
+          "cnn"
+        ],
+        "early_exit": null,
+        "cnn_confidence": 0.8454842324252162
+      },
+      {
+        "sample_id": "smoke_06",
+        "class_id": 0,
+        "class_name": "grass",
+        "probabilities": [
+          0.9812095639110585,
+          0.018234063682111928,
+          8.764208640341394e-10,
+          0.0005563715304088147
+        ],
+        "confidence": 0.9812095639110585,
+        "active_models": [
+          "cnn"
+        ],
+        "early_exit": null,
+        "cnn_confidence": 0.9812095639110585
+      },
+      {
+        "sample_id": "smoke_07",
+        "class_id": 2,
+        "class_name": "hard_surface",
+        "probabilities": [
+          0.00336954088349323,
+          2.129098255265932e-07,
+          0.9966302388859722,
+          7.320709052507275e-09
+        ],
+        "confidence": 0.9966302388859722,
+        "active_models": [
+          "cnn"
+        ],
+        "early_exit": null,
+        "cnn_confidence": 0.9966302388859722
+      }
+    ],
+    "adaptive_ensemble": [
+      {
+        "sample_id": "smoke_00",
+        "class_id": 0,
+        "class_name": "grass",
+        "probabilities": [
+          0.9654920523820658,
+          0.0007357842595884813,
+          5.579743289158393e-06,
+          0.03376658361505642
+        ],
+        "confidence": 0.9654920523820658,
+        "active_models": [
+          "cnn"
+        ],
+        "early_exit": true,
+        "cnn_confidence": 0.9654920523820658
+      },
+      {
+        "sample_id": "smoke_01",
+        "class_id": 2,
+        "class_name": "hard_surface",
+        "probabilities": [
+          0.0007151360993139528,
+          0.0009705664379523535,
+          0.9982920585669702,
+          2.223889576351311e-05
+        ],
+        "confidence": 0.9982920585669702,
+        "active_models": [
+          "cnn"
+        ],
+        "early_exit": true,
+        "cnn_confidence": 0.9982920585669702
+      },
+      {
+        "sample_id": "smoke_02",
+        "class_id": 3,
+        "class_name": "mulch",
+        "probabilities": [
+          0.31390382596193156,
+          0.026357289785991913,
+          0.00025179339551523075,
+          0.6594870908565613
+        ],
+        "confidence": 0.6594870908565613,
+        "active_models": [
+          "cnn"
+        ],
+        "early_exit": true,
+        "cnn_confidence": 0.6594870908565613
+      },
+      {
+        "sample_id": "smoke_03",
+        "class_id": 0,
+        "class_name": "grass",
+        "probabilities": [
+          0.4878160238720183,
+          0.2623560335195825,
+          0.1204457156024659,
+          0.12938222700593344
+        ],
+        "confidence": 0.4878160238720183,
+        "active_models": [
+          "cnn",
+          "svm",
+          "random_forest"
+        ],
+        "early_exit": false,
+        "cnn_confidence": 0.5994376738369704
+      },
+      {
+        "sample_id": "smoke_04",
+        "class_id": 0,
+        "class_name": "grass",
+        "probabilities": [
+          0.852868298956,
+          0.04328257188070397,
+          0.02786916690065932,
+          0.07597996226263672
+        ],
+        "confidence": 0.852868298956,
+        "active_models": [
+          "cnn"
+        ],
+        "early_exit": true,
+        "cnn_confidence": 0.852868298956
+      },
+      {
+        "sample_id": "smoke_05",
+        "class_id": 0,
+        "class_name": "grass",
+        "probabilities": [
+          0.4840261040619566,
+          0.09207204074820295,
+          0.4045002953553757,
+          0.01940155983446476
+        ],
+        "confidence": 0.4840261040619566,
+        "active_models": [
+          "cnn",
+          "svm",
+          "random_forest"
+        ],
+        "early_exit": false,
+        "cnn_confidence": 0.7728606373761662
+      },
+      {
+        "sample_id": "smoke_06",
+        "class_id": 0,
+        "class_name": "grass",
+        "probabilities": [
+          0.9478159400899953,
+          0.04858031055813226,
+          1.7029911384785663e-07,
+          0.0036035790527587457
+        ],
+        "confidence": 0.9478159400899953,
+        "active_models": [
+          "cnn"
+        ],
+        "early_exit": true,
+        "cnn_confidence": 0.9478159400899953
+      },
+      {
+        "sample_id": "smoke_07",
+        "class_id": 2,
+        "class_name": "hard_surface",
+        "probabilities": [
+          0.014185300018238393,
+          1.0506589144892718e-05,
+          0.985803341458708,
+          8.519339087919152e-07
+        ],
+        "confidence": 0.985803341458708,
+        "active_models": [
+          "cnn"
+        ],
+        "early_exit": true,
+        "cnn_confidence": 0.985803341458708
+      }
+    ]
+  }
+}

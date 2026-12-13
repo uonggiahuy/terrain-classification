@@ -1,0 +1,180 @@
+{
+  "accuracy": 0.9393746205221615,
+  "balanced_accuracy": 0.9044313549503712,
+  "macro_precision": 0.9019884351702958,
+  "macro_recall": 0.9044313549503712,
+  "macro_f1": 0.9030318395357615,
+  "weighted_f1": 0.939541303831344,
+  "per_class": {
+    "grass": {
+      "precision": 0.973437041385383,
+      "recall": 0.97243805893564,
+      "f1": 0.972937293729373,
+      "support": 20463
+    },
+    "gravel": {
+      "precision": 0.835626020051294,
+      "recall": 0.8784313725490196,
+      "f1": 0.8564942048034413,
+      "support": 4080
+    },
+    "hard_surface": {
+      "precision": 0.8825121819166215,
+      "recall": 0.8744635193133047,
+      "f1": 0.8784694152519537,
+      "support": 1864
+    },
+    "mulch": {
+      "precision": 0.9163784973278843,
+      "recall": 0.8923924690035205,
+      "f1": 0.9042264443582784,
+      "support": 6533
+    }
+  },
+  "confusion_matrix": [
+    [
+      19899,
+      328,
+      0,
+      236
+    ],
+    [
+      69,
+      3584,
+      217,
+      210
+    ],
+    [
+      0,
+      148,
+      1630,
+      86
+    ],
+    [
+      474,
+      229,
+      0,
+      5830
+    ]
+  ],
+  "normalized_confusion_matrix": [
+    [
+      0.972438,
+      0.016029,
+      0.0,
+      0.011533
+    ],
+    [
+      0.016912,
+      0.878431,
+      0.053186,
+      0.051471
+    ],
+    [
+      0.0,
+      0.079399,
+      0.874464,
+      0.046137
+    ],
+    [
+      0.072555,
+      0.035053,
+      0.0,
+      0.892392
+    ]
+  ],
+  "classification_report": {
+    "grass": {
+      "precision": 0.973437041385383,
+      "recall": 0.97243805893564,
+      "f1-score": 0.972937293729373,
+      "support": 20463.0
+    },
+    "gravel": {
+      "precision": 0.835626020051294,
+      "recall": 0.8784313725490196,
+      "f1-score": 0.8564942048034413,
+      "support": 4080.0
+    },
+    "hard_surface": {
+      "precision": 0.8825121819166215,
+      "recall": 0.8744635193133047,
+      "f1-score": 0.8784694152519537,
+      "support": 1864.0
+    },
+    "mulch": {
+      "precision": 0.9163784973278843,
+      "recall": 0.8923924690035205,
+      "f1-score": 0.9042264443582784,
+      "support": 6533.0
+    },
+    "accuracy": 0.9393746205221615,
+    "macro avg": {
+      "precision": 0.9019884351702958,
+      "recall": 0.9044313549503712,
+      "f1-score": 0.9030318395357615,
+      "support": 32940.0
+    },
+    "weighted avg": {
+      "precision": 0.9399058825080152,
+      "recall": 0.9393746205221615,
+      "f1-score": 0.939541303831344,
+      "support": 32940.0
+    }
+  },
+  "hard_surface_metrics": {
+    "positive_class": "hard_surface",
+    "negative_classes": [
+      "grass",
+      "gravel",
+      "mulch"
+    ],
+    "tp": 1630,
+    "fp": 217,
+    "fn": 234,
+    "tn": 30859,
+    "precision": 0.8825121819166215,
+    "recall": 0.8744635193133047,
+    "f1": 0.8784694152519537,
+    "fpr": 0.006982880679624147,
+    "fnr": 0.1255364806866953,
+    "patch_level_iou": 0.7832772705430082
+  },
+  "critical_error_counts": {
+    "gravel_to_mulch": 210,
+    "hard_surface_to_gravel": 148,
+    "gravel_to_hard_surface": 217,
+    "grass_to_hard_surface": 0,
+    "mulch_to_hard_surface": 0,
+    "total_false_hard_surface": 217
+  },
+  "train_accuracy_at_best": 0.961095762025168,
+  "train_macro_f1_at_best": 0.9597357266707364,
+  "train_unweighted_loss_at_best": 0.1103027618636571,
+  "train_val_acc_gap": 0.021721141503006525,
+  "train_val_macro_f1_gap": 0.05670388713497487,
+  "train_val_loss_gap": 0.07910482820921218,
+  "val_loss": 0.18940759007286928,
+  "run_id": "EXP06_full_aug_multiscale_residual_seed42_20261212T084835Z",
+  "experiment_id": "EXP06",
+  "model_name": "msr_terrain_cnn",
+  "run_status": "Completed",
+  "best_epoch": 9,
+  "epochs_completed": 16,
+  "early_stopped": true,
+  "optimizer_steps_to_best": 14404,
+  "total_optimizer_steps": 25606,
+  "attempted_optimizer_steps": 25616,
+  "training_time_to_best_sec": 324.26712506100193,
+  "total_training_time_sec": 541.7188458360033,
+  "timing_scope": "includes_train_and_validation_excludes_checkpoint_io_and_normalization_cache",
+  "best_checkpoint_size_bytes": 3700551,
+  "model_complexity": {
+    "total_parameters": 302708,
+    "trainable_parameters": 302708,
+    "non_trainable_parameters": 0,
+    "total_macs": 144245248,
+    "total_flops": 288490496,
+    "convention": "1 MAC = 1 Conv2d/Linear multiply-accumulate; FLOPs = 2 * MACs (BN/ReLU/Pool excluded)"
+  }
+}

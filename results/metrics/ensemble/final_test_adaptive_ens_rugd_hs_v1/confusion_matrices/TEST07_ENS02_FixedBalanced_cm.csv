@@ -1,0 +1,5 @@
+,pred_grass,pred_gravel,pred_hard_surface,pred_mulch
+true_grass,19369,154,0,196
+true_gravel,128,8253,31,598
+true_hard_surface,69,197,1087,11
+true_mulch,419,26,0,7271

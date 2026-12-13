@@ -1,0 +1,77 @@
+{
+  "experiment_id": "EXP05",
+  "preset_name": "full_aug_multiscale",
+  "description": "Full + Data Augmentation + Multi-scale Stem (3x3/5x5/7x7 -> 32ch)",
+  "dataset_name": "rugd_hard_surface_data",
+  "dataset_variant": "full",
+  "manifest_rel_path": "data/rugd_hard_surface_data/manifest.csv",
+  "manifest_full_rel_path": "data/rugd_hard_surface_data/manifest.csv",
+  "manifest_reduced_rel_path": null,
+  "dataset_root_rel_path": "data/rugd_hard_surface_data",
+  "split_version": "rugd_seq_split_v2",
+  "dataset_version": "WilliamBonilla62/RUGD@ee289541664a8346a869ef81eeca93a76f557120",
+  "class_mapping": {
+    "grass": 0,
+    "gravel": 1,
+    "hard_surface": 2,
+    "mulch": 3
+  },
+  "class_names": [
+    "grass",
+    "gravel",
+    "hard_surface",
+    "mulch"
+  ],
+  "use_augmentation": true,
+  "use_weighted_loss": false,
+  "use_weighted_sampler": false,
+  "augmentation": {
+    "horizontal_flip_p": 0.5,
+    "rotation_degrees": 10,
+    "reflect_pad": 6,
+    "color_jitter": {
+      "brightness": 0.15,
+      "contrast": 0.15,
+      "saturation": 0.15,
+      "hue": 0.02
+    },
+    "gaussian_blur_p": 0.15,
+    "gaussian_blur_kernel_size": 3,
+    "gaussian_blur_sigma": [
+      0.1,
+      1.0
+    ]
+  },
+  "normalization_cache_rel_path": "data/processed/cnn_train_full_normalization_rugd_hard_surface_v2.json",
+  "model": {
+    "name": "multiscale_cnn",
+    "input_channels": 3,
+    "image_size": 64,
+    "num_classes": 4,
+    "stem_channels": [
+      16,
+      8,
+      8
+    ],
+    "filters": [
+      32,
+      64,
+      128
+    ],
+    "dropout": 0.3
+  },
+  "training": {
+    "epochs": 30,
+    "batch_size": 64,
+    "learning_rate": 0.001,
+    "optimizer": "adam",
+    "loss": "cross_entropy",
+    "early_stopping_patience": 7,
+    "selection_metric": "macro_f1",
+    "seed": 42,
+    "use_amp": true,
+    "num_workers": 4,
+    "use_scheduler": false,
+    "weight_decay": 0.0
+  }
+}

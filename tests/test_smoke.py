@@ -48,8 +48,12 @@ class ScaffoldSmokeTests(unittest.TestCase):
             ])
         files.extend(f"{name}/.gitkeep" for name in (
             "data/raw", "data/processed", "data/splits", "reports",
+            "checkpoints/cnn/rugd_hard_surface_data",
             "results/figures", "results/figures/cnn",
+            "results/figures/cnn/rugd_hard_surface_data",
+            "results/metrics/cnn/rugd_hard_surface_data",
             "results/predictions", "results/predictions/cnn",
+            "results/predictions/cnn/rugd_hard_surface_data",
             "results/metrics/simulation",
         ))
         for name in files:
@@ -82,6 +86,8 @@ class ScaffoldSmokeTests(unittest.TestCase):
             "data/splits/bulk.npy", "checkpoints/knn/run/model.joblib",
             "checkpoints/ensemble/run/model.joblib",
             "data/datasets/features.csv", "data/features/train/metadata.csv",
+            "data/rugd_hard_surface_data/manifest.csv",
+            "data/rugd_hard_surface_data/features.npz",
             "data/features-smoke/train/metadata.csv",
             "checkpoints/cnn/run/model.pth", "checkpoints/cnn/run/arbitrary.csv",
             "src/models/model.ckpt", ".env", "secrets.json", ".venv/lib/test.py",

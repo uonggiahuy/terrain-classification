@@ -1,0 +1,165 @@
+{
+  "issue_1_verification": {
+    "root_cause_of_previous_46_value": "No AdaptiveEnsemble bug: previous runner checked sample_count after benchmark_multiple_configs() finished ENS03_class_efficiency_oriented at bs=64 (1,024 patches with 46 fallbacks) on the same shared extractor.",
+    "n_patches": 64,
+    "early_exit_samples": 60,
+    "fallback_samples": 4,
+    "feature_extractor_samples": 4,
+    "sample_counts": {
+      "cnn": 64,
+      "feature_extractor": 4,
+      "knn": 0,
+      "svm": 4,
+      "rf": 4
+    },
+    "call_counts": {
+      "cnn": 1,
+      "feature_extractor": 1,
+      "knn": 0,
+      "svm": 1,
+      "rf": 1
+    },
+    "all_clean_probes": {
+      "ENS02_fixed_balanced_n64": {
+        "n_patches": 64,
+        "early_exit_samples": 52,
+        "fallback_samples": 12,
+        "feature_extractor_samples": 12,
+        "sample_counts": {
+          "cnn": 64,
+          "feature_extractor": 12,
+          "knn": 0,
+          "svm": 12,
+          "rf": 12
+        },
+        "call_counts": {
+          "cnn": 1,
+          "feature_extractor": 1,
+          "knn": 0,
+          "svm": 1,
+          "rf": 1
+        }
+      },
+      "ENS02_fixed_balanced_n256": {
+        "n_patches": 256,
+        "early_exit_samples": 198,
+        "fallback_samples": 58,
+        "feature_extractor_samples": 58,
+        "sample_counts": {
+          "cnn": 256,
+          "feature_extractor": 58,
+          "knn": 0,
+          "svm": 58,
+          "rf": 58
+        },
+        "call_counts": {
+          "cnn": 1,
+          "feature_extractor": 1,
+          "knn": 0,
+          "svm": 1,
+          "rf": 1
+        }
+      },
+      "ENS03_class_balanced_n64": {
+        "n_patches": 64,
+        "early_exit_samples": 60,
+        "fallback_samples": 4,
+        "feature_extractor_samples": 4,
+        "sample_counts": {
+          "cnn": 64,
+          "feature_extractor": 4,
+          "knn": 0,
+          "svm": 4,
+          "rf": 4
+        },
+        "call_counts": {
+          "cnn": 1,
+          "feature_extractor": 1,
+          "knn": 0,
+          "svm": 1,
+          "rf": 1
+        }
+      },
+      "ENS03_class_balanced_n256": {
+        "n_patches": 256,
+        "early_exit_samples": 235,
+        "fallback_samples": 21,
+        "feature_extractor_samples": 21,
+        "sample_counts": {
+          "cnn": 256,
+          "feature_extractor": 21,
+          "knn": 0,
+          "svm": 21,
+          "rf": 21
+        },
+        "call_counts": {
+          "cnn": 1,
+          "feature_extractor": 1,
+          "knn": 0,
+          "svm": 1,
+          "rf": 1
+        }
+      }
+    }
+  },
+  "issue_2_verification": {
+    "base_knn": {
+      "held_out_eval": 1.0,
+      "tuning": 1.0,
+      "full_val": 1.0
+    },
+    "base_svm": {
+      "held_out_eval": 1.0,
+      "tuning": 1.0,
+      "full_val": 1.0
+    },
+    "base_rf": {
+      "held_out_eval": 1.0,
+      "tuning": 1.0,
+      "full_val": 1.0
+    },
+    "base_cnn": {
+      "held_out_eval": 1.0,
+      "tuning": 1.0,
+      "full_val": 1.0
+    }
+  },
+  "issue_3_verification": {
+    "held_out_raw_accuracy": {
+      "cnn": 0.9042918454935622,
+      "knn": 0.825107296137339,
+      "svm": 0.8547210300429184,
+      "rf": 0.8772532188841202
+    },
+    "held_out_calibrated_accuracy": {
+      "cnn": 0.9042918454935622,
+      "knn": 0.8066523605150214,
+      "svm": 0.8583690987124464,
+      "rf": 0.873068669527897
+    }
+  },
+  "ens03_round_trip_max_prob_diff": 0.0,
+  "ens03_live_vs_cache_1000_samples": {
+    "n_total": 1000,
+    "n_fallback": 680,
+    "n_early_exit": 320,
+    "early_exit_mask_match_rate": 1.0,
+    "predicted_class_match_rate": 1.0,
+    "max_abs_prob_diff": 1.3041232446137085e-05,
+    "mean_abs_prob_diff": 4.903647841019951e-07,
+    "live_call_counts": {
+      "cnn": 1,
+      "feature_extractor": 1,
+      "knn": 0,
+      "svm": 1,
+      "rf": 1
+    },
+    "live_sample_counts": {
+      "cnn": 1000,
+      "feature_extractor": 680,
+      "knn": 0,
+      "svm": 680,
+      "rf": 680
+    }
+  }
+}

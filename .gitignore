@@ -105,3 +105,6 @@ Desktop.ini
 /data/results/
 /data/features/
 /data/features-*/
+# Packaged standalone inference bundle (heavy binary checkpoints)
+/terrain_deployment/
+/.tmp_terrain_deployment_lightweight/
