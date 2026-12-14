@@ -4,9 +4,11 @@
 \usepackage{graphicx}
 \usepackage{xcolor}
 \usepackage{tikz}
+\usepackage{placeins} % \FloatBarrier trong Chương 4
 \usepackage{listings}
 \usepackage{dirtree}
 \usepackage{amsmath}
+\usepackage{amssymb} % \mathbb trong Chương 2
 \usepackage{booktabs}
 \usepackage{multirow}
 \usepackage{tabularx}
@@ -40,7 +42,7 @@
   tabsize=2,
   showstringspaces=false
 }
-\newcommand{\code}[1]{\texttt{\seqsplit{#1}}}
+\newcommand{\code}[1]{\textit{\seqsplit{#1}}}
 
 % ---- GHI CHÚ KHI VIẾT ----
 % Khi nộp bài: đổi \banthaotrue thành \banthaofalse để ẩn toàn bộ ghi chú.

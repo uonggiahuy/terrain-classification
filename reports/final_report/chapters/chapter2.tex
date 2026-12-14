@@ -1,55 +1,390 @@
 \chapter{Cơ sở lý thuyết}
+\label{chap:co-so-ly-thuyet}
+
+Bài toán trong đề tài là phân loại địa hình từ các vùng ảnh nhỏ
+(\textit{patch}) có kích thước $64 \times 64$ pixel. Mỗi patch được
+gán một trong bốn nhãn gồm grass, gravel,
+hard\_surface và mulch. Trong đó,
+hard\_surface là lớp bề mặt cứng, được gộp từ hai nhãn gốc
+asphalt và concrete.
+
+Đề tài xét hai cách biểu diễn ảnh. Với KNN, SVM và Random Forest,
+mỗi patch được biểu diễn bằng một véc-tơ đặc trưng gồm thông tin về
+màu sắc, kết cấu và hướng cạnh. Với CNN, ảnh RGB được đưa trực tiếp
+vào mạng để các lớp tích chập học đặc trưng phục vụ phân loại.
 
 \section{Đặc trưng ảnh thủ công}
+\label{sec:dac-trung-thu-cong}
+
 \subsection{Biểu đồ màu HSV}
-\ghichu{Vì sao dùng HSV thay cho RGB; cách lập biểu đồ 16 bin cho mỗi kênh và chuẩn hóa L1.}
+
+Không gian màu HSV biểu diễn mỗi pixel qua ba thành phần Hue
+($H$, sắc độ), Saturation ($S$, độ bão hòa) và Value ($V$, độ sáng).
+Trong hệ RGB, sự thay đổi chiếu sáng có thể làm thay đổi đồng thời
+cường độ ở cả ba kênh. Biểu diễn HSV cho phép mô tả sắc độ và độ bão
+hòa qua các kênh riêng với độ sáng. Cách biểu diễn này thuận tiện
+khi phân loại địa hình dựa trên màu, chẳng hạn khi phân biệt cỏ với
+các bề mặt có màu xám hoặc nâu. Ở những vùng có độ bão hòa thấp,
+sắc độ có thể kém ổn định, nên thông tin màu được kết hợp với đặc
+trưng kết cấu và hướng cạnh.
+
+Sau khi chuyển patch từ RGB sang HSV, miền giá trị của mỗi kênh
+được chia thành 16 khoảng. Gọi $n_{c,b}$ là số pixel của kênh $c$
+rơi vào khoảng thứ $b$. Giá trị chuẩn hóa L1 của khoảng đó là
+\begin{equation}
+    h_{c,b}
+    = \frac{n_{c,b}}{\sum_{j=1}^{16} n_{c,j}},
+    \qquad c \in \{H,S,V\}, \quad b=1,\ldots,16.
+\end{equation}
+Tổng các phần tử trong biểu đồ của mỗi kênh bằng 1. Do đó, mỗi
+phần tử biểu thị tỷ lệ pixel rơi vào một khoảng giá trị của kênh
+tương ứng. Ba biểu đồ được ghép lại thành véc-tơ HSV gồm
+$3 \times 16 = 48$ phần tử. Biểu đồ chỉ ghi nhận tần suất, nên
+các patch có phân bố màu tương tự vẫn có thể có cách sắp xếp
+pixel và kết cấu bề mặt khác nhau.
 
 \subsection{Mẫu nhị phân cục bộ (LBP)}
-\ghichu{LBP mô tả kết cấu bề mặt \cite{ojala2002}. Giải thích công thức dưới đây và dạng uniform.}
+
+Mẫu nhị phân cục bộ (\textit{Local Binary Pattern}, LBP) mô tả
+kết cấu bằng cách so sánh mức xám của điểm ảnh trung tâm với các
+điểm lân cận \cite{ojala2002}. Gọi $g_c$ là mức xám tại tâm và
+$g_p$ là mức xám của điểm lân cận thứ $p$ trong $P$ điểm lấy mẫu
+trên đường tròn bán kính $R$. Mã LBP cơ bản được tính theo
 \begin{equation}
-\mathrm{LBP}_{P,R} = \sum_{p=0}^{P-1} s(g_p - g_c)\,2^p, \qquad
-s(x) = \begin{cases} 1, & x \ge 0 \\ 0, & x < 0 \end{cases}
+    \mathrm{LBP}_{P,R}
+    = \sum_{p=0}^{P-1} s(g_p-g_c)\,2^p,
+    \qquad
+    s(x) =
+    \begin{cases}
+        1, & x \geq 0,\\
+        0, & x < 0.
+    \end{cases}
 \end{equation}
+Mỗi phép so sánh tạo ra một bit. Bit bằng 1 khi điểm lân cận
+sáng bằng hoặc sáng hơn điểm trung tâm. Chuỗi bit thu được mã hóa
+cách mức xám thay đổi quanh tâm và có thể phản ánh các cấu trúc
+cục bộ như cạnh hoặc đốm sáng.
+
+Trong biến thể \textit{uniform} bất biến quay được sử dụng ở đây,
+một mẫu được gọi là đồng nhất nếu số lần chuyển giữa 0 và 1 khi
+duyệt vòng quanh chuỗi bit không vượt quá hai. Đặt
+$b_p=s(g_p-g_c)$ và $b_P=b_0$. Số lần chuyển bit là
+\begin{equation}
+    U = \sum_{p=0}^{P-1} |b_p-b_{p+1}|.
+\end{equation}
+Khi $U \leq 2$, mã của mẫu bằng số bit 1. Như vậy, các phiên bản
+xoay vòng của cùng một mẫu có chung mã. Các mẫu có $U>2$ được
+đưa vào một nhóm riêng. Với $P=8$ và $R=1$, đặc trưng LBP của
+mỗi patch là biểu đồ 10 phần tử, gồm 9 nhóm ứng với số bit 1
+từ 0 đến 8 và một nhóm dành cho các mẫu còn lại.
 
 \subsection{Biểu đồ hướng gradient (HOG)}
-\ghichu{HOG mô tả cạnh và hướng \cite{dalal2005}. Trình bày gradient, cell, block và chuẩn hóa L2-Hys.}
+
+Biểu đồ hướng gradient (\textit{Histogram of Oriented Gradients},
+HOG) mô tả sự phân bố hướng của các cạnh cục bộ trong ảnh
+\cite{dalal2005}. Gọi $G_x$ và $G_y$ là các thành phần gradient
+theo phương ngang và phương dọc tại một pixel. Độ lớn $m$ và
+hướng $\theta$ của gradient được xác định bởi
+\begin{equation}
+    m = \sqrt{G_x^2+G_y^2},
+    \qquad
+    \theta = \operatorname{atan2}(G_y,G_x).
+\end{equation}
+
+Patch được chia thành các ô nhỏ (\textit{cell}). Trong mỗi ô,
+độ lớn gradient được tích lũy vào các khoảng hướng tương ứng.
+Vì hướng thường được xét ở dạng không dấu, hai gradient ngược
+chiều dọc theo cùng một phương cạnh được biểu diễn bằng cùng một
+hướng trong miền $[0,180^\circ)$. Các biểu đồ của những ô lân cận
+được ghép thành một khối (\textit{block}). Các khối có thể chồng
+lấn để cùng một ô được biểu diễn trong nhiều vùng lân cận.
+
+Chuẩn hóa L2-Hys giúp giảm ảnh hưởng của độ tương phản cục bộ.
+Với véc-tơ $\mathbf{v}$ của một khối, trước tiên chuẩn hóa theo
+chuẩn L2, sau đó giới hạn từng phần tử ở ngưỡng $0{,}2$ và chuẩn
+hóa L2 lần nữa
+\begin{equation}
+    \mathbf{u}
+    = \frac{\mathbf{v}}
+           {\sqrt{\lVert \mathbf{v}\rVert_2^2+\varepsilon^2}},
+    \qquad
+    \tilde{u}_j = \min(u_j,0{,}2),
+    \qquad
+    \widehat{\mathbf{v}}
+    = \frac{\tilde{\mathbf{u}}}
+           {\sqrt{\lVert \tilde{\mathbf{u}}\rVert_2^2+\varepsilon^2}},
+\end{equation}
+trong đó $\varepsilon>0$ giúp tránh chia cho 0. Bước giới hạn làm
+giảm mức chi phối của các thành phần gradient có giá trị lớn.
+
+Véc-tơ HOG được tạo bằng cách ghép đặc trưng của các khối theo
+thứ tự vị trí. Trong bộ đặc trưng của đề tài, một patch được biểu
+diễn bởi 48 phần tử HSV, 10 phần tử LBP và 1764 phần tử HOG.
+Véc-tơ sau khi ghép có tổng cộng 1822 phần tử.
 
 \section{Các mô hình phân loại}
+\label{sec:mo-hinh-phan-loai}
+
 \subsection{K-Nearest Neighbors (KNN)}
-\ghichu{Nguyên lý \cite{cover1967}, vai trò của $k$, độ đo khoảng cách, trọng số và chi phí dự đoán.}
+
+K-Nearest Neighbors (KNN) phân loại một mẫu mới dựa trên nhãn của
+$k$ mẫu huấn luyện gần nhất trong không gian đặc trưng
+\cite{cover1967}. Với hai véc-tơ $\mathbf{x},\mathbf{z}\in
+\mathbb{R}^{d}$, khoảng cách Euclid được tính theo
+\begin{equation}
+    d_{\mathrm{E}}(\mathbf{x},\mathbf{z})
+    = \sqrt{\sum_{j=1}^{d}(x_j-z_j)^2}.
+\end{equation}
+
+Gọi $\mathcal{N}_k(\mathbf{x})$ là tập $k$ láng giềng gần nhất của
+$\mathbf{x}$. Nhãn dự đoán thu được bằng cách cộng trọng số của
+các láng giềng theo từng lớp
+\begin{equation}
+    \widehat{y}
+    = \arg\max_{c \in \{1,\ldots,K\}}
+      \sum_{i \in \mathcal{N}_k(\mathbf{x})}
+      w_i\,\mathbb{1}(y_i=c),
+\end{equation}
+trong đó $K$ là số lớp và $\mathbb{1}(\cdot)$ là hàm chỉ thị.
+Với \textit{uniform}, mỗi láng giềng có trọng số $w_i=1$.
+Với \textit{distance}, các láng giềng ở gần được ưu tiên bằng
+trọng số nghịch đảo khoảng cách khi khoảng cách khác 0. Nếu có
+láng giềng trùng với mẫu truy vấn trong không gian đặc trưng,
+có thể chỉ bỏ phiếu bằng các láng giềng có khoảng cách bằng 0.
+
+Giá trị $k$ nhỏ làm dự đoán nhạy với từng mẫu lân cận và với
+nhiễu. Khi $k$ tăng, kết quả bỏ phiếu thường ổn định hơn, nhưng
+láng giềng của lớp phổ biến có thể lấn át lớp ít mẫu. Vì khoảng
+cách phụ thuộc vào thang đo của đặc trưng, trong thí nghiệm KNN
+véc-tơ của mỗi patch được chuẩn hóa L2 riêng theo từng nhóm HSV,
+LBP và HOG trước khi tính khoảng cách. Bước này khác với chuẩn
+hóa L1 biểu đồ HSV và chuẩn hóa L2-Hys theo khối trong HOG ở
+giai đoạn trích xuất đặc trưng.
+
+KNN lưu các véc-tơ huấn luyện cùng nhãn để tra cứu khi dự đoán.
+Với $n$ mẫu huấn luyện và $d$ đặc trưng, nếu dùng tìm kiếm vét
+cạn thì riêng bước tính khoảng cách cho một mẫu truy vấn có độ
+phức tạp $\mathcal{O}(nd)$. Chi phí lưu trữ cũng tăng theo $nd$.
+Do đó, bước dự đoán có thể tốn thời gian khi tập huấn luyện lớn
+và véc-tơ đặc trưng có nhiều chiều.
 
 \subsection{Support Vector Machine (SVM)}
-Với nhãn $y_i \in \{-1, 1\}$, SVM \cite{cortes1995} tìm siêu phẳng có lề lớn nhất. Dạng dùng hàm mất mát squared hinge là:
+
+Support Vector Machine (SVM) xây dựng mặt phân tách có lề lớn
+giữa hai lớp \cite{cortes1995}. Hàm quyết định cho bài toán nhị
+phân có dạng
 \begin{equation}
-\min_{\mathbf{w}, b} \; \frac{1}{2}\lVert \mathbf{w} \rVert^2 + C \sum_{i=1}^{n} \max\bigl(0,\, 1 - y_i(\mathbf{w}^\top \phi(\mathbf{x}_i) + b)\bigr)^2
+    f(\mathbf{x}) = \mathbf{w}^{\top}\phi(\mathbf{x})+b,
 \end{equation}
-Kernel RBF có dạng:
+trong đó $\phi(\mathbf{x})$ là ánh xạ đặc trưng, $\mathbf{w}$ là
+véc-tơ trọng số và $b$ là hệ số chệch. Nhãn được xác định theo
+dấu của $f(\mathbf{x})$. Với $y_i\in\{-1,1\}$, một dạng SVM lề
+mềm sử dụng hàm mất mát \textit{squared hinge} được viết như sau
 \begin{equation}
-K(\mathbf{x}, \mathbf{x}') = \exp\left(-\gamma \lVert \mathbf{x} - \mathbf{x}' \rVert^2\right)
+    \min_{\mathbf{w},b}
+    \ \frac{1}{2}\lVert\mathbf{w}\rVert_2^2
+    + C \sum_{i=1}^{n}
+    \left[
+        \max\bigl(0,\,1-y_i(
+        \mathbf{w}^{\top}\phi(\mathbf{x}_i)+b)\bigr)
+    \right]^2.
 \end{equation}
-\ghichu{Ý nghĩa của $C$ và $\gamma$; chiến lược one-vs-rest cho nhiều lớp; xấp xỉ Nyström \cite{williams2001} và lý do cần nó khi có hơn 100.000 mẫu.}
+Thành phần thứ nhất khuyến khích lề lớn thông qua việc kiểm soát
+chuẩn của $\mathbf{w}$. Thành phần thứ hai phạt các mẫu nằm trong
+lề hoặc ở sai phía của mặt phân tách. Hệ số $C$ điều khiển mức
+phạt đối với các vi phạm lề. Khi $C$ lớn, mô hình ưu tiên giảm
+các vi phạm trên tập huấn luyện. Khi $C$ nhỏ, mô hình chấp nhận
+nhiều vi phạm hơn để duy trì lề rộng.
+
+Đối với dữ liệu có ranh giới phi tuyến, kernel RBF biểu diễn
+mức tương đồng giữa hai véc-tơ bằng
+\begin{equation}
+    K_{\mathrm{RBF}}(\mathbf{x},\mathbf{x}')
+    = \exp\left(-\gamma\lVert\mathbf{x}-\mathbf{x}'\rVert_2^2\right),
+    \qquad \gamma > 0.
+\end{equation}
+Tham số $\gamma$ điều khiển tốc độ suy giảm của độ tương đồng theo
+khoảng cách. Giá trị $\gamma$ lớn làm ảnh hưởng của mỗi mẫu tập
+trung trong một vùng nhỏ hơn. Giá trị $\gamma$ nhỏ tạo mức tương
+đồng trải rộng hơn trong không gian đặc trưng.
+
+Để mở rộng mô hình nhị phân cho bài toán nhiều lớp, chiến lược
+\textit{one-vs-rest} xây dựng một bộ phân loại cho mỗi lớp. Khi
+huấn luyện bộ phân loại của lớp thứ $c$, mẫu thuộc lớp $c$ được
+gán nhãn dương và các mẫu thuộc các lớp còn lại được gán nhãn âm.
+Khi dự đoán, mô hình chọn lớp có điểm quyết định cao nhất.
+
+Với hơn 100\,000 mẫu, việc lập đầy đủ ma trận kernel
+$n \times n$ đòi hỏi trên $10^{10}$ phần tử. Phương pháp Nyström
+xấp xỉ kernel bằng cách chọn $m$ mẫu mốc từ tập huấn luyện, với
+$m \ll n$ \cite{williams2001}. Gọi $\mathbf{A}$ là ma trận kernel
+giữa toàn bộ mẫu huấn luyện và các mẫu mốc, còn $\mathbf{W}$ là
+ma trận kernel giữa các mẫu mốc. Khi đó
+\begin{equation}
+    \mathbf{K} \approx \mathbf{A}\mathbf{W}^{\dagger}\mathbf{A}^{\top},
+\end{equation}
+trong đó $\mathbf{W}^{\dagger}$ là giả nghịch đảo của
+$\mathbf{W}$. Từ xấp xỉ này có thể tạo véc-tơ đặc trưng hữu hạn
+chiều cho mỗi mẫu rồi huấn luyện bộ phân loại SVM tuyến tính
+trên các véc-tơ đã biến đổi. Số mẫu mốc $m$ quyết định sự đánh
+đổi giữa chi phí tính toán và độ chính xác của phép xấp xỉ.
 
 \subsection{Random Forest}
+
+Random Forest kết hợp nhiều cây quyết định để phân loại dữ liệu
+\cite{breiman2001}. Mỗi cây có thể được huấn luyện trên một mẫu
+\textit{bootstrap}, lấy bằng cách chọn có hoàn lại từ tập huấn
+luyện. Tại mỗi nút, thuật toán chỉ xét một tập con đặc trưng được
+chọn ngẫu nhiên khi tìm phép chia. Hai cơ chế này tạo ra các
+cây có cấu trúc và sai số khác nhau.
+
+Độ hỗn tạp Gini tại nút $t$ được tính theo
 \begin{equation}
-\mathrm{Gini}(t) = 1 - \sum_{k=1}^{K} p_{k}(t)^2
+    \mathrm{Gini}(t)
+    = 1-\sum_{k=1}^{K}p_k(t)^2,
 \end{equation}
-\ghichu{Cây quyết định, bootstrap, chọn ngẫu nhiên đặc trưng tại mỗi nút \cite{breiman2001}; vì sao giới hạn độ sâu và kích thước lá giúp giảm quá khớp.}
+trong đó $p_k(t)$ là tỷ lệ mẫu thuộc lớp $k$ tại nút $t$. Gini
+bằng 0 khi các mẫu tại nút đều thuộc cùng một lớp. Một phép chia
+tốt làm giảm độ hỗn tạp sau khi lấy trung bình có trọng số theo
+số mẫu của hai nút con.
+
+Khi dự đoán, rừng tổng hợp kết quả của các cây để xác định nhãn
+cuối cùng. Một cách tổng hợp là lấy trung bình xác suất lớp do
+các cây ước lượng ở nút lá, sau đó chọn lớp có xác suất lớn nhất.
+Giới hạn độ sâu và quy định số mẫu tối thiểu tại nút lá giúp
+tránh các phép chia quá chi tiết, vốn có thể chỉ phù hợp với một
+vài mẫu huấn luyện. Các tham số này đặc biệt đáng chú ý khi dữ
+liệu chứa nhiều patch có kết cấu gần giống nhau.
 
 \subsection{Mạng nơ-ron tích chập (CNN)}
-\ghichu{Tích chập, Batch Normalization \cite{ioffe2015}, ReLU, pooling, dropout và hàm mất mát cross-entropy. Nêu khác biệt chính: CNN tự học đặc trưng từ ảnh.}
 
-\subsection{Học kết hợp (Ensemble)}
-\ghichu{Hard voting, soft voting có trọng số và yêu cầu hiệu chỉnh xác suất. Chỉ giữ mục này nếu có kết quả ở Chương 5.}
+Mạng nơ-ron tích chập (\textit{Convolutional Neural Network},
+CNN) học trực tiếp các bộ lọc từ những patch ảnh RGB. Mỗi bộ lọc
+quét qua các vị trí trên ảnh đầu vào hoặc bản đồ đặc trưng. Việc
+dùng chung trọng số của bộ lọc tại nhiều vị trí giúp phát hiện
+cùng một dạng cấu trúc, chẳng hạn một cạnh hoặc một kiểu kết cấu,
+ở các vùng khác nhau trong patch.
+
+Sau lớp tích chập, Batch Normalization chuẩn hóa kích hoạt theo
+từng kênh trong quá trình huấn luyện, rồi áp dụng phép biến đổi
+với hệ số tỷ lệ và độ dịch học được \cite{ioffe2015}. Khi suy
+luận, lớp này sử dụng các thống kê tích lũy từ quá trình huấn
+luyện. Hàm ReLU được định nghĩa bởi
+\begin{equation}
+    \mathrm{ReLU}(z)=\max(0,z),
+\end{equation}
+giúp mạng biểu diễn quan hệ phi tuyến. Max Pooling lấy giá trị
+lớn nhất trong mỗi cửa sổ cục bộ để giảm kích thước không gian
+của bản đồ đặc trưng. Dropout vô hiệu hóa ngẫu nhiên một phần
+kích hoạt trong lúc huấn luyện nhằm hạn chế việc mô hình phụ
+thuộc quá nhiều vào một số phần tử đặc trưng.
+
+CNN của đề tài nhận đầu vào kích thước $3\times64\times64$.
+Khối đầu dùng ba nhánh tích chập song song với kernel
+$3\times3$, $5\times5$ và $7\times7$, mỗi nhánh tạo 16 kênh.
+Đầu ra các nhánh được ghép để biểu diễn kết cấu ở nhiều kích
+thước vùng quan sát. Hai khối tiếp theo sử dụng kết nối phần
+dư. Khi số kênh thay đổi, nhánh tắt dùng tích chập $1\times1$
+để khớp kích thước trước khi cộng với nhánh chính. Sau các bước
+pooling, đầu ra của hai khối phần dư lần lượt có kích thước
+$64\times16\times16$ và $128\times8\times8$.
+
+Ở đầu phân loại, Global Average Pooling lấy trung bình theo
+chiều không gian trên từng kênh để thu được véc-tơ 128 phần tử.
+Sau Dropout, lớp kết nối đầy đủ ánh xạ véc-tơ này thành bốn
+\textit{logit}, tương ứng với bốn lớp địa hình. Gọi $z_{i,k}$ là
+logit của lớp $k$ tại mẫu $i$. Xác suất dự đoán và hàm mất mát
+cross-entropy trên một batch gồm $N$ mẫu được viết như sau
+\begin{equation}
+    p_{i,k} = \frac{\exp(z_{i,k})}
+                    {\sum_{j=1}^{K}\exp(z_{i,j})},
+    \qquad
+    \mathcal{L}_{\mathrm{CE}}
+    = -\frac{1}{N}\sum_{i=1}^{N} \log p_{i,y_i},
+\end{equation}
+trong đó $y_i$ là chỉ số của nhãn thật. Hàm mất mát tăng khi mạng
+gán xác suất thấp cho lớp đúng. Trọng số của các bộ lọc và lớp
+phân loại được tối ưu đồng thời, nhờ đó CNN học cách biểu diễn
+ảnh phù hợp với mục tiêu phân biệt bốn loại địa hình.
 
 \section{Chỉ số đánh giá}
-Với mỗi lớp $k$, gọi $TP_k$, $FP_k$, $FN_k$ là số mẫu dương tính đúng, dương tính giả và âm tính giả:
+\label{sec:chi-so-danh-gia}
+
+\subsection{Ma trận nhầm lẫn}
+
+Ma trận nhầm lẫn $\mathbf{M}\in\mathbb{N}^{K\times K}$ ghi lại
+số lượng mẫu theo từng cặp nhãn thật và nhãn dự đoán. Phần tử
+$M_{ij}$ là số patch thuộc lớp thật $i$ được dự đoán thành lớp
+$j$. Các ô trên đường chéo thể hiện số mẫu dự đoán đúng. Các ô
+ngoài đường chéo cho biết mô hình thường nhầm từ lớp nào sang
+lớp nào.
+
+Gọi $N_k=\sum_{j=1}^{K}M_{kj}$ là số mẫu thật của lớp $k$, còn
+$N=\sum_{k=1}^{K}N_k$ là tổng số mẫu đánh giá. Khi chia từng ô
+cho tổng của hàng tương ứng, mỗi hàng của ma trận thể hiện tỷ
+lệ dự đoán có điều kiện theo nhãn thật. Giá trị trên đường chéo
+của ma trận chuẩn hóa theo hàng chính là Recall của từng lớp.
+
+\subsection{Precision, Recall và F1-score}
+
+Với lớp $k$, gọi $TP_k$ là số mẫu được dự đoán đúng vào lớp $k$,
+$FP_k$ là số mẫu của lớp khác bị dự đoán thành lớp $k$, còn
+$FN_k$ là số mẫu thuộc lớp $k$ bị dự đoán thành lớp khác.
+Precision, Recall và F1-score được xác định bởi
 \begin{equation}
-P_k = \frac{TP_k}{TP_k + FP_k}, \qquad
-R_k = \frac{TP_k}{TP_k + FN_k}, \qquad
-F1_k = \frac{2 P_k R_k}{P_k + R_k}
+    P_k = \frac{TP_k}{TP_k+FP_k},
+    \qquad
+    R_k = \frac{TP_k}{TP_k+FN_k},
+    \qquad
+    F1_k = \frac{2P_kR_k}{P_k+R_k}.
 \end{equation}
+Precision cho biết tỷ lệ đúng trong các mẫu được mô hình dự đoán
+thuộc lớp $k$. Recall cho biết tỷ lệ mẫu của lớp $k$ được phát
+hiện đúng. F1-score là trung bình điều hòa của Precision và
+Recall. Trong báo cáo, chỉ số có mẫu số bằng 0 được quy ước
+bằng 0.
+
+\subsection{Các chỉ số tổng hợp}
+
+Accuracy là tỷ lệ patch được phân loại đúng trên toàn bộ tập
+đánh giá
 \begin{equation}
-\text{Macro-F1} = \frac{1}{K}\sum_{k=1}^{K} F1_k
+    \mathrm{Accuracy}
+    = \frac{1}{N}\sum_{k=1}^{K}TP_k.
 \end{equation}
-Macro-F1 coi các lớp quan trọng như nhau, nên được chọn làm chỉ số chính vì dữ liệu mất cân bằng.
-\ghichu{Bổ sung Accuracy, Balanced Accuracy, Weighted-F1 và ma trận nhầm lẫn.}
+Khi số mẫu giữa các lớp chênh lệch, Accuracy chịu ảnh hưởng lớn
+từ các lớp có nhiều patch. Ví dụ, nếu tập test có nhiều patch
+\textit{grass}, kết quả tốt trên lớp này có thể đóng góp đáng kể
+vào Accuracy ngay cả khi mô hình bỏ sót nhiều patch đường cứng.
+
+Balanced Accuracy của bài toán nhiều lớp là trung bình Recall
+theo lớp
+\begin{equation}
+    \mathrm{Balanced\ Accuracy}
+    = \frac{1}{K}\sum_{k=1}^{K}R_k.
+\end{equation}
+Mỗi lớp đóng góp như nhau vào chỉ số này. Vì vậy, Balanced
+Accuracy phản ánh mức độ mô hình phát hiện đúng mẫu trên toàn bộ
+các lớp dù số patch của từng lớp khác nhau.
+
+Macro-F1 là trung bình cộng F1-score của các lớp, còn Weighted-F1
+lấy trung bình theo tỷ lệ mẫu của mỗi lớp
+\begin{equation}
+    \text{Macro-F1}
+    = \frac{1}{K}\sum_{k=1}^{K}F1_k,
+    \qquad
+    \text{Weighted-F1}
+    = \sum_{k=1}^{K}\frac{N_k}{N}F1_k.
+\end{equation}
+Macro-F1 được chọn làm chỉ số chính vì mỗi lớp địa hình đóng góp
+như nhau và điểm của từng lớp phản ánh đồng thời Precision và
+Recall. Weighted-F1 bổ sung góc nhìn theo phân bố mẫu thực tế.
+Khi phân tích kết quả, các chỉ số tổng hợp được xem cùng với
+Recall từng lớp và ma trận nhầm lẫn để xác định cụ thể những bề
+mặt mà mô hình còn khó phân biệt.
+
+Tập validation được dùng để chọn cấu hình mô hình, chẳng hạn
+giá trị $k$ và cách gán trọng số cho láng giềng trong KNN. Tập
+test được dùng để đánh giá cấu hình đã chọn. Khi so sánh các mô
+hình trên cùng bài toán, các chỉ số test cần được tính trên cùng
+tập patch và cùng hệ nhãn.

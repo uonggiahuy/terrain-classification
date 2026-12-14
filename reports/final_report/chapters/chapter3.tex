@@ -1,18 +1,113 @@
 \chapter{Dữ liệu và trích xuất đặc trưng}
 
 \section{Bộ dữ liệu RUGD}
-\ghichu{Giới thiệu RUGD \cite{wigness2019}: ảnh ngoài trời chụp từ robot, có nhãn từng điểm ảnh, chia theo chuỗi (sequence). Thêm hình ví dụ ảnh gốc và nhãn.}
 
-\section{Tạo tập patch}
-\begin{itemize}
-    \item Cắt ảnh thành các ô $64 \times 64$ không chồng lấp (bước 64 điểm ảnh).
-    \item Chỉ giữ patch có độ thuần nhất (tỉ lệ điểm ảnh thuộc lớp chiếm ưu thế) từ 0,80 trở lên.
-    \item Gộp hai lớp \code{asphalt} và \code{concrete} của RUGD thành \code{hard\_surface}.
-\end{itemize}
-Kết quả là 173.180 patch lấy từ 18 chuỗi ảnh.
-\ghichu{Nêu lý do gộp lớp. Thêm hình gồm vài patch mẫu cho mỗi lớp.}
+RUGD là bộ dữ liệu ảnh địa hình ngoài trời được thu thập bằng
+camera gắn trên robot di động \cite{wigness2019}. Dữ liệu được
+tổ chức thành các chuỗi ảnh (\textit{sequence}) ghi lại môi
+trường trong quá trình robot di chuyển. Mỗi ảnh RGB đi kèm một
+mặt nạ, trong đó từng điểm ảnh được gán nhãn theo loại bề mặt
+hoặc đối tượng tại vị trí tương ứng.
+
+Trong đề tài, ảnh RGB được dùng để tạo các vùng ảnh nhỏ
+(\textit{patch}), còn mặt nạ được dùng để xác định nhãn cho từng
+patch. Thông tin chuỗi ảnh được lưu để phục vụ việc chia dữ liệu
+thành tập huấn luyện, validation và test.
+
+% Chèn hình gồm ảnh RGB gốc và mặt nạ nhãn của cùng một khung hình.
+
+\section{Tiền xử lý dữ liệu}
+\label{sec:qua_trinh_tien_xu_ly}
+
+\subsection{Tạo patch và khảo sát dữ liệu ban đầu}
+
+Ảnh RGB và mặt nạ nhãn được cắt theo cùng một lưới thành các
+patch $64 \times 64$ điểm ảnh. Bước cắt là 64 điểm ảnh theo
+cả hai chiều, do đó các patch trong cùng một khung hình không
+chồng lấp. Gọi $n_c$ là số điểm ảnh thuộc nhãn $c$ trong một
+patch. Nhãn chiếm ưu thế $c^\star$ và độ thuần nhất $\rho$
+được xác định theo
+\begin{equation}
+    c^\star = \arg\max_c n_c,
+    \qquad
+    \rho = \frac{n_{c^\star}}{64 \times 64}.
+\end{equation}
+Patch được giữ lại nếu nhãn chiếm ưu thế thuộc tập nhãn đang
+xét và $\rho \geq 0{,}80$. Ngưỡng này giúp hạn chế các patch
+chứa nhiều loại bề mặt với tỷ lệ gần nhau.
+
+Bộ dữ liệu ban đầu gồm năm lớp cỏ, đất, sỏi, nền đá và nhựa
+đường. Sau khi điều chỉnh cách phân bổ chuỗi, số patch nền đá
+trong tập huấn luyện tăng từ 52 lên 8.499, còn số patch nhựa
+đường trong tập test tăng từ 16 lên 1.363. Tuy nhiên, tập
+huấn luyện vẫn có 54.917 patch cỏ và chỉ có 221 patch đất.
+Ngoài ra, toàn bộ patch nền đá trong tập huấn luyện chỉ đến
+từ một chuỗi ảnh, nên số lượng patch lớn vẫn đi kèm với độ
+đa dạng thấp theo chuỗi.
+
+\subsection{So sánh các phương án cân bằng}
+
+KNN được dùng để khảo sát ảnh hưởng của việc bổ sung hoặc
+giảm mẫu. Với bộ năm lớp, phương án bổ sung mẫu đất sử dụng
+lưới bước 32 điểm ảnh trên các khung hình thuộc tập huấn luyện,
+với tối đa bốn patch bổ sung trên mỗi khung hình. Phương án
+cân bằng tuyệt đối giữ 507 patch cho mỗi lớp. Sau đó, một bộ
+bốn lớp gồm \textit{grass}, \textit{gravel}, \textit{mulch}
+và \textit{asphalt} được khảo sát với hai cách lấy mẫu huấn
+luyện. Kết quả được trình bày trong Bảng~\ref{tab:preprocessing_comparison}.
+
+\begin{table}[H]
+\centering
+\caption{So sánh các phương án tiền xử lý bằng KNN trên validation}
+\label{tab:preprocessing_comparison}
+\begin{tabularx}{\textwidth}{@{}lXr@{}}
+\toprule
+\textbf{Bộ nhãn} & \textbf{Phương án} & \textbf{Macro-F1} \\
+\midrule
+5 lớp & Tập huấn luyện đối chứng & 0,470 \\
+5 lớp & Tăng số patch đất từ 221 lên 507 & 0,470 \\
+5 lớp & Giữ 507 patch cho mỗi lớp & 0,139 \\
+\midrule
+4 lớp thử nghiệm & Giới hạn tối đa 12.000 patch mỗi lớp & 0,812 \\
+4 lớp thử nghiệm & Giữ toàn bộ patch hợp lệ & 0,832 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Trong thử nghiệm năm lớp, sau khi bổ sung mẫu đất, KNN vẫn
+nhận đúng 0 trong 43 patch đất trên validation. Khi giảm tất
+cả các lớp về 507 patch, Macro-F1 giảm từ khoảng $0{,}470$
+xuống $0{,}139$. Trong thử nghiệm bốn lớp, giữ toàn bộ patch
+hợp lệ cho Macro-F1 cao hơn phương án giới hạn số mẫu khoảng
+1,9 điểm phần trăm. Các điểm số được dùng để so sánh các
+phương án trong cùng bộ nhãn, vì bài toán phân loại thay đổi
+khi chuyển từ năm lớp sang bốn lớp.
+
+\subsection{Lựa chọn quy trình tiền xử lý cuối cùng}
+
+Từ các thử nghiệm trên, quy trình cuối cùng giữ toàn bộ patch
+hợp lệ của các lớp được chọn và chia dữ liệu theo chuỗi ảnh.
+Cách này giữ được các mẫu sẵn có của những lớp phổ biến và
+phù hợp với kết quả khảo sát trên bộ bốn lớp.
+
+Trong bộ bốn lớp thử nghiệm, Recall của \textit{asphalt} trên
+test chỉ đạt $52{,}16\%$. Để xây dựng một lớp phù hợp với mục
+tiêu nhận diện bề mặt di chuyển cứng, hai nhãn
+\textit{asphalt} và \textit{concrete} được gộp thành
+\textit{hard\_surface}. Nhãn gốc vẫn được lưu để có thể phân
+tích riêng kết quả trên nhựa đường và bê tông.
+\ghichu{Dũng xác nhận căn cứ gộp lớp. Đoạn trên dùng Recall trên Test, trong khi Chương 4 quy định không dùng Test để chọn cấu hình. Nếu việc gộp thực sự dựa vào Test thì cần nêu thành hạn chế; nếu dựa vào Validation thì thay bằng số của Validation.}
+
+Bộ dữ liệu cuối cùng gồm 173.180 patch lấy từ 18 chuỗi ảnh.
+Các patch có kích thước $64 \times 64$, được cắt không chồng
+lấp, áp dụng ngưỡng thuần nhất $0{,}80$ và thuộc bốn lớp
+\textit{grass}, \textit{gravel}, \textit{hard\_surface}
+và \textit{mulch}.
+
+% Chèn hình gồm một số patch đại diện cho từng lớp trong bộ dữ liệu cuối cùng.
 
 \section{Chia dữ liệu và tránh rò rỉ}
+
 Các khung hình liên tiếp trong một chuỗi rất giống nhau. Vì vậy dữ liệu được chia theo chuỗi: mỗi chuỗi chỉ thuộc đúng một tập. Kiểm tra cho thấy không có chuỗi hay khung hình nào xuất hiện ở nhiều hơn một tập.
 
 \begin{table}[H]
@@ -33,9 +128,24 @@ Số chuỗi & 11 & 3 & 4 & 18 \\
 \bottomrule
 \end{tabular}
 \end{table}
-\ghichu{Nhận xét về mất cân bằng: trong tập Train, grass chiếm 53,6\% còn hard\_surface chỉ 5,1\%. Dẫn tới việc dùng trọng số lớp và Macro-F1.}
+
+Trong tập huấn luyện, \textit{grass} chiếm khoảng $53{,}6\%$
+số patch, còn \textit{hard\_surface} chiếm khoảng $5{,}1\%$.
+Sự chênh lệch này là cơ sở để khảo sát phương án dùng trọng
+số lớp ở các mô hình có hỗ trợ trong quá trình huấn luyện.
+Macro-F1 được dùng làm chỉ số chính khi chọn cấu hình, vì mỗi
+lớp đóng góp như nhau vào chỉ số này. Recall được báo cáo
+riêng theo từng lớp để theo dõi khả năng nhận diện các bề mặt
+có ít mẫu.
+
+Trong 1.364 patch \textit{hard\_surface} của tập test, có
+1.363 patch \textit{asphalt} và một patch \textit{concrete}.
+Vì vậy, kết quả test của lớp gộp chủ yếu phản ánh khả năng nhận
+diện nhựa đường. Số mẫu bê tông trong tập test quá ít để đánh
+giá đáng tin cậy khả năng nhận diện riêng bề mặt này.
 
 \section{Trích xuất đặc trưng}
+
 \begin{table}[H]
 \centering
 \caption{Cấu hình vector đặc trưng}
@@ -52,4 +162,5 @@ HOG & 9 hướng, cell $8 \times 8$, block $2 \times 2$, L2-Hys & 1.764 \\
 \bottomrule
 \end{tabularx}
 \end{table}
+
 KNN, SVM và Random Forest dùng vector 1.822 chiều này. CNN nhận trực tiếp ảnh RGB.

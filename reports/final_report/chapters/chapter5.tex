@@ -4,68 +4,144 @@
 \ghichu{CPU, RAM, GPU, hệ điều hành; Python 3.11.18, scikit-learn 1.9.1 và phiên bản PyTorch.}
 
 \section{So sánh tổng thể}
+
 \begin{table}[H]
 \centering
-\caption{Kết quả của các mô hình trên tập Validation và Test}
+\caption{Kết quả của các mô hình trên tập Validation (32.940 mẫu) và Test (37.809 mẫu)}
 \label{tab:overall}
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lcccccc}
 \toprule
-\multirow{2}{*}{\textbf{Mô hình}} & \multicolumn{2}{c}{\textbf{Validation}} & \multicolumn{4}{c}{\textbf{Test}} \\
+\multirow{2}{*}{\textbf{Mô hình}}
+    & \multicolumn{2}{c}{\textbf{Validation}}
+    & \multicolumn{4}{c}{\textbf{Test}} \\
 \cmidrule(lr){2-3}\cmidrule(lr){4-7}
  & Acc. & Macro-F1 & Acc. & Bal. Acc. & Macro-F1 & W-F1 \\
 \midrule
 KNN & 0,8819 & 0,8202 & 0,9454 & 0,8975 & 0,9176 & 0,9453 \\
 SVM (RBF) & 0,8883 & 0,8443 & 0,9387 & 0,9000 & 0,9141 & 0,9391 \\
 Random Forest & 0,9192 & 0,8892 & 0,9386 & 0,8929 & 0,9093 & 0,9387 \\
-MSR-TerrainCNN & 0,9394 & 0,9030 & 0,9495 & 0,8923 & 0,9139 & 0,9490 \\
-Ensemble & 0,9453$^*$ & 0,9209$^*$ & \textbf{0,9499} & \textbf{0,9063} & \textbf{0,9252} & \textbf{0,9496} \\
+CNN (MSR-TerrainCNN) & \textbf{0,9394} & \textbf{0,9030} & 0,9495 & 0,8923 & 0,9139 & 0,9490 \\
+Adaptive Ensemble & 0,9453\textsuperscript{*} & 0,9209\textsuperscript{*} & \textbf{0,9499} & \textbf{0,9063} & \textbf{0,9252} & \textbf{0,9496} \\
+\bottomrule
+\end{tabular}
+
+\vspace{4pt}
+\footnotesize
+\textsuperscript{*}Số liệu Validation của Adaptive Ensemble là kết quả mô tả trên toàn bộ 32.940 mẫu Validation (bao gồm phần dữ liệu dùng để hiệu chỉnh xác suất và tối ưu trọng số/ngưỡng); trên phần Validation giữ riêng (9.320 mẫu, không trùng khung hình nhưng vẫn chung chuỗi ảnh với phần dùng để chọn cấu hình), Adaptive Ensemble đạt Accuracy 0,9084 và Macro-F1 0,8784 (so với MSR-TerrainCNN đạt 0,9043 và 0,8555 trên cùng 9.320 mẫu). Do đó, cột Validation chỉ in đậm mô hình đơn tốt nhất.
+
+\end{table}
+
+Trên tập Validation, trong bốn mô hình đơn, MSR-TerrainCNN (EXP06)
+đạt kết quả cao nhất với Accuracy $0{,}9394$ và Macro-F1 $0{,}9030$,
+vượt Random Forest ($0{,}8892$), SVM ($0{,}8443$) và KNN ($0{,}8202$,
+cấu hình $k=25$, \textit{uniform}, khoảng cách Euclid). Với Adaptive
+Ensemble (\textit{ENS03\_class\_balanced}, kết hợp CNN--SVM--RF và
+không dùng KNN), trên phần Validation giữ riêng (9.320 mẫu),
+Macro-F1 tăng từ $0{,}8555$ (CNN đơn) lên $0{,}8784$.
+
+Trên tập Test (37.809 mẫu), thứ hạng giữa các mô hình đơn thay đổi,
+có thể do hai tập gồm các chuỗi ảnh khác nhau: MSR-TerrainCNN dẫn đầu về Accuracy ($0{,}9495$),
+KNN cao nhất về Macro-F1 ($0{,}9176$, hơn SVM $0{,}0035$) và SVM cao
+nhất về Balanced Accuracy ($0{,}9000$). Trong năm mô hình ở
+Bảng~\ref{tab:overall}, Adaptive Ensemble đạt kết quả cao nhất ở cả bốn chỉ số (Accuracy $0{,}9499$, Balanced Accuracy
+$0{,}9063$, Macro-F1 $0{,}9252$, Weighted-F1 $0{,}9496$), cải thiện
+$+0{,}0113$ Macro-F1 và $+0{,}0140$ Balanced Accuracy so với CNN đơn
+trong khi vẫn duy trì tỷ lệ thoát sớm $96{,}13\%$.
+
+Cấu hình được chọn không phải là cấu hình Ensemble có điểm Test cao nhất.
+ENS02-B, dùng một ngưỡng chung $0{,}86$, đạt Accuracy $0{,}9516$ và Macro-F1
+$0{,}9270$ trên Test, cao hơn ENS03-B ở cả bốn chỉ số. Nhóm vẫn giữ ENS03-B
+vì cấu hình này đã được khóa theo kết quả Validation trước khi đánh giá
+Test. Trong phép đo trên các patch Test, ENS03-B cũng nhanh hơn, với
+$2{,}22$ so với $4{,}69$ ms/patch.
+
+Về quy trình đánh giá, mọi cấu hình đều được lựa chọn trên Validation;
+riêng Random Forest được đánh giá trên Test hai lần sau khi điều chỉnh
+lưới siêu tham số, còn MSR-TerrainCNN và Adaptive Ensemble được khóa
+hoàn toàn trước khi đánh giá một lần duy nhất trên Test.
+
+\section{Kết quả theo từng lớp}
+
+\begin{table}[H]
+\centering
+\caption{Precision, Recall và F1-score theo lớp trên tập Test (37.809 mẫu)}
+\label{tab:per_class}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+\multirow{2}{*}{\textbf{Lớp}}
+    & \multicolumn{3}{c}{\textbf{KNN}}
+    & \multicolumn{3}{c}{\textbf{SVM}}
+    & \multicolumn{3}{c}{\textbf{Random Forest}} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+ & P & R & F1 & P & R & F1 & P & R & F1 \\
+\midrule
+grass
+    & 0,9743 & 0,9670 & 0,9707
+    & 0,9799 & 0,9587 & 0,9692
+    & 0,9775 & 0,9584 & 0,9678 \\
+gravel
+    & 0,9311 & 0,9302 & 0,9307
+    & 0,9326 & 0,9085 & 0,9204
+    & 0,9170 & 0,9198 & 0,9184 \\
+hard\_surface
+    & 0,9961 & 0,7500 & 0,8557
+    & 0,9816 & 0,7823 & 0,8707
+    & 0,9715 & 0,7500 & 0,8465 \\
+mulch
+    & 0,8859 & 0,9427 & 0,9134
+    & 0,8478 & 0,9505 & 0,8962
+    & 0,8683 & 0,9435 & 0,9043 \\
+\bottomrule
+\end{tabular}
+
+\vspace{6pt}
+
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\multirow{2}{*}{\textbf{Lớp}}
+    & \multicolumn{3}{c}{\textbf{CNN (MSR-TerrainCNN)}}
+    & \multicolumn{3}{c}{\textbf{Adaptive Ensemble}} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+ & P & R & F1 & P & R & F1 \\
+\midrule
+grass
+    & 0,9694 & 0,9799 & 0,9746
+    & 0,9651 & 0,9844 & \textbf{0,9747} \\
+gravel
+    & 0,9444 & 0,9350 & \textbf{0,9397}
+    & 0,9567 & 0,9150 & 0,9354 \\
+hard\_surface
+    & 0,9556 & 0,7258 & 0,8250
+    & 0,9731 & 0,7962 & \textbf{0,8758} \\
+mulch
+    & 0,9044 & 0,9283 & \textbf{0,9162}
+    & 0,9009 & 0,9296 & 0,9150 \\
 \bottomrule
 \end{tabular}
 
 \smallskip
-{\small Acc.: Accuracy; Bal. Acc.: Balanced Accuracy; W-F1: Weighted-F1. $^*$ Trọng số và ngưỡng của Ensemble được chọn trên một phần Validation, nên hai số này chỉ để tham khảo.}
+{\small P là Precision, R là Recall và F1 là F1-score; in đậm là giá trị F1 cao nhất theo từng lớp.}
 \end{table}
-Trên Test, Ensemble đứng đầu ở cả bốn chỉ số, nhưng hơn CNN rất ít về Accuracy (0,9499 so với 0,9495) và hơn rõ hơn về Macro-F1 (0,9252 so với 0,9139). Trong các mô hình đơn, CNN có Accuracy cao nhất còn KNN có Macro-F1 cao nhất. CNN đứng đầu các mô hình đơn trên Validation, trong khi KNN đứng cuối, nên thứ hạng của KNN không ổn định giữa hai tập.
 
-\ghichu{Nhận xét: trên Test, SVM và RF gần như ngang nhau (Macro-F1 chênh khoảng 0,005). Trên Validation, RF hơn rõ (khoảng 0,045). Thứ hạng đổi giữa hai tập, nên không kết luận SVM tốt hơn hẳn. Nếu chỉ chọn một mô hình đơn theo Validation thì chọn CNN.}
-\ghichu{Cần nói rõ: RF đã được chấm trên Test hai lần, do lưới tìm kiếm được thiết kế lại sau lần chạy đầu. Cả hai lần đều chọn cấu hình theo Validation.}
+Trong năm mô hình, MSR-TerrainCNN đạt F1 cao nhất ở \textit{gravel}
+($0{,}9397$) và \textit{mulch} ($0{,}9162$), nhưng suy giảm mạnh nhất
+trên lớp thiểu số \textit{hard\_surface} (Recall $0{,}7258$, F1
+$0{,}8250$). Trong nhóm học máy truyền thống, KNN giữ Precision cao
+nhất ở \textit{hard\_surface} ($0{,}9961$), còn SVM đạt Recall và F1
+cao nhất nhóm ($0{,}7823$ và $0{,}8707$).
 
-\section{Kết quả theo từng lớp}
-\begin{table}[H]
-\centering
-\caption{Precision, Recall và F1 theo lớp trên tập Test}
-\label{tab:per_class}
-\begin{tabular}{lcccccc}
-\toprule
-\multirow{2}{*}{\textbf{Lớp}} & \multicolumn{3}{c}{\textbf{SVM}} & \multicolumn{3}{c}{\textbf{Random Forest}} \\
-\cmidrule(lr){2-4}\cmidrule(lr){5-7}
- & P & R & F1 & P & R & F1 \\
-\midrule
-grass & 0,9799 & 0,9587 & 0,9692 & 0,9775 & 0,9584 & 0,9678 \\
-gravel & 0,9326 & 0,9085 & 0,9204 & 0,9170 & 0,9198 & 0,9184 \\
-hard\_surface & 0,9816 & 0,7823 & 0,8707 & 0,9715 & 0,7500 & 0,8465 \\
-mulch & 0,8478 & 0,9505 & 0,8962 & 0,8683 & 0,9435 & 0,9043 \\
-\midrule
-\multirow{2}{*}{\textbf{Lớp}} & \multicolumn{3}{c}{\textbf{KNN}} & \multicolumn{3}{c}{\textbf{MSR-TerrainCNN}} \\
-\cmidrule(lr){2-4}\cmidrule(lr){5-7}
- & P & R & F1 & P & R & F1 \\
-\midrule
-grass & 0,9743 & 0,9670 & 0,9707 & 0,9694 & 0,9799 & 0,9746 \\
-gravel & 0,9311 & 0,9302 & 0,9307 & 0,9444 & 0,9350 & 0,9397 \\
-hard\_surface & 0,9961 & 0,7500 & 0,8557 & 0,9556 & 0,7258 & 0,8250 \\
-mulch & 0,8859 & 0,9427 & 0,9134 & 0,9044 & 0,9283 & 0,9162 \\
-\midrule
-\multirow{2}{*}{\textbf{Lớp}} & \multicolumn{3}{c}{\textbf{Ensemble}} & & & \\
-\cmidrule(lr){2-4}
- & P & R & F1 & & & \\
-\midrule
-grass & 0,9651 & 0,9844 & 0,9747 & & & \\
-gravel & 0,9567 & 0,9150 & 0,9354 & & & \\
-hard\_surface & 0,9731 & 0,7962 & 0,8758 & & & \\
-mulch & 0,9009 & 0,9296 & 0,9150 & & & \\
-\bottomrule
-\end{tabular}
-\end{table}
+Adaptive Ensemble khắc phục trực tiếp điểm yếu của CNN trên lớp
+\textit{hard\_surface}, đạt Recall ($0{,}7962$) và F1 ($0{,}8758$) cao
+nhất trong cả năm mô hình ($+0{,}0508$ F1 so với CNN đơn), đồng thời
+giữ F1 cao nhất ở \textit{grass} ($0{,}9747$) và bám sát CNN ở
+\textit{gravel} ($0{,}9354$) cùng \textit{mulch} ($0{,}9150$).
+
+Ma trận nhầm lẫn của KNN đã được trình bày ở
+Hình~\ref{fig:knn_test_confusion}; bốn mô hình còn lại được trình bày trong
+Hình~\ref{fig:confusion}.
 
 \begin{figure}[H]
 \centering
@@ -87,16 +163,46 @@ mulch & 0,9009 & 0,9296 & 0,9150 & & & \\
     \includegraphics[width=\linewidth]{figures/ensemble_test_cm.png}
     \caption{Ensemble}
 \end{subfigure}
-\caption{Ma trận nhầm lẫn trên tập Test}
+\caption{Ma trận nhầm lẫn của SVM, Random Forest, MSR-TerrainCNN và Ensemble trên tập Test}
 \label{fig:confusion}
 \end{figure}
 
 \section{Phân tích lỗi}
-Lớp khó nhất với mọi mô hình là hard\_surface. CNN có recall thấp nhất ở lớp này (0,7258): trong 1.364 patch, 208 bị nhầm thành gravel và 145 thành mulch. Ensemble giảm số nhầm thành mulch xuống 11 và nâng recall lên 0,7962, là lý do chính khiến Macro-F1 của nó cao hơn CNN.
 
-\ghichu{Điểm yếu chung là recall của hard\_surface. Trong 1.364 patch, SVM nhầm 252 và RF nhầm 272 patch thành gravel. Đưa ra vài ảnh bị nhầm để kiểm tra giả thuyết màu xám và kết cấu giống nhau. Ngược lại, precision của lớp này trên 0,97 ở cả SVM và RF, nghĩa là ít khi nhận nhầm lớp khác thành mặt cứng.}
+\textit{hard\_surface} là lớp có Recall thấp nhất ở cả năm
+mô hình. Trên Test, KNN nhận đúng 1.023 trong
+1.364 patch bề mặt cứng, tương ứng Recall $75{,}00\%$. Trong
+341 patch bị bỏ sót, 326 patch được dự đoán thành
+\textit{gravel}, tương ứng $23{,}90\%$ tổng số patch bề mặt
+cứng. Số patch \textit{hard\_surface} bị nhầm thành
+\textit{gravel} ở SVM và Random Forest lần lượt là 252 và 272.
+
+Cả ba mô hình học máy truyền thống đều đạt Precision trên $0{,}97$ đối với
+\textit{hard\_surface}. Riêng KNN chỉ có 4 trong 1.027 dự đoán
+\textit{hard\_surface} xuất phát từ các lớp khác. Kết quả này
+cho thấy lỗi nổi bật của KNN ở lớp bề mặt cứng là bỏ sót
+patch thực tế. Màu xám và kết cấu tương tự giữa một số patch
+bề mặt cứng và sỏi là giả thuyết cần được kiểm tra bằng cách
+quan sát các patch bị phân loại sai.
+
+CNN có Recall thấp nhất ở lớp này, $72{,}58\%$. Trong 1.364
+patch, 208 patch bị nhầm thành \textit{gravel} và 145 patch bị
+nhầm thành \textit{mulch}. Ensemble giảm số patch nhầm thành
+\textit{mulch} xuống 11 và nâng Recall lên $79{,}62\%$, nhưng số
+patch nhầm thành \textit{gravel} gần như không đổi (200) và số
+patch nhầm thành \textit{grass} tăng từ 21 lên 67. Phần tăng
+F1 của lớp này là nguồn chính tạo ra chênh lệch Macro-F1 giữa
+Ensemble và CNN.
+
+Trong 1.364 patch \textit{hard\_surface} trên Test, có 1.363
+patch \textit{asphalt} và một patch \textit{concrete}. KNN
+nhận đúng 1.023 patch \textit{asphalt}, tương ứng Recall
+$75{,}06\%$, và bỏ sót patch \textit{concrete} duy nhất.
+Vì vậy, kết quả của lớp gộp trên Test chủ yếu phản ánh khả
+năng nhận diện nhựa đường.
 
 \section{Mức độ quan trọng của đặc trưng}
+
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.7\textwidth]{figures/rf_importance.png}
@@ -127,5 +233,6 @@ Ensemble & -- & -- & 2,22 \\
 \smallskip
 {\small Cột ``Chỉ bộ phân loại'' đo theo batch 256 mẫu, lặp 3 lần, không gồm trích đặc trưng. Cột ``Toàn bộ, từng patch'' gồm cả trích đặc trưng và là trung bình 256 lần đo trên cùng một máy (CNN chạy trên GPU RTX 4060 Laptop).}
 \end{table}
-Khi tính cả trích đặc trưng, CNN nhanh hơn SVM và Random Forest khoảng 20 lần. KNN chậm nhất vì phải so mỗi patch với toàn bộ tập Train. Trên Test, Ensemble chỉ phải gọi thêm SVM và Random Forest ở 3,9\% số patch, nên thời gian trung bình vẫn thấp.
+Khi tính cả trích đặc trưng, CNN nhanh hơn SVM và Random Forest khoảng 20 lần. KNN chậm nhất vì phải so mỗi patch với toàn bộ tập Train. Trên Test, Ensemble chỉ phải gọi thêm SVM và Random Forest ở 3,9\% số patch, nên thời gian trung bình vẫn thấp. Các số này đo trên patch Test, nên khác nhẹ so với Bảng~\ref{tab:ens_operating_points}, vốn đo trên patch Validation.
+\ghichu{Dũng bổ sung hai ô còn thiếu của KNN. Thời gian dự đoán theo batch phải gồm cả bước tìm láng giềng, không chỉ bước bỏ phiếu.}
 \ghichu{Thời gian huấn luyện không so sánh trực tiếp được: RF dùng một nhân CPU (\code{n\_jobs=1}), còn CNN dùng GPU trên máy khác.}
