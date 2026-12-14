@@ -1,0 +1,55 @@
+\chapter{Cơ sở lý thuyết}
+
+\section{Đặc trưng ảnh thủ công}
+\subsection{Biểu đồ màu HSV}
+\ghichu{Vì sao dùng HSV thay cho RGB; cách lập biểu đồ 16 bin cho mỗi kênh và chuẩn hóa L1.}
+
+\subsection{Mẫu nhị phân cục bộ (LBP)}
+\ghichu{LBP mô tả kết cấu bề mặt \cite{ojala2002}. Giải thích công thức dưới đây và dạng uniform.}
+\begin{equation}
+\mathrm{LBP}_{P,R} = \sum_{p=0}^{P-1} s(g_p - g_c)\,2^p, \qquad
+s(x) = \begin{cases} 1, & x \ge 0 \\ 0, & x < 0 \end{cases}
+\end{equation}
+
+\subsection{Biểu đồ hướng gradient (HOG)}
+\ghichu{HOG mô tả cạnh và hướng \cite{dalal2005}. Trình bày gradient, cell, block và chuẩn hóa L2-Hys.}
+
+\section{Các mô hình phân loại}
+\subsection{K-Nearest Neighbors (KNN)}
+\ghichu{Nguyên lý \cite{cover1967}, vai trò của $k$, độ đo khoảng cách, trọng số và chi phí dự đoán.}
+
+\subsection{Support Vector Machine (SVM)}
+Với nhãn $y_i \in \{-1, 1\}$, SVM \cite{cortes1995} tìm siêu phẳng có lề lớn nhất. Dạng dùng hàm mất mát squared hinge là:
+\begin{equation}
+\min_{\mathbf{w}, b} \; \frac{1}{2}\lVert \mathbf{w} \rVert^2 + C \sum_{i=1}^{n} \max\bigl(0,\, 1 - y_i(\mathbf{w}^\top \phi(\mathbf{x}_i) + b)\bigr)^2
+\end{equation}
+Kernel RBF có dạng:
+\begin{equation}
+K(\mathbf{x}, \mathbf{x}') = \exp\left(-\gamma \lVert \mathbf{x} - \mathbf{x}' \rVert^2\right)
+\end{equation}
+\ghichu{Ý nghĩa của $C$ và $\gamma$; chiến lược one-vs-rest cho nhiều lớp; xấp xỉ Nyström \cite{williams2001} và lý do cần nó khi có hơn 100.000 mẫu.}
+
+\subsection{Random Forest}
+\begin{equation}
+\mathrm{Gini}(t) = 1 - \sum_{k=1}^{K} p_{k}(t)^2
+\end{equation}
+\ghichu{Cây quyết định, bootstrap, chọn ngẫu nhiên đặc trưng tại mỗi nút \cite{breiman2001}; vì sao giới hạn độ sâu và kích thước lá giúp giảm quá khớp.}
+
+\subsection{Mạng nơ-ron tích chập (CNN)}
+\ghichu{Tích chập, Batch Normalization \cite{ioffe2015}, ReLU, pooling, dropout và hàm mất mát cross-entropy. Nêu khác biệt chính: CNN tự học đặc trưng từ ảnh.}
+
+\subsection{Học kết hợp (Ensemble)}
+\ghichu{Hard voting, soft voting có trọng số và yêu cầu hiệu chỉnh xác suất. Chỉ giữ mục này nếu có kết quả ở Chương 5.}
+
+\section{Chỉ số đánh giá}
+Với mỗi lớp $k$, gọi $TP_k$, $FP_k$, $FN_k$ là số mẫu dương tính đúng, dương tính giả và âm tính giả:
+\begin{equation}
+P_k = \frac{TP_k}{TP_k + FP_k}, \qquad
+R_k = \frac{TP_k}{TP_k + FN_k}, \qquad
+F1_k = \frac{2 P_k R_k}{P_k + R_k}
+\end{equation}
+\begin{equation}
+\text{Macro-F1} = \frac{1}{K}\sum_{k=1}^{K} F1_k
+\end{equation}
+Macro-F1 coi các lớp quan trọng như nhau, nên được chọn làm chỉ số chính vì dữ liệu mất cân bằng.
+\ghichu{Bổ sung Accuracy, Balanced Accuracy, Weighted-F1 và ma trận nhầm lẫn.}

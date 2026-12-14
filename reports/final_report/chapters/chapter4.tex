@@ -1,0 +1,140 @@
+\chapter{Phương pháp và huấn luyện mô hình}
+
+\section{Quy trình chung}
+\ghichu{Vẽ sơ đồ: ảnh RUGD $\rightarrow$ patch $\rightarrow$ hai nhánh (đặc trưng thủ công cho KNN, SVM, RF; ảnh RGB cho CNN) $\rightarrow$ đánh giá $\rightarrow$ mô phỏng.}
+Mọi mô hình tuân theo cùng một quy tắc:
+\begin{itemize}
+    \item Chỉ học tham số, kể cả bộ chuẩn hóa dữ liệu, trên tập Train.
+    \item Chọn siêu tham số theo Macro-F1 trên tập Validation.
+    \item Dùng tập Test để báo cáo, không dùng để chọn cấu hình.
+    \item Cố định seed 42 để có thể lặp lại thí nghiệm.
+\end{itemize}
+
+\section{KNN}
+Mô hình dùng $k = 25$ láng giềng, khoảng cách Euclid và trọng số đều. Trước khi tính khoảng cách, ba nhóm đặc trưng HSV, LBP và HOG được chuẩn hóa L2 riêng.
+\ghichu{Dũng bổ sung lưới tìm kiếm và cách chọn $k = 25$; repo hiện chỉ có checkpoint, chưa có kết quả tìm siêu tham số của KNN.}
+
+\section{SVM}
+Pipeline gồm chuẩn hóa \code{StandardScaler}, ánh xạ Nyström với 1.500 thành phần (cho kernel RBF) và bộ phân loại tuyến tính one-vs-rest có trọng số lớp.
+
+\begin{table}[H]
+\centering
+\caption{Macro-F1 trên Validation khi tìm siêu tham số SVM}
+\label{tab:svm_search}
+\begin{tabular}{llccc}
+\toprule
+\textbf{Kernel} & \textbf{$\gamma$} & \multicolumn{3}{c}{\textbf{$C$}} \\
+\midrule
+ & & 0,01 & 0,1 & 1 \\
+\cmidrule(lr){3-5}
+Tuyến tính & -- & 0,7887 & 0,8041 & 0,8062 \\
+\midrule
+ & & 0,1 & 1 & 10 \\
+\cmidrule(lr){3-5}
+RBF & $0{,}5/d$ & 0,8216 & 0,8309 & \textbf{0,8443} \\
+RBF & $1/d$ & 0,8112 & 0,8248 & 0,8327 \\
+RBF & $2/d$ & 0,7574 & 0,7988 & 0,8160 \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+{\small $d = 1.822$ là số chiều đặc trưng.}
+\end{table}
+Cấu hình được chọn là kernel RBF, $C = 10$, $\gamma = 0{,}5/d$.
+\ghichu{Nhận xét: RBF hơn tuyến tính khoảng 0,038. Cấu hình tốt nhất nằm ở biên của lưới ($C$ lớn nhất, $\gamma$ nhỏ nhất), nên có thể còn cải thiện nếu mở rộng lưới. Có thể thêm hình \code{svm\_rbf\_search.png}.}
+
+\section{Random Forest}
+Mô hình dùng 300 cây, xét $\sqrt{d}$ đặc trưng tại mỗi nút và có trọng số lớp. Hai siêu tham số được tìm là độ sâu tối đa và số mẫu tối thiểu ở lá.
+
+\begin{table}[H]
+\centering
+\caption{Macro-F1 trên Validation khi tìm siêu tham số Random Forest}
+\label{tab:rf_search}
+\begin{tabular}{lccc}
+\toprule
+\multirow{2}{*}{\textbf{Độ sâu tối đa}} & \multicolumn{3}{c}{\textbf{Số mẫu tối thiểu ở lá}} \\
+\cmidrule(lr){2-4}
+ & 1 & 5 & 20 \\
+\midrule
+8 & 0,8864 & 0,8843 & 0,8884 \\
+12 & 0,8818 & 0,8836 & \textbf{0,8892} \\
+16 & 0,8734 & 0,8726 & 0,8861 \\
+Không giới hạn & 0,8466 & 0,8668 & 0,8884 \\
+\bottomrule
+\end{tabular}
+\end{table}
+Cấu hình được chọn có độ sâu tối đa 12 và tối thiểu 20 mẫu ở lá.
+\ghichu{Nhận xét về quá khớp: cây không giới hạn đạt Macro-F1 0,998 trên Train nhưng chỉ 0,847 trên Validation. Có thể thêm hình \code{rf\_search.png}.}
+
+\section{CNN}
+Sáu cấu hình được huấn luyện trên cùng tập Train và so sánh trên Validation. EXP01--EXP04 dùng CNN cơ bản gồm ba khối tích chập $3\times3$ (32, 64, 128 kênh). EXP05 thay khối đầu bằng khối đa tỉ lệ. EXP06 dùng khối đa tỉ lệ rộng hơn và thêm các khối residual.
+
+\begin{table}[H]
+\centering
+\caption{Kết quả trên Validation của các cấu hình CNN}
+\label{tab:cnn_search}
+\begin{tabular}{llcc}
+\toprule
+\textbf{Lần chạy} & \textbf{Cấu hình} & \textbf{Accuracy} & \textbf{Macro-F1} \\
+\midrule
+EXP01 & CNN cơ bản & 0,8828 & 0,8457 \\
+EXP02 & Cơ bản + trọng số lớp & 0,8923 & 0,8607 \\
+EXP03 & Cơ bản + tăng cường ảnh & 0,9056 & 0,8608 \\
+EXP04 & Cơ bản + tăng cường ảnh + trọng số lớp & 0,8974 & 0,8587 \\
+EXP05 & Đa tỉ lệ + tăng cường ảnh & 0,9170 & 0,8667 \\
+EXP06 & Đa tỉ lệ + residual + tăng cường ảnh & \textbf{0,9394} & \textbf{0,9030} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+EXP06 có Macro-F1 cao nhất nên được chọn và gọi là MSR-TerrainCNN. Khối đầu chạy song song ba phép tích chập $3\times3$, $5\times5$ và $7\times7$ rồi ghép kết quả, để nhận kết cấu ở nhiều kích thước. Mỗi khối residual gồm hai phép tích chập $3\times3$ và một đường nối tắt.
+
+\begin{table}[H]
+\centering
+\caption{Kiến trúc MSR-TerrainCNN (302.708 tham số)}
+\label{tab:cnn_arch}
+\begin{tabularx}{\textwidth}{lXl}
+\toprule
+\textbf{Tầng} & \textbf{Thành phần} & \textbf{Đầu ra} \\
+\midrule
+Đầu vào & Ảnh RGB & $3 \times 64 \times 64$ \\
+Khối đa tỉ lệ & Conv $3\times3$, $5\times5$, $7\times7$ (mỗi nhánh 16), ghép kênh, BatchNorm, ReLU, MaxPool & $48 \times 32 \times 32$ \\
+Khối residual 1 & 2 lớp Conv $3\times3$ (64), nối tắt, MaxPool & $64 \times 16 \times 16$ \\
+Khối residual 2 & 2 lớp Conv $3\times3$ (128), nối tắt, MaxPool & $128 \times 8 \times 8$ \\
+Phân loại & Global Average Pooling, Dropout 0,3, Linear & 4 lớp \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Mô hình được huấn luyện bằng Adam với tốc độ học 0,001, batch 64, tối đa 30 epoch và dừng sớm sau 7 epoch không cải thiện. Tăng cường ảnh gồm lật ngang, xoay tối đa $10^\circ$, thay đổi màu và làm mờ nhẹ, chỉ áp dụng trên Train. Huấn luyện dừng sau 16 epoch; trọng số được giữ lại là của epoch 9.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/cnn_curves.png}
+\caption{Loss và Macro-F1 của MSR-TerrainCNN theo epoch}
+\label{fig:cnn_curves}
+\end{figure}
+
+Tại epoch 9, Macro-F1 là 0,9597 trên Train và 0,9030 trên Validation. Đường Validation dao động mạnh giữa các epoch, nên việc giữ trọng số theo epoch tốt nhất là cần thiết.
+
+\section{Ensemble}
+Ensemble kết hợp xác suất của các mô hình theo cách thích ứng. CNN luôn dự đoán trước. Nếu độ tin cậy của CNN đạt ngưỡng của lớp được dự đoán, kết quả này được dùng ngay. Nếu không, hệ thống chạy thêm SVM và Random Forest rồi lấy trung bình có trọng số của ba xác suất.
+
+\begin{table}[H]
+\centering
+\caption{Tham số của Ensemble}
+\label{tab:ensemble}
+\begin{tabular}{ll}
+\toprule
+\textbf{Tham số} & \textbf{Giá trị} \\
+\midrule
+Trọng số & CNN 0,41; SVM 0,48; Random Forest 0,11; KNN 0 \\
+Ngưỡng tin cậy & grass 0,5; mulch 0,5; gravel 0,8; hard\_surface 0,8 \\
+Hiệu chỉnh CNN & Temperature scaling \\
+Hiệu chỉnh SVM & Hồi quy logistic đa lớp \\
+Hiệu chỉnh Random Forest & Isotonic one-vs-rest \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Xác suất được hiệu chỉnh trước khi kết hợp vì độ tin cậy thô của các mô hình không cùng thang đo. Validation được chia theo các khối frame liên tục thành ba phần: 10.396 patch để hiệu chỉnh, 13.224 patch để chọn trọng số và ngưỡng, 9.320 patch để kiểm tra. Trên phần kiểm tra, Ensemble đạt Macro-F1 0,8784, so với 0,8555 của riêng CNN. KNN nhận trọng số 0 nên không được dùng khi dự đoán.

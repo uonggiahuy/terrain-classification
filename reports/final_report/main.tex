@@ -1,0 +1,121 @@
+\documentclass[12pt,a4paper]{report}
+\usepackage[utf8]{vietnam} % Hỗ trợ tiếng Việt
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{listings}
+\usepackage{dirtree}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{xltabular}
+\usepackage{verbatim}
+\usepackage{seqsplit}
+\usepackage{float}
+\usepackage{subcaption}
+\usepackage{fancyhdr}
+\usepackage{indentfirst}
+\usepackage{siunitx}
+\usepackage{hyperref} % nạp một lần, sau cùng
+\sisetup{output-decimal-marker={,}}
+\setlength{\headheight}{15pt}
+\keepXColumns
+\makeatletter
+\renewcommand\@seccntformat[1]{\csname the#1\endcsname.\quad}
+\makeatother
+
+\geometry{top=2.5cm, bottom=2.5cm, left=3cm, right=2cm}
+\hypersetup{hidelinks}
+
+% Khối mã nguồn
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\small,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  breaklines=true,
+  frame=single,
+  tabsize=2,
+  showstringspaces=false
+}
+\newcommand{\code}[1]{\texttt{\seqsplit{#1}}}
+
+% ---- GHI CHÚ KHI VIẾT ----
+% Khi nộp bài: đổi \banthaotrue thành \banthaofalse để ẩn toàn bộ ghi chú.
+\newif\ifbanthao
+\banthaotrue
+\newcommand{\ghichu}[1]{\ifbanthao\par\noindent{\small\color{blue!70!black}\textbf{[Cần viết]} #1\par}\fi}
+\newcommand{\chuaco}{\ifbanthao\textcolor{red}{chưa có}\else--\fi}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Học máy ứng dụng}
+\fancyhead[R]{\small \textit{Đánh giá và so sánh thuật toán ML}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+%\includeonly{chapters/chapter2}
+\begin{document}
+
+% ==================== BÌA ====================
+\begin{titlepage}
+\begin{tikzpicture}[remember picture, overlay]
+  \draw[line width=2pt]
+    ([xshift=2.3cm,yshift=-1.5cm]current page.north west) rectangle
+    ([xshift=-1.5cm,yshift=1.5cm]current page.south east);
+  \draw[line width=0.4pt]
+    ([xshift=2.4cm,yshift=-1.6cm]current page.north west) rectangle
+    ([xshift=-1.6cm,yshift=1.6cm]current page.south east);
+\end{tikzpicture}
+\begin{center}
+    \textbf{\fontsize{12pt}{14pt}\selectfont
+    ĐẠI HỌC QUỐC GIA HÀ NỘI \\
+    TRƯỜNG ĐẠI HỌC CÔNG NGHỆ} \\[1.2cm]
+
+    \includegraphics[width=4cm]{figures/uet_logo.png}\\[1cm]
+
+    {\fontsize{14pt}{17pt}\selectfont \textbf{BÁO CÁO BÀI TẬP LỚN CUỐI KỲ}}\\
+    {\fontsize{14pt}{17pt}\selectfont \textbf{HỌC MÁY ỨNG DỤNG}}\\[2.5cm]
+
+    {\fontsize{18pt}{24pt}\selectfont \textbf{PHÂN LOẠI ĐỊA HÌNH CHO ROBOT SỬ DỤNG THUẬT TOÁN HỌC MÁY}\par}
+    \vspace{2.5cm}
+
+    {\fontsize{14pt}{20pt}\selectfont\bfseries
+    \begin{tabular}{rl}
+        Giảng viên hướng dẫn: & ThS. Đỗ Ngọc Minh\\[0.8cm]
+        Sinh viên thực hiện: & Đinh Văn Phúc - 23020756\\
+         & Uông Gia Huy - 20320746\\
+         & Bùi Mạnh Dũng - 23020728\\
+    \end{tabular}}
+
+    \vfill
+    {\fontsize{12pt}{14pt}\selectfont \textbf{HÀ NỘI – 2026}}
+\end{center}
+\end{titlepage}
+
+% ==================== PHẦN ĐẦU ====================
+\pagenumbering{roman}
+\chapter*{Tóm tắt}
+\addcontentsline{toc}{chapter}{Tóm tắt}
+\ghichu{Viết sau cùng, khoảng 150--200 từ: bài toán, dữ liệu, các mô hình, kết quả tốt nhất (Macro-F1 trên tập Test) và kết luận chính.}
+
+\tableofcontents
+\listoffigures
+\listoftables
+
+% ==================== NỘI DUNG ====================
+\cleardoublepage
+\pagenumbering{arabic}
+\include{chapters/chapter1}
+\include{chapters/chapter2}
+\include{chapters/chapter3}
+\include{chapters/chapter4}
+\include{chapters/chapter5}
+\include{chapters/chapter6}
+\include{chapters/chapter7}
+\include{chapters/references}
+
+\end{document}

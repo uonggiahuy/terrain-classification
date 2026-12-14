@@ -78,6 +78,9 @@ secrets.*
 /reports/*
 !/reports/.gitkeep
 !/reports/*.md
+!/reports/final_report/
+!/reports/final_report/figures/*.png
+!/reports/final_report/figures/*.jpg
 # Traverse checkpoint folders but track only placeholders and safe metadata.
 /checkpoints/**
 !/checkpoints/**/

@@ -1,0 +1,55 @@
+\chapter{Dữ liệu và trích xuất đặc trưng}
+
+\section{Bộ dữ liệu RUGD}
+\ghichu{Giới thiệu RUGD \cite{wigness2019}: ảnh ngoài trời chụp từ robot, có nhãn từng điểm ảnh, chia theo chuỗi (sequence). Thêm hình ví dụ ảnh gốc và nhãn.}
+
+\section{Tạo tập patch}
+\begin{itemize}
+    \item Cắt ảnh thành các ô $64 \times 64$ không chồng lấp (bước 64 điểm ảnh).
+    \item Chỉ giữ patch có độ thuần nhất (tỉ lệ điểm ảnh thuộc lớp chiếm ưu thế) từ 0,80 trở lên.
+    \item Gộp hai lớp \code{asphalt} và \code{concrete} của RUGD thành \code{hard\_surface}.
+\end{itemize}
+Kết quả là 173.180 patch lấy từ 18 chuỗi ảnh.
+\ghichu{Nêu lý do gộp lớp. Thêm hình gồm vài patch mẫu cho mỗi lớp.}
+
+\section{Chia dữ liệu và tránh rò rỉ}
+Các khung hình liên tiếp trong một chuỗi rất giống nhau. Vì vậy dữ liệu được chia theo chuỗi: mỗi chuỗi chỉ thuộc đúng một tập. Kiểm tra cho thấy không có chuỗi hay khung hình nào xuất hiện ở nhiều hơn một tập.
+
+\begin{table}[H]
+\centering
+\caption{Số patch của mỗi lớp trong từng tập}
+\label{tab:data_split}
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Lớp} & \textbf{Train} & \textbf{Validation} & \textbf{Test} & \textbf{Tổng} \\
+\midrule
+grass & 54.917 & 20.463 & 19.719 & 95.099 \\
+gravel & 12.734 & 4.080 & 9.010 & 25.824 \\
+hard\_surface & 5.187 & 1.864 & 1.364 & 8.415 \\
+mulch & 29.593 & 6.533 & 7.716 & 43.842 \\
+\midrule
+\textbf{Tổng} & 102.431 & 32.940 & 37.809 & 173.180 \\
+Số chuỗi & 11 & 3 & 4 & 18 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\ghichu{Nhận xét về mất cân bằng: trong tập Train, grass chiếm 53,6\% còn hard\_surface chỉ 5,1\%. Dẫn tới việc dùng trọng số lớp và Macro-F1.}
+
+\section{Trích xuất đặc trưng}
+\begin{table}[H]
+\centering
+\caption{Cấu hình vector đặc trưng}
+\label{tab:features}
+\begin{tabularx}{\textwidth}{lXr}
+\toprule
+\textbf{Nhóm} & \textbf{Cấu hình} & \textbf{Số chiều} \\
+\midrule
+HSV & 16 bin cho mỗi kênh, chuẩn hóa L1 & 48 \\
+LBP & $P = 8$, $R = 1$, dạng uniform, chuẩn hóa L1 & 10 \\
+HOG & 9 hướng, cell $8 \times 8$, block $2 \times 2$, L2-Hys & 1.764 \\
+\midrule
+\textbf{Tổng} & & \textbf{1.822} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+KNN, SVM và Random Forest dùng vector 1.822 chiều này. CNN nhận trực tiếp ảnh RGB.

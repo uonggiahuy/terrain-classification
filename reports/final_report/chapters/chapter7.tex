@@ -1,0 +1,28 @@
+\chapter{Kết luận và hướng phát triển}
+
+\section{Kết luận}
+\begin{itemize}
+    \item Trên tập Test, Ensemble đạt kết quả cao nhất với Accuracy 0,9499 và Macro-F1 0,9252. Macro-F1 của các mô hình đơn nằm gần nhau: 0,9176 với KNN, 0,9141 với SVM, 0,9139 với CNN và 0,9093 với Random Forest.
+    \item MSR-TerrainCNN là mô hình đơn tốt nhất trên Validation (Macro-F1 0,9030) và dự đoán nhanh nhất, khoảng 0,62 ms mỗi patch trên GPU. Ensemble tăng Macro-F1 thêm khoảng 0,011 với thời gian trung bình 2,22 ms.
+    \item Trong mô phỏng, robot đến đích ở cả 90 lượt và không đi vào vùng cấm. Kết quả điều hướng vì vậy không phân biệt được các mô hình; khác biệt nằm ở chất lượng bản đồ.
+    \item Accuracy không đủ để đánh giá mô hình dùng cho robot. Nhầm giữa hai lớp cùng bị cấm không đổi đường đi, còn nhầm lớp được phép thành lớp cấm có thể làm hẹp đường.
+\end{itemize}
+Trong điều kiện ánh sáng giống dữ liệu huấn luyện, Ensemble là lựa chọn phù hợp nhất. Khi trời tối, Ensemble và CNN lại có bản đồ kém nhất, nên cần cải thiện khả năng chịu thay đổi ánh sáng trước khi dùng thực tế.
+
+\section{Hạn chế}
+\begin{itemize}
+    \item Lớp \code{hard\_surface} có ít dữ liệu nhất và recall thấp nhất.
+    \item Random Forest phụ thuộc nhiều vào đặc trưng màu.
+    \item Trong kịch bản mô phỏng trời tối, mọi mô hình nhầm phần lớn sỏi thành mulch; nặng nhất là CNN và Ensemble.
+    \item Chỉ phân loại bốn lớp và chưa kiểm tra trên robot thật.
+\end{itemize}
+
+\section{Hướng phát triển}
+\begin{itemize}
+    \item Bổ sung dữ liệu cho lớp ít mẫu và nhiều điều kiện ánh sáng.
+    \item Thay đổi riêng mức ánh sáng trên cùng một khu vực mô phỏng để đo ảnh hưởng của ánh sáng.
+    \item Thiết kế kịch bản khó hơn, như lối đi hẹp hoặc có vật cản, để kết quả điều hướng phân biệt được các mô hình.
+    \item Chọn lại ngưỡng tin cậy của Ensemble với dữ liệu có nhiều mức ánh sáng.
+    \item Thử các mạng học sâu đã huấn luyện trước.
+    \item Kiểm tra trên camera và robot thật.
+\end{itemize}

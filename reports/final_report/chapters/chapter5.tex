@@ -1,0 +1,131 @@
+\chapter{Kết quả và thảo luận}
+
+\section{Môi trường thực nghiệm}
+\ghichu{CPU, RAM, GPU, hệ điều hành; Python 3.11.18, scikit-learn 1.9.1 và phiên bản PyTorch.}
+
+\section{So sánh tổng thể}
+\begin{table}[H]
+\centering
+\caption{Kết quả của các mô hình trên tập Validation và Test}
+\label{tab:overall}
+\begin{tabular}{lcccccc}
+\toprule
+\multirow{2}{*}{\textbf{Mô hình}} & \multicolumn{2}{c}{\textbf{Validation}} & \multicolumn{4}{c}{\textbf{Test}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-7}
+ & Acc. & Macro-F1 & Acc. & Bal. Acc. & Macro-F1 & W-F1 \\
+\midrule
+KNN & 0,8819 & 0,8202 & 0,9454 & 0,8975 & 0,9176 & 0,9453 \\
+SVM (RBF) & 0,8883 & 0,8443 & 0,9387 & 0,9000 & 0,9141 & 0,9391 \\
+Random Forest & 0,9192 & 0,8892 & 0,9386 & 0,8929 & 0,9093 & 0,9387 \\
+MSR-TerrainCNN & 0,9394 & 0,9030 & 0,9495 & 0,8923 & 0,9139 & 0,9490 \\
+Ensemble & 0,9453$^*$ & 0,9209$^*$ & \textbf{0,9499} & \textbf{0,9063} & \textbf{0,9252} & \textbf{0,9496} \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+{\small Acc.: Accuracy; Bal. Acc.: Balanced Accuracy; W-F1: Weighted-F1. $^*$ Trọng số và ngưỡng của Ensemble được chọn trên một phần Validation, nên hai số này chỉ để tham khảo.}
+\end{table}
+Trên Test, Ensemble đứng đầu ở cả bốn chỉ số, nhưng hơn CNN rất ít về Accuracy (0,9499 so với 0,9495) và hơn rõ hơn về Macro-F1 (0,9252 so với 0,9139). Trong các mô hình đơn, CNN có Accuracy cao nhất còn KNN có Macro-F1 cao nhất. CNN đứng đầu các mô hình đơn trên Validation, trong khi KNN đứng cuối, nên thứ hạng của KNN không ổn định giữa hai tập.
+
+\ghichu{Nhận xét: trên Test, SVM và RF gần như ngang nhau (Macro-F1 chênh khoảng 0,005). Trên Validation, RF hơn rõ (khoảng 0,045). Thứ hạng đổi giữa hai tập, nên không kết luận SVM tốt hơn hẳn. Nếu chỉ chọn một mô hình đơn theo Validation thì chọn CNN.}
+\ghichu{Cần nói rõ: RF đã được chấm trên Test hai lần, do lưới tìm kiếm được thiết kế lại sau lần chạy đầu. Cả hai lần đều chọn cấu hình theo Validation.}
+
+\section{Kết quả theo từng lớp}
+\begin{table}[H]
+\centering
+\caption{Precision, Recall và F1 theo lớp trên tập Test}
+\label{tab:per_class}
+\begin{tabular}{lcccccc}
+\toprule
+\multirow{2}{*}{\textbf{Lớp}} & \multicolumn{3}{c}{\textbf{SVM}} & \multicolumn{3}{c}{\textbf{Random Forest}} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+ & P & R & F1 & P & R & F1 \\
+\midrule
+grass & 0,9799 & 0,9587 & 0,9692 & 0,9775 & 0,9584 & 0,9678 \\
+gravel & 0,9326 & 0,9085 & 0,9204 & 0,9170 & 0,9198 & 0,9184 \\
+hard\_surface & 0,9816 & 0,7823 & 0,8707 & 0,9715 & 0,7500 & 0,8465 \\
+mulch & 0,8478 & 0,9505 & 0,8962 & 0,8683 & 0,9435 & 0,9043 \\
+\midrule
+\multirow{2}{*}{\textbf{Lớp}} & \multicolumn{3}{c}{\textbf{KNN}} & \multicolumn{3}{c}{\textbf{MSR-TerrainCNN}} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+ & P & R & F1 & P & R & F1 \\
+\midrule
+grass & 0,9743 & 0,9670 & 0,9707 & 0,9694 & 0,9799 & 0,9746 \\
+gravel & 0,9311 & 0,9302 & 0,9307 & 0,9444 & 0,9350 & 0,9397 \\
+hard\_surface & 0,9961 & 0,7500 & 0,8557 & 0,9556 & 0,7258 & 0,8250 \\
+mulch & 0,8859 & 0,9427 & 0,9134 & 0,9044 & 0,9283 & 0,9162 \\
+\midrule
+\multirow{2}{*}{\textbf{Lớp}} & \multicolumn{3}{c}{\textbf{Ensemble}} & & & \\
+\cmidrule(lr){2-4}
+ & P & R & F1 & & & \\
+\midrule
+grass & 0,9651 & 0,9844 & 0,9747 & & & \\
+gravel & 0,9567 & 0,9150 & 0,9354 & & & \\
+hard\_surface & 0,9731 & 0,7962 & 0,8758 & & & \\
+mulch & 0,9009 & 0,9296 & 0,9150 & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\textwidth}
+    \includegraphics[width=\linewidth]{figures/svm_test_cm.png}
+    \caption{SVM}
+\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}
+    \includegraphics[width=\linewidth]{figures/rf_test_cm.png}
+    \caption{Random Forest}
+\end{subfigure}
+
+\medskip
+\begin{subfigure}{0.49\textwidth}
+    \includegraphics[width=\linewidth]{figures/cnn_test_cm.png}
+    \caption{MSR-TerrainCNN}
+\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}
+    \includegraphics[width=\linewidth]{figures/ensemble_test_cm.png}
+    \caption{Ensemble}
+\end{subfigure}
+\caption{Ma trận nhầm lẫn trên tập Test}
+\label{fig:confusion}
+\end{figure}
+
+\section{Phân tích lỗi}
+Lớp khó nhất với mọi mô hình là hard\_surface. CNN có recall thấp nhất ở lớp này (0,7258): trong 1.364 patch, 208 bị nhầm thành gravel và 145 thành mulch. Ensemble giảm số nhầm thành mulch xuống 11 và nâng recall lên 0,7962, là lý do chính khiến Macro-F1 của nó cao hơn CNN.
+
+\ghichu{Điểm yếu chung là recall của hard\_surface. Trong 1.364 patch, SVM nhầm 252 và RF nhầm 272 patch thành gravel. Đưa ra vài ảnh bị nhầm để kiểm tra giả thuyết màu xám và kết cấu giống nhau. Ngược lại, precision của lớp này trên 0,97 ở cả SVM và RF, nghĩa là ít khi nhận nhầm lớp khác thành mặt cứng.}
+
+\section{Mức độ quan trọng của đặc trưng}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{figures/rf_importance.png}
+\caption{Độ quan trọng của các nhóm đặc trưng trong Random Forest}
+\label{fig:importance}
+\end{figure}
+\ghichu{HSV chiếm 83,7\%, HOG 11,0\%, LBP 5,4\%. Mô hình dựa chủ yếu vào màu, nên có nguy cơ nhạy với thay đổi ánh sáng (liên hệ kịch bản trời tối ở Chương 6, nhưng SVM cũng giảm tương tự). Lưu ý đây là độ quan trọng theo độ giảm Gini, chưa phải thí nghiệm loại bỏ từng nhóm đặc trưng.}
+
+\section{Thời gian huấn luyện và dự đoán}
+\begin{table}[H]
+\centering
+\caption{Chi phí tính toán}
+\label{tab:time}
+\begin{tabular}{lccc}
+\toprule
+\multirow{2}{*}{\textbf{Mô hình}} & \multirow{2}{*}{\textbf{Huấn luyện (s)}} & \multicolumn{2}{c}{\textbf{Dự đoán (ms/patch)}} \\
+\cmidrule(lr){3-4}
+ & & Chỉ bộ phân loại & Toàn bộ, từng patch \\
+\midrule
+KNN & \chuaco & \chuaco & 140,05 \\
+SVM (RBF) & 102,4 & 0,081 & 13,01 \\
+Random Forest & 628,0 & 0,095 & 12,56 \\
+MSR-TerrainCNN & 541,7 & -- & 0,62 \\
+Ensemble & -- & -- & 2,22 \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+{\small Cột ``Chỉ bộ phân loại'' đo theo batch 256 mẫu, lặp 3 lần, không gồm trích đặc trưng. Cột ``Toàn bộ, từng patch'' gồm cả trích đặc trưng và là trung bình 256 lần đo trên cùng một máy (CNN chạy trên GPU RTX 4060 Laptop).}
+\end{table}
+Khi tính cả trích đặc trưng, CNN nhanh hơn SVM và Random Forest khoảng 20 lần. KNN chậm nhất vì phải so mỗi patch với toàn bộ tập Train. Trên Test, Ensemble chỉ phải gọi thêm SVM và Random Forest ở 3,9\% số patch, nên thời gian trung bình vẫn thấp.
+\ghichu{Thời gian huấn luyện không so sánh trực tiếp được: RF dùng một nhân CPU (\code{n\_jobs=1}), còn CNN dùng GPU trên máy khác.}
