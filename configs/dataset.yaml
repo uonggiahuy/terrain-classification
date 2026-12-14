@@ -3,10 +3,7 @@
 #
 # Canonical dataset (from 2026-12-10): rugd_hard_surface_v1 — 4 classes, 173,180
 # 64x64 RGB patches (purity >= 0.80) under data/rugd_hard_surface_data/ (not in Git).
-# hard_surface merges RUGD asphalt + concrete; mulch is new; dirt and rock are dropped
-# (too few Validation/Test patches in the old 5-class set). Same 18 sequences and the
-# same rugd_seq_split_v2 sequence split as the old set. The old 5-class paths remain
-# under legacy_5class for reference only; do not mix results across the two.
+# hard_surface merges RUGD asphalt + concrete. 18 sequences, split rugd_seq_split_v2.
 schema_version: 3
 stage: active
 dataset: RUGD
@@ -53,19 +50,12 @@ traditional_ml_variants:
     split_identifier: rugd_seq_split_v2
     class_names: [grass, gravel, hard_surface, mulch]
     class_mapping: {grass: 0, gravel: 1, hard_surface: 2, mulch: 3}
-  legacy_5class:
-    format: csv
-    features_csv: data/datasets/results_ML/rugd_knn_output/features_hsv_lbp_hog_new_split.csv
-    split_identifier: rugd_seq_split_v2
-    class_names: [asphalt, dirt, grass, gravel, rock]
-    class_mapping: {asphalt: 0, dirt: 1, grass: 2, gravel: 3, rock: 4}
 
 split:
   unit: scene_or_sequence
   source_of_truth: manifest_split_column
   ignore_patch_path_directory_split: true
   canonical_identifier: rugd_seq_split_v2
-  legacy_identifier: rugd_seq_split_v1
   manifest: data/rugd_hard_surface_data/manifest.csv
   sequence_splits: data/rugd_hard_surface_data/sequence_splits_new.csv
   # Re-verified on rugd_hard_surface_v1 (2026-12-10): 0 sequences or (sequence, frame)
@@ -93,10 +83,3 @@ cnn_variants:
     manifest: null
     sampling_config: null
     undersampled: true
-
-# Old 5-class layout (asphalt, dirt, grass, gravel, rock), kept for reference only.
-legacy_5class:
-  dataset_root: data/datasets/rugd_data
-  traditional_ml_features_csv: data/datasets/results_ML/rugd_knn_output/features_hsv_lbp_hog_new_split.csv
-  cnn_manifest_full: data/datasets/results_CNN/rugd_cnn_output/manifest_full.csv
-  cnn_manifest_reduced: data/datasets/results_CNN/rugd_cnn_output/manifest_reduced.csv

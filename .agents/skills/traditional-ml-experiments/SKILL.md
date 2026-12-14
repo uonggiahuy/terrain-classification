@@ -12,7 +12,7 @@ description: Train, tune, and interpret KNN, SVM, and Random Forest classifiers 
 - **Notebook-First Policy:** Training and tuning MUST run sequentially inside `src/training/train_<model>.ipynb` (do NOT create `train_knn.py`, `train_svm.py`, or `train_random_forest.py` to replace notebooks). Shared model/pipeline helpers live in `src/models/`.
 
 ## Data, Splitting & Sampling Rules
-- Load precomputed 1,822-d raw unscaled HSV+LBP+HOG features from `data/datasets/results_ML/rugd_knn_output/features_hsv_lbp_hog_new_split.csv` (shared by KNN, SVM, and Random Forest; already synchronized with `rugd_seq_split_v2` and verified zero-leakage vs CNN). Do **NOT** train new models on legacy `v1` CSV `data/datasets/features_hsv_lbp_hog-001.csv`, and do NOT apply CNN's undersampling rules to Traditional ML unless explicitly studying sampling as an ablation.
+- Load precomputed 1,822-d raw unscaled HSV+LBP+HOG features from `data/rugd_hard_surface_data/features.npz` via `src/training/feature_table.py` (`load_variant`); rows follow `manifest.csv` order and the split is `rugd_seq_split_v2`. Shared by KNN, SVM, and Random Forest. Do NOT apply undersampling unless explicitly studying it as an ablation.
 - Fit all scalers (`StandardScaler` for KNN/SVM; optional/none for RF), feature selectors, and class-balancing transforms strictly on Train. Tune hyperparameters strictly on Validation using `macro_f1`; evaluate Test only once after locking the final config.
 
 ## Model & Ensemble Readiness Requirements

@@ -8,10 +8,10 @@ Phạm vi kỹ thuật hiện tại là **patch-level terrain classification** t
 
 ```mermaid
 flowchart TB
-    subgraph Data["Nguồn dữ liệu cố định (data/datasets/)"]
-        Patches["rugd_data/patches/ (136,060 RGB 64×64 PNG)"]
-        ML_CSV["results_ML/rugd_knn_output/features_hsv_lbp_hog_new_split.csv (1822-d, v2)"]
-        CNN_Man["results_CNN/rugd_cnn_output/manifest_{full,reduced}.csv"]
+    subgraph Data["Nguồn dữ liệu cố định (data/rugd_hard_surface_data/)"]
+        Patches["patches/ (173,180 RGB 64×64 PNG)"]
+        ML_CSV["features.npz (1822-d, split v2)"]
+        CNN_Man["manifest.csv"]
     end
 
     subgraph Configs["Cấu hình tập trung (configs/*.yaml)"]
@@ -53,7 +53,7 @@ flowchart TB
 
 | Thành phần | Vị trí | Trách nhiệm / Trạng thái |
 | --- | --- | --- |
-| Preprocessing & Audits | `src/preprocessing/` | Scaffold (`dataset.py`, `split_dataset.py`, `patch_extraction.py`) + notebook nguồn của Dũng (`RUGD_Tuan1_Colab.ipynb`, `RUGD_Chuan_bi_KNN.ipynb`) |
+| Preprocessing & Audits | `src/preprocessing/` | Scaffold (`dataset.py`, `split_dataset.py`, `patch_extraction.py`) |
 | Feature Extraction | `src/features/` | **Implemented**: `color_histogram.py` (48), `lbp.py` (10), `hog.py` (1764), `feature_extractor.py` (1822-d), `dataset_features.py` |
 | Models | `src/models/` | `knn.py` (Dũng), `svm.py` & `random_forest.py` (Phúc), `cnn.py` (Huy), `ensemble.py` (Nhóm) |
 | Training Entrypoints | `src/training/` | **Notebook-first**: `train_knn.ipynb`, `train_svm.ipynb`, `train_random_forest.ipynb`, `train_cnn.ipynb`, `train_ensemble.ipynb` |
@@ -67,9 +67,9 @@ flowchart TB
 
 ## 3. Thiết kế Configuration-Driven (9 file YAML)
 
-- `configs/dataset.yaml`: Nguồn chung duy nhất cho `seed: 42`, `class_names`, canonical `class_mapping` (`asphalt: 0, dirt: 1, grass: 2, gravel: 3, rock: 4`), đường dẫn tương đối tới dataset nguồn (`results_ML/rugd_knn_output/`, `results_CNN/rugd_cnn_output/`, `rugd_data/`), quy ước split `rugd_seq_split_v2` đã đồng bộ không rò rỉ và hai biến thể CNN (`full`, `reduced`).
+- `configs/dataset.yaml`: Nguồn chung duy nhất cho `seed: 42`, `class_names`, canonical `class_mapping` (`grass: 0, gravel: 1, hard_surface: 2, mulch: 3`), đường dẫn tương đối tới dataset nguồn (`data/rugd_hard_surface_data/`), quy ước split `rugd_seq_split_v2` đã đồng bộ không rò rỉ và hai biến thể CNN (`full`, `reduced`).
 - `configs/features.yaml`: Tham số cố định của pipeline HSV + LBP + HOG (1.822 chiều, `stage: implemented`).
-- `configs/knn.yaml`, `configs/svm.yaml`, `configs/random_forest.yaml`: Baseline & search grid cho từng mô hình cổ điển, ghi nhận nhánh `traditional_ml_features_csv`, yêu cầu đồng bộ split `rugd_seq_split_v2` và ghi chú xác suất (đặc biệt SVM cần probability/calibration cho Soft Voting).
+- `configs/knn.yaml`, `configs/svm.yaml`, `configs/random_forest.yaml`: Baseline & search grid cho từng mô hình cổ điển, ghi nhận nhánh `traditional_ml_features_npz`, yêu cầu đồng bộ split `rugd_seq_split_v2` và ghi chú xác suất (đặc biệt SVM cần probability/calibration cho Soft Voting).
 - `configs/cnn.yaml`: Cấu hình baseline Custom CNN (`filters: [32, 64, 128]`, `dropout: 0.3`, `epochs: 30`, `batch_size: 64`, `learning_rate: 0.001`, `optimizer: adam`, `loss: cross_entropy`, `early_stopping_patience: 7`, `selection_metric: macro_f1`, `dataset.variant: full`). Là nguồn đồng bộ duy nhất với cell cấu hình tập trung trong `src/training/train_cnn.ipynb`.
 - `configs/ensemble.yaml`: Cấu hình thành phần, phương pháp kết hợp (`hard_voting`, `soft_voting`, `weighted_soft_voting`), `selected_method: null` (chỉ chốt sau Validation).
 - `configs/inference.yaml`: Cấu hình batch/device/ROI/confidence threshold/realtime overlay & benchmark warmup.
@@ -107,7 +107,7 @@ flowchart LR
 
 ## 6. Mức độ sẵn sàng cho bước tiếp theo (`src/training/train_cnn.ipynb`)
 
-- `configs/dataset.yaml` đã trỏ đúng tới `manifest_full.csv`, `manifest_reduced.csv` và `data/datasets/rugd_data/`.
+- `configs/dataset.yaml` đã trỏ đúng tới `data/rugd_hard_surface_data/manifest.csv` và `features.npz`.
 - `configs/cnn.yaml` đã cập nhật đầy đủ baseline hyperparameters & artifact paths.
 - `ML-terrain` có sẵn PyTorch `2.15.0+cu132` với CUDA (`NVIDIA GeForce RTX 4060 Laptop GPU`).
 - Các module `src/models/cnn.py` và `src/training/train_cnn.ipynb` đã sẵn sàng để Huy triển khai Custom PyTorch `Dataset` (đọc cột `split` từ manifest), Custom CNN architecture, vòng lặp training, validation Macro-F1 và lưu checkpoint thật.

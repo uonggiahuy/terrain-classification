@@ -12,6 +12,8 @@
 
 ## 2. Phương pháp
 
+Chi tiết từng bước và lý do chọn tham số: [IMPLEMENTATION.md](IMPLEMENTATION.md).
+
 1. **Địa hình.** Map 10 × 10 m. Mỗi vùng là một lưới tam giác 5 cm, dùng chung cho hiển thị và va chạm. Độ cao gồm mặt đất lượn nhẹ cộng độ gồ ghề riêng của từng lớp (`relief` trong `config.yaml`). Texture ghép từ patch RUGD của tập test. Cờ xanh là A, cờ đỏ là B; vòng đỏ là sai số đích cho phép.
 2. **Thu ảnh.** Camera có thông số của TurtleBot 4, đi theo lưới 1 m × 4 hướng, bám theo độ cao và độ dốc mặt đất: 400 ảnh mỗi map. Camera này không nhìn thấy cờ.
 3. **Bản đồ.** Mỗi patch được phân loại qua `src.inference.TerrainClassifier` (KNN, SVM, Random Forest, MSR-TerrainCNN, Adaptive Ensemble) rồi chiếu xuống mặt đất, giả định mặt đất phẳng cục bộ. Mỗi ô 0,25 m lấy nhãn đa số. Ô chưa quan sát để Unknown và bị cấm đi.

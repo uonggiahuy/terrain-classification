@@ -10,7 +10,7 @@ from src.evaluation.metrics import classification_metrics, measure_latency
 from src.models import random_forest, svm
 from src.training import experiment, feature_table
 
-CLASSES = ["grass", "dirt", "gravel"]
+CLASSES = ["grass", "mulch", "gravel"]
 
 
 def toy_data(n: int = 90, seed: int = 0) -> tuple[np.ndarray, np.ndarray]:
@@ -69,12 +69,12 @@ class MetricTests(unittest.TestCase):
     """Metrics use explicit class order and handle absent classes."""
 
     def test_metrics(self) -> None:
-        y_true = ["grass", "grass", "gravel", "dirt"]
+        y_true = ["grass", "grass", "gravel", "mulch"]
         y_pred = ["grass", "gravel", "gravel", "grass"]
-        result = classification_metrics(y_true, y_pred, CLASSES + ["rock"])
+        result = classification_metrics(y_true, y_pred, CLASSES + ["hard_surface"])
         self.assertAlmostEqual(result["accuracy"], 0.5)
         self.assertEqual(result["confusion_matrix"][0], [1, 0, 1, 0])
-        self.assertEqual(result["per_class"]["rock"]["support"], 0)
+        self.assertEqual(result["per_class"]["hard_surface"]["support"], 0)
         self.assertLess(result["macro_f1"], result["macro_f1_present_classes"])
 
     def test_latency(self) -> None:
@@ -92,7 +92,7 @@ class FeatureTableTests(unittest.TestCase):
             csv.write_text(
                 "patch_path,split,sequence,frame,x,y,size,label,purity,hsv_h_00,hog_0000\n"
                 "a.png,train,s1,0,0,0,64,grass,1.0,0.5,0.1\n"
-                "b.png,val,s2,0,0,0,64,dirt,0.9,0.2,0.3\n"
+                "b.png,val,s2,0,0,0,64,mulch,0.9,0.2,0.3\n"
                 "c.png,test,s1,0,0,0,64,gravel,0.9,0.1,0.7\n",
                 encoding="utf-8",
             )
@@ -104,15 +104,15 @@ class FeatureTableTests(unittest.TestCase):
             cached = feature_table.load_feature_table(csv, cache)
             np.testing.assert_array_equal(cached.X, table.X)
             X_val, y_val = table.subset("val")
-            self.assertEqual(y_val.tolist(), ["dirt"])
+            self.assertEqual(y_val.tolist(), ["mulch"])
             self.assertEqual(feature_table.audit_sequence_overlap(table), {"s1": ["test", "train"]})
 
     def test_subsample_keeps_rare_classes(self) -> None:
-        y = np.array(["grass"] * 990 + ["dirt"] * 10)
+        y = np.array(["grass"] * 990 + ["mulch"] * 10)
         X = np.arange(len(y))[:, None]
         X_sub, y_sub = feature_table.stratified_subsample(X, y, 100, seed=1)
         self.assertLessEqual(abs(len(y_sub) - 100), 1)
-        self.assertIn("dirt", y_sub)
+        self.assertIn("mulch", y_sub)
 
     def test_grid_search_and_save(self) -> None:
         X, y = toy_data()

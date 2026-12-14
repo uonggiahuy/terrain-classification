@@ -23,9 +23,6 @@ SPLITS = ('train', 'val', 'test')
 META = ['patch_path', 'split', 'sequence', 'frame', 'x', 'y', 'size', 'label', 'purity']
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DATASET_DIR = Path('data/rugd_hard_surface_data')
-# The canonical rugd_hard_surface_v1 features ship as features.npz (not CSV); the
-# CSV default below is the legacy 5-class table used only by the audit/export CLI.
-DEFAULT_FEATURES_CSV = Path('data/datasets/results_ML/rugd_knn_output/features_hsv_lbp_hog_new_split.csv')
 DEFAULT_MANIFEST = Path('data/rugd_hard_surface_data/manifest.csv')
 DEFAULT_SEQUENCE_SPLITS = Path('data/rugd_hard_surface_data/sequence_splits_new.csv')
 
@@ -377,7 +374,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--mode', choices=['audit', 'convert', 'extract'], default='audit')
     parser.add_argument('--dataset-dir', type=Path, default=DEFAULT_DATASET_DIR)
-    parser.add_argument('--csv', type=Path, default=DEFAULT_FEATURES_CSV)
+    parser.add_argument('--csv', type=Path, help='Feature CSV; required for audit and convert')
     parser.add_argument('--manifest', type=Path, default=None)
     parser.add_argument('--sequence-splits', type=Path, default=None)
     parser.add_argument('--output-dir', type=Path, default=Path('data/features'))
@@ -389,10 +386,12 @@ def main() -> None:
     parser.add_argument('--export-csv', action='store_true')
     parser.add_argument('--overwrite', action='store_true')
     args = parser.parse_args()
+    if args.mode in ('audit', 'convert') and args.csv is None:
+        parser.error('--csv is required for audit and convert')
     manifest_path = args.manifest
     sequence_splits_path = args.sequence_splits
     if (manifest_path is None and args.mode in ('audit', 'convert')
-            and args.csv == DEFAULT_FEATURES_CSV and DEFAULT_MANIFEST.is_file()):
+            and args.dataset_dir == DEFAULT_DATASET_DIR and DEFAULT_MANIFEST.is_file()):
         manifest_path = DEFAULT_MANIFEST
         if sequence_splits_path is None and DEFAULT_SEQUENCE_SPLITS.is_file():
             sequence_splits_path = DEFAULT_SEQUENCE_SPLITS

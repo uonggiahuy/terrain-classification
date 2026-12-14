@@ -12,7 +12,7 @@ description: Reuse and validate the existing 1,822-d Color Histogram (HSV), LBP,
   - `hog.py`: Pillow grayscale `L`, 9 orientations, `8x8` cell, `2x2` block, `L2-Hys`, `transform_sqrt=False` → 1,764 dims (`hog_0000..1763`).
   - `feature_extractor.py`: concatenates HSV → LBP → HOG into `float32` vector of shape `(1822,)` matching `configs/features.yaml`.
   - `dataset_features.py`: chunked audit and streaming NPY export.
-- **Do NOT** re-run feature extraction on the 136,060 RUGD patches: `data/datasets/results_ML/rugd_knn_output/features_hsv_lbp_hog_new_split.csv` (aligned to `rugd_seq_split_v2`, raw unscaled HSV/LBP/HOG shared across KNN, SVM, and Random Forest) is verified valid with 0/136,060 vector differences vs legacy CSV and `0.0` float32 diff between `FeatureExtractor` and `rugd_features.py`.
+- **Do NOT** re-run feature extraction: `data/rugd_hard_surface_data/features.npz` already holds the features of all 173,180 patches, in `manifest.csv` order (split `rugd_seq_split_v2`).
 - **Do NOT** modify stored feature values in `features_hsv_lbp_hog_new_split.csv` or legacy `features_hsv_lbp_hog-001.csv`.
 
 ## Leakage-Safe Preprocessing & Inference Consistency

@@ -170,7 +170,7 @@ Giai đoạn P0 sẽ đo lại khi Gazebo đang chạy. Nếu bị bỏ lượt 
 
 - Hai tiến trình chỉ gửi cho nhau **bytes thô cùng header JSON** (không gửi đối tượng numpy qua pickle), vì numpy 1.21 và numpy 2.x không tương thích nhau.
 - Logic ROI → patch → dự đoán được đặt trong `src/inference/realtime_predictor.py` (hiện là TODO), để tái sử dụng cho demo video thực tế sau này.
-- **Tuỳ chọn model:** `--model` chọn loại model, `--run-id` chọn checkpoint (mặc định là lần chạy mới nhất trong `checkpoints/<model>/`). Model chỉ được nạp nếu `metadata.json` có `class_names` đúng 4 lớp, nên không lẫn checkpoint cũ 5 lớp.
+- **Tuỳ chọn model:** `--model` chọn loại model, `--run-id` chọn checkpoint (mặc định là lần chạy mới nhất trong `checkpoints/<model>/`). Model chỉ được nạp nếu `metadata.json` có `class_names` đúng 4 lớp.
 - **Baseline để kiểm tra hệ thống:**
   - `oracle` trả về nhãn đúng của ô vuông theo pose thật, dùng để kiểm tra bộ điều khiển và hình học ROI. Kết quả của nó phải đúng 100%.
   - `always_go` luôn trả về `hard_surface`, cho biết tỉ lệ vào nhầm vùng cấm khi không có cổng địa hình.

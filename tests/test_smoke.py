@@ -36,9 +36,7 @@ class ScaffoldSmokeTests(unittest.TestCase):
             "src/simulation/README.md", "src/simulation/camera_interface.py",
             "src/simulation/terrain_classifier.py", "src/simulation/robot_demo.py",
             "src/backend/README.md", "frontend/README.md",
-            "reports/architecture.md", "reports/dataset_compatibility_audit.md",
-            "reports/dataset_reaudit_v2.md", "reports/project_refactor_report.md",
-            "reports/cnn_implementation_report.md", "reports/cnn_code_review_fixes.md",
+            "reports/architecture.md", "reports/cnn_code_review_fixes.md",
         ]
         for name in MODELS:
             files.extend([

@@ -2,7 +2,7 @@
 
 ## 1. Project Overview
 Applied Machine Learning final course project: **Robot Terrain Classification using Machine Learning, Deep Learning, and Ensemble Learning in Gazebo** (`terrain-classification`).
-The project classifies 64×64 RGB terrain patches from the **RUGD Dataset** into 4 terrain classes: `grass`, `gravel`, `hard_surface` (RUGD asphalt + concrete), and `mulch` (dataset `rugd_hard_surface_v1`, canonical since 2026-12-10; the older 5-class set is legacy).
+The project classifies 64×64 RGB terrain patches from the **RUGD Dataset** into 4 terrain classes: `grass`, `gravel`, `hard_surface` (RUGD asphalt + concrete), and `mulch` (dataset `rugd_hard_surface_v1`, canonical since 2026-12-10).
 
 ## 2. Project Objectives
 1. Train and evaluate four supervised component models: **KNN**, **SVM**, **Random Forest**, and **Custom PyTorch CNN**.
@@ -23,7 +23,7 @@ The project classifies 64×64 RGB terrain patches from the **RUGD Dataset** into
 
 ## 5. Repository Architecture
 - `configs/`: Configuration-driven YAML files (`dataset.yaml`, `features.yaml`, `knn.yaml`, `svm.yaml`, `random_forest.yaml`, `cnn.yaml`, `ensemble.yaml`, `inference.yaml`, `simulation.yaml`).
-- `data/`: `raw/`, `processed/`, `splits/`, the canonical `rugd_hard_surface_data/` (`patches/`, `manifest.csv`, `features.npz`, `sequence_splits_new.csv`, `patch_counts.csv`), and the legacy 5-class `datasets/` tree (reference only).
+- `data/`: `raw/`, `processed/`, `splits/`, the canonical `rugd_hard_surface_data/` (`patches/`, `manifest.csv`, `features.npz`, `sequence_splits_new.csv`, `patch_counts.csv`).
 - `src/`: Independent Python modules in `preprocessing/`, `features/`, `models/`, `evaluation/`, `inference/` (including `patch_predictor.py`, `realtime_predictor.py`), `simulation/` (`semantic_mapping.py` for the Gazebo experiment; the other modules are an unused Isaac Sim scaffold), notebook entrypoints in `training/`, `inference/`, `evaluation/compare_models.ipynb`, and reserved `backend/`.
 - `checkpoints/<model>/<experiment_id>/`: Fitted sklearn pipelines (`<model>.joblib`, e.g. `svm.joblib`), PyTorch weights (`model.pth`), Ensemble configs, and `metadata.json`.
 - `results/`: `metrics/<model>/<experiment_id>/`, `figures/<experiment_id>/`, `predictions/<experiment_id>/`.
@@ -33,7 +33,6 @@ The project classifies 64×64 RGB terrain patches from the **RUGD Dataset** into
 - Canonical dataset `rugd_hard_surface_v1` lives at `data/rugd_hard_surface_data/` (not in Git): 173,180 64×64 RGB patches, purity ≥ 0.80, 18 sequences, split `rugd_seq_split_v2`, seed 42. Classes: `grass`, `gravel`, `hard_surface` (from RUGD `asphalt` + `concrete`; `original_label` column keeps the source), `mulch`.
 - `manifest.csv` columns: `patch_path, split, sequence, frame, x, y, size, label, purity, original_label`; `patch_path` is relative to the dataset root.
 - **Never** re-download RUGD, re-run patch extraction, delete/overwrite/mass-copy patches, change patch labels/sizes, or create duplicate physical image directories per model.
-- The old 5-class set (`asphalt, dirt, grass, gravel, rock` under `data/datasets/`) is legacy; never mix its metrics with the 4-class set.
 
 ## 7. Traditional ML Data Pipeline
 - KNN, SVM, and Random Forest use `data/rugd_hard_surface_data/features.npz` (arrays `X` 173,180 × 1,822 raw unscaled float32 = 48 HSV + 10 LBP + 1,764 HOG, `labels`, `original_labels`, `split`, `feature_names`), rows in `manifest.csv` order; load via `src/training/feature_table.py` (`load_variant`), selected by `data_variant` in each model config.
@@ -57,7 +56,7 @@ The project classifies 64×64 RGB terrain patches from the **RUGD Dataset** into
 ## 11. Data Leakage Prevention
 - Split source sequences into `train`/`val`/`test` *before* patch extraction; keep every sequence and frame in exactly one split.
 - **Audit Status (`rugd_hard_surface_v1`, 2026-12-10):** 0 sequences and 0 `(sequence, frame)` pairs in more than one split; 0 duplicate `patch_path`; manifest split matches `sequence_splits_new.csv`; physical folder split in `patch_path` agrees with the `split` column on every row; `features.npz` rows align 1:1 with `manifest.csv` (labels and splits). Split sizes: Train 102,431 / Val 32,940 / Test 37,809.
-- Always use the logical `split` column as source of truth. The 2026-12-03 audits in `reports/` describe the legacy 5-class set.
+- Always use the logical `split` column as source of truth.
 
 ## 12. Notebook-First Training Policy
 - All model training and tuning MUST run sequentially in local Jupyter Notebooks (`src/training/train_{knn,svm,random_forest,cnn,ensemble}.ipynb`).
@@ -99,7 +98,7 @@ The project classifies 64×64 RGB terrain patches from the **RUGD Dataset** into
 - Validate nbformat v4, clean notebook outputs, sequential template execution, YAML schemas, `.gitignore` rules, and `compileall`.
 
 ## 21. File Modification Rules
-- Preserve teammates' existing code, notebooks, datasets (`data/datasets/`), and `reports/feature_dataset_audit.md` unless explicitly tasked and coordinated.
+- Preserve teammates' existing code, notebooks, and datasets (`data/rugd_hard_surface_data/`) unless explicitly tasked and coordinated.
 - Leave unimplemented components clearly marked `TODO` / `Not Implemented`. Keep `src/backend/` and `frontend/` as README-only placeholders.
 
 ## 22. Git Safety Rules

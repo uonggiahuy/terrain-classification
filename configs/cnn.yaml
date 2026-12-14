@@ -118,37 +118,6 @@ experiment_presets:
       stage_channels: [64, 128]
       dropout: 0.3
 
-# Read-only historical presets for reproducing the earlier 5-class (v2) experiments.
-legacy_experiment_presets_v2_5class:
-  EXP01:
-    name: full_baseline
-    description: "Full Baseline (no aug, no weighted loss)"
-    dataset_variant: full
-    use_augmentation: false
-    use_weighted_loss: false
-    use_weighted_sampler: false
-  EXP02:
-    name: reduced_baseline
-    description: "Reduced Baseline (undersampling only)"
-    dataset_variant: reduced
-    use_augmentation: false
-    use_weighted_loss: false
-    use_weighted_sampler: false
-  EXP03:
-    name: reduced_aug
-    description: "Reduced + Data Augmentation"
-    dataset_variant: reduced
-    use_augmentation: true
-    use_weighted_loss: false
-    use_weighted_sampler: false
-  EXP04:
-    name: reduced_aug_weighted
-    description: "Reduced + Data Augmentation + Weighted Loss"
-    dataset_variant: reduced
-    use_augmentation: true
-    use_weighted_loss: true
-    use_weighted_sampler: false
-
 search:
   learning_rate: [0.0001, 0.001]
   batch_size: [32, 64]

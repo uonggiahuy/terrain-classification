@@ -8,14 +8,14 @@ description: Combine predictions from trained KNN, SVM, Random Forest, and Custo
 ## Prerequisites & Compatibility Gate
 - Before building or evaluating an official Ensemble, verify that all enabled component models (`knn`, `svm`, `random_forest`, `cnn`):
   1. Have real trained checkpoints and valid `metadata.json`.
-  2. Share the same 5-class taxonomy and canonical class mapping (`configs/dataset.yaml`).
+  2. Share the same 4-class taxonomy and canonical class mapping (`configs/dataset.yaml`).
   3. Were trained and validated on the **same leakage-free sequence split** (`rugd_seq_split_v2`).
   4. Align sample predictions strictly by `patch_path` (never by raw row index if splits/orders differ).
 
 ## Integration & Combination Workflow
 Orchestrate in `src/training/train_ensemble.ipynb` using `src/models/ensemble.py` and `configs/ensemble.yaml`:
 1. **Load & Validate:** Load component predictors via `src/inference/model_loader.py` implementing `BasePatchPredictor`.
-2. **Class-Name Probability Alignment:** Align every model's `probabilities` dictionary by class name (`grass`, `dirt`, `gravel`, `rock`, `asphalt`) before aggregating—never concatenate raw index vectors directly.
+2. **Class-Name Probability Alignment:** Align every model's `probabilities` dictionary by class name (`grass`, `gravel`, `hard_surface`, `mulch`) before aggregating—never concatenate raw index vectors directly.
 3. **Probability Calibration:** Ensure SVM has valid probability outputs (`probability=True` or `CalibratedClassifierCV` fitted on Train/CV) and inspect CNN/ML calibration on Validation before Soft Voting.
 4. **Candidate Methods (do not pre-select winner):**
    - `hard_voting`: majority class vote across component models (with deterministic tie-breaking).
