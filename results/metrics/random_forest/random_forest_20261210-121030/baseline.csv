@@ -1,0 +1,2 @@
+n_estimators,max_depth,min_samples_split,train_accuracy,train_macro_f1,val_accuracy,val_macro_f1,fit_seconds,val_predict_seconds
+100,,2,0.9963666666666666,0.9972616295470089,0.8919247115968427,0.8355433855488678,10.115357021000818,0.6190220650023548
