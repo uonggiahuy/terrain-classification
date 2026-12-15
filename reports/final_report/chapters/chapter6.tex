@@ -6,13 +6,13 @@ Các chỉ số ở Chương 5 đo từng patch riêng lẻ. Chương này kiể
 \section{Thiết lập}
 \subsection{Nền tảng và thu ảnh}
 \begin{itemize}
-    \item \textbf{Nền tảng:} Gazebo Fortress, ROS 2 Humble, robot TurtleBot 4 và bộ điều hướng Nav2 \cite{macenski2020}.
+    \item \textbf{Nền tảng:} Gazebo Fortress \cite{koenig2004}, ROS 2 Humble \cite{macenski2022}, robot TurtleBot 4 và bộ điều hướng Nav2 \cite{macenski2020}.
     \item \textbf{Môi trường:} ba khu vực $10 \times 10$ m, mỗi khu vực có đủ bốn loại địa hình. Texture được ghép từ các patch RUGD thuộc tập Test.
     \item \textbf{Mặt đất:} có độ cao thay đổi, chênh lệch 35 cm ở đường cứng và trời tối, 49 cm ở lối sỏi. Cỏ và mulch gồ ghề hơn sỏi và mặt cứng. Bề mặt này dùng cho cả hiển thị lẫn va chạm, nên robot thực sự lăn trên địa hình.
     \item \textbf{Camera:} ảnh $320 \times 240$, góc nhìn ngang khoảng $72^\circ$, đặt ngang ở độ cao 0,24 m, giống camera của TurtleBot 4.
     \item \textbf{Thu ảnh:} camera được dịch chuyển qua lưới $10 \times 10$ vị trí cách nhau 1 m và bám theo mặt đất; mỗi vị trí chụp 4 hướng, tổng cộng 400 ảnh cho mỗi khu vực.
 \end{itemize}
-Ảnh được thu trước khi robot chạy. Vì vậy thí nghiệm đánh giá bản đồ tạo sẵn, không phải nhận diện thời gian thực.
+Ảnh được thu trước khi robot chạy. Vì vậy thí nghiệm đánh giá bản đồ tạo sẵn, không phải nhận diện thời gian thực. Phần nhận diện trong lúc robot chạy được thử riêng ở Mục~\ref{sec:sim_realtime}.
 
 \subsection{Ba kịch bản}
 \begin{table}[H]
@@ -63,7 +63,23 @@ Trời tối & hard\_surface & Yếu & Đường thẳng bị mulch chặn, ph�
     \item Ô thuộc lớp được phép là đi được; các lớp khác và ô chưa quan sát bị chặn. Trong thí nghiệm này, mọi ô đều được quan sát.
 \end{enumerate}
 Trong cùng một kịch bản, các mô hình dùng chung ảnh, bộ lập đường và bộ điều khiển. Khác biệt duy nhất là bản đồ. Bản đồ chuẩn được tạo từ thiết kế của khu vực và dùng làm mốc so sánh.
-\ghichu{Vẽ sơ đồ bốn bước trên.}
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners, align=center, text width=3.1cm, minimum height=1.9cm, font=\small, fill=blue!6},
+  arr/.style={->, thick}]
+\node[box] (a) at (0,0) {\textbf{1. Cắt patch}\\18 patch $64\times64$ từ phần dưới ảnh (mặt đất cách camera 0,45--1,35 m)};
+\node[box] (b) at (4.1,0) {\textbf{2. Dự đoán}\\lớp địa hình của từng patch bằng 5 mô hình (không huấn luyện lại)};
+\node[box] (c) at (8.2,0) {\textbf{3. Chiếu xuống đất}\\mỗi ô 0,25 m nhận lớp có nhiều phiếu nhất};
+\node[box] (d) at (12.3,0) {\textbf{4. Bản đồ địa hình}\\lớp được phép: đi được; lớp khác: bị chặn; đưa cho Nav2};
+\draw[arr] (a) -- (b);
+\draw[arr] (b) -- (c);
+\draw[arr] (c) -- (d);
+\end{tikzpicture}}
+\caption{Quy trình tạo bản đồ địa hình từ ảnh camera mô phỏng}
+\label{fig:sim_pipeline}
+\end{figure}
 
 \section{Chất lượng bản đồ}
 Hai loại lỗi ảnh hưởng trực tiếp đến robot là \textit{mở nhầm} (ô cấm bị coi là đi được, gây nguy hiểm) và \textit{chặn nhầm} (ô được phép bị coi là cấm, làm hẹp đường).
@@ -134,43 +150,6 @@ Hai loại lỗi ảnh hưởng trực tiếp đến robot là \textit{mở nh�
 \section{Kết quả điều hướng}
 Nav2 dùng cấu hình gốc của TurtleBot 4, giống nhau cho mọi bản đồ; các lớp dữ liệu laser được tắt để bản đồ địa hình là nguồn thông tin duy nhất. Mỗi bản đồ được chạy 5 lượt, tổng cộng 90 lượt. Một lượt được tính là đến đích khi Nav2 báo thành công và robot cách B không quá 0,5 m. Robot bị tính là vào vùng cấm nếu tâm robot nằm trên ô bị cấm theo bản đồ chuẩn, không theo bản đồ của mô hình.
 
-\begin{table}[H]
-\centering
-\caption{Kết quả điều hướng từ A đến B}
-\label{tab:sim_nav}
-\small
-\setlength{\tabcolsep}{4.5pt}
-\begin{tabular}{llcccc}
-\toprule
-\textbf{Kịch bản} & \textbf{Bản đồ} & \textbf{Đến đích} & \textbf{Vào vùng cấm} & \textbf{Quãng đường (m)} & \textbf{Thời gian (s)} \\
-\midrule
-\multirow{6}{*}{Đường cứng} & Bản đồ chuẩn & 5/5 & 0/5 & 11,40 & 47,1 \\
- & KNN & 5/5 & 0/5 & 11,43 & 47,4 \\
- & SVM & 5/5 & 0/5 & 11,42 & 47,2 \\
- & Random Forest & 5/5 & 0/5 & 11,40 & 47,3 \\
- & CNN & 5/5 & 0/5 & 11,40 & 47,3 \\
- & Ensemble & 5/5 & 0/5 & 11,40 & 47,0 \\
-\midrule
-\multirow{6}{*}{Lối sỏi} & Bản đồ chuẩn & 5/5 & 0/5 & 12,57 & 51,5 \\
- & KNN & 5/5 & 0/5 & 12,62 & 51,8 \\
- & SVM & 5/5 & 0/5 & 12,10 & 50,0 \\
- & Random Forest & 5/5 & 0/5 & 11,94 & 51,3 \\
- & CNN & 5/5 & 0/5 & 12,49 & 51,1 \\
- & Ensemble & 5/5 & 0/5 & 12,48 & 51,1 \\
-\midrule
-\multirow{6}{*}{Trời tối} & Bản đồ chuẩn & 5/5 & 0/5 & 12,61 & 51,6 \\
- & KNN & 5/5 & 0/5 & 12,37 & 50,0 \\
- & SVM & 5/5 & 0/5 & 12,48 & 50,9 \\
- & Random Forest & 5/5 & 0/5 & 12,44 & 50,1 \\
- & CNN & 5/5 & 0/5 & 12,54 & 50,4 \\
- & Ensemble & 5/5 & 0/5 & 12,65 & 51,7 \\
-\bottomrule
-\end{tabular}
-
-\smallskip
-{\small Quãng đường và thời gian là trung bình của 5 lượt, theo thời gian mô phỏng.}
-\end{table}
-
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figures/sim_trajectories.png}
@@ -178,14 +157,14 @@ Nav2 dùng cấu hình gốc của TurtleBot 4, giống nhau cho mọi bản đ�
 \label{fig:sim_trajectories}
 \end{figure}
 
-Cả 90 lượt đều đến đích và không lượt nào đi vào vùng cấm. Một lượt của Random Forest ở lối sỏi mất 60,3 s, so với 48,6--49,6 s ở bốn lượt còn lại: Nav2 báo robot không tiến lên được, tự lập lại đường rồi đến đích.
+Cả 90 lượt (6 bản đồ $\times$ 3 kịch bản $\times$ 5 lượt) đều đến đích và không lượt nào đi vào vùng cấm. Quãng đường trung bình của 5 lượt (theo thời gian mô phỏng) chỉ chênh nhau 0,03 m ở đường cứng (11,40--11,43 m), 0,68 m ở lối sỏi (11,94--12,62 m) và 0,28 m ở trời tối (12,37--12,65 m), nên các mô hình gần như không khác nhau về điều hướng. Một lượt của Random Forest ở lối sỏi mất 60,3 s, so với 48,6--49,6 s ở bốn lượt còn lại: Nav2 báo robot không tiến lên được, tự lập lại đường rồi đến đích.
 
 \section{Thảo luận}
 \textbf{Kết quả điều hướng không phân biệt được các mô hình.} Sai số của các bản đồ chưa đủ lớn để cắt đứt lối đi hoặc mở ra một đường tắt qua vùng cấm. Vì vậy, thí nghiệm chưa cho thấy mô hình nào giúp robot di chuyển tốt hơn; khác biệt giữa các mô hình nằm ở chất lượng bản đồ.
 
 \textbf{Accuracy thấp không đồng nghĩa với điều hướng kém.} Ở kịch bản trời tối, accuracy của bản đồ chỉ từ 0,41 đến 0,61 nhưng robot vẫn đến đích trong mọi lượt. Sỏi và mulch đều là vùng cấm, nên nhầm hai lớp này với nhau không làm thay đổi đường đi. Ngược lại, ở lối sỏi, cùng kiểu nhầm đó làm hẹp đường. Lỗi có ảnh hưởng hay không phụ thuộc vào việc nó có đổi trạng thái được đi hoặc bị cấm của ô đó.
 
-\textbf{Thứ hạng trên RUGD không giữ nguyên trong mô phỏng.} Ensemble đứng đầu trên tập Test nhưng có mIoU thấp nhất ở kịch bản trời tối. CNN nhầm sỏi thành mulch với độ tin cậy cao, nên khoảng 96\% patch được quyết định ngay bởi CNN mà không hỏi SVM và Random Forest. Trong khi đó, hai mô hình này nhận đúng sỏi nhiều hơn CNN. Điều này cho thấy ngưỡng tin cậy chọn trên Validation có thể không còn phù hợp khi điều kiện ánh sáng thay đổi.
+\textbf{Thứ hạng trên RUGD không giữ nguyên trong mô phỏng.} Ensemble đứng đầu trên tập Test nhưng có mIoU thấp nhất ở kịch bản trời tối. Ở kịch bản này, Recall mức patch của \code{gravel} chỉ là 0,027 với CNN và 0,007 với Ensemble, trong khi SVM và Random Forest đạt 0,407 và 0,368. Ensemble chỉ hỏi thêm SVM và Random Forest khi độ tin cậy của CNN thấp hơn ngưỡng; nếu CNN nhầm sỏi thành mulch mà vẫn tin cậy cao thì cơ chế này không được kích hoạt. Đây mới là giả thuyết, cần kiểm chứng bằng tỷ lệ thoát sớm đo riêng trong kịch bản trời tối. Nếu đúng, ngưỡng tin cậy chọn trên Validation của RUGD không còn phù hợp khi ánh sáng thay đổi.
 
 \section{Giới hạn của thí nghiệm}
 \begin{itemize}
@@ -194,3 +173,71 @@ Cả 90 lượt đều đến đích và không lượt nào đi vào vùng cấ
     \item Texture lấy từ tập Test của RUGD, nên đây là kiểm tra hệ thống, không phải một tập kiểm thử độc lập.
     \item Mỗi bản đồ chỉ có 5 lượt và các lượt gần như trùng nhau, nên kết quả 5/5 không chứng minh tỉ lệ thành công là 100\%.
 \end{itemize}
+
+\section{Thử nghiệm thời gian thực}
+\label{sec:sim_realtime}
+Trong thí nghiệm trên, bản đồ được tạo trước khi robot chạy. Thử nghiệm bổ sung này kiểm tra trường hợp khó hơn: robot xuất phát với \textbf{bản đồ trống} và phải tự nhận dạng mặt đất trong lúc di chuyển.
+
+\textbf{Cách thực hiện.} Ba khu vực, điểm A, đích B và năm mô hình được giữ nguyên, không huấn luyện lại. Robot quay một vòng tại A để quan sát, sau đó lặp lại ba bước:
+\begin{enumerate}
+    \item Mô hình phân loại 18 patch của ảnh camera mới nhất.
+    \item Kết quả được chiếu xuống mặt đất để cập nhật bản đồ.
+    \item Robot tìm đường tới B trên bản đồ hiện có, rồi dùng Nav2 đi tới điểm xa nhất đã quan sát trên đường đó.
+\end{enumerate}
+Robot biết tọa độ của B và vị trí của mình từ mô phỏng, nhưng chỉ biết vùng nào được đi qua dự đoán của mô hình.
+
+Nhóm xây dựng một giao diện web để chọn kịch bản, mô hình, tốc độ, đích và theo dõi robot (Hình~\ref{fig:sim_gui}). Cảnh 3D ở giữa được vẽ lại chỉ để quan sát; mô hình nhận ảnh từ camera trong Gazebo, hiển thị ở góc trên bên phải.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/sim_realtime_gui.jpg}
+\caption{Giao diện thử nghiệm khi CNN dẫn đường trong kịch bản đường cứng. Trái: các lựa chọn. Giữa: robot và lớp địa hình đã nhận dạng phủ lên mặt đất. Phải: ảnh camera với dự đoán của từng patch và bản đồ đang được tạo. Dưới: các số đo trực tiếp}
+\label{fig:sim_gui}
+\end{figure}
+
+\textbf{Kết quả.} Mỗi mô hình chạy một lượt ở mỗi kịch bản, riêng CNN ở lối sỏi chạy hai lượt (Bảng~\ref{tab:sim_realtime}; Hình~\ref{fig:sim_realtime} vẽ lượt sau). Cả 16 lượt đều đến đích, và 15 lượt không đi vào vùng cấm. Lượt còn lại, KNN ở kịch bản trời tối, đi 0,29 m trong vùng cấm. Cũng ở kịch bản này, cả năm mô hình đều nhận ra vùng mulch chắn đường và đi vòng; SVM bị kẹt một lần rồi tự lùi ra và đi tiếp. Robot chỉ cần quan sát 20--28\% diện tích khu vực để đến đích.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/sim_realtime.png}
+\caption{Bản đồ robot tự tạo trong lúc chạy (màu đậm) và quỹ đạo (đường đen) từ A (chấm xanh) đến B (chấm đỏ). Màu nhạt là thiết kế của khu vực, robot không biết trước. Thời gian tính theo mô phỏng}
+\label{fig:sim_realtime}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Kết quả thử nghiệm thời gian thực}
+\label{tab:sim_realtime}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llccccc}
+\toprule
+\textbf{Kịch bản} & \textbf{Mô hình} & Đường (m) & T.gian (s) & Quan sát (\%) & Acc. & Macro-F1 \\
+\midrule
+\multirow{5}{*}{Đường cứng} & KNN & 10,96 & 57,2 & 20,8 & 0,9520 & 0,9043 \\
+ & SVM & 11,51 & 59,1 & 22,9 & 0,9699 & 0,9424 \\
+ & Random Forest & 10,83 & 59,2 & 21,1 & \textbf{0,9852} & \textbf{0,9726} \\
+ & CNN & 11,14 & 55,7 & 21,9 & 0,9088 & 0,4612 \\
+ & Ensemble & 10,94 & 59,2 & 21,9 & 0,9829 & 0,9677 \\
+\midrule
+\multirow{5}{*}{Lối sỏi} & KNN & 10,96 & 51,0 & 19,6 & 0,9363 & 0,8726 \\
+ & SVM & 11,20 & 51,8 & 20,9 & \textbf{0,9850} & \textbf{0,9744} \\
+ & Random Forest & 11,35 & 53,0 & 21,3 & 0,9296 & 0,5870 \\
+ & CNN & 11,29 & 52,8 & 21,0 & 0,9314 & 0,8627 \\
+ & Ensemble & 11,28 & 52,5 & 21,4 & 0,9503 & 0,9058 \\
+\midrule
+\multirow{5}{*}{Trời tối} & KNN & 13,51 & 66,8 & 24,1 & 0,7922 & 0,4477 \\
+ & SVM & 15,68 & 94,8 & 27,8 & \textbf{0,8719} & \textbf{0,7305} \\
+ & Random Forest & 13,49 & 64,9 & 24,5 & 0,8138 & 0,4486 \\
+ & CNN & 14,29 & 70,9 & 26,1 & 0,7608 & 0,4101 \\
+ & Ensemble & 13,42 & 64,2 & 24,4 & 0,7897 & 0,4216 \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+{\small Đường: quãng đường robot đã đi. T.gian: thời gian mô phỏng. Quan sát là phần diện tích khu vực robot đã nhìn thấy. Acc. và Macro-F1 chỉ tính trên các ô đã quan sát, nên không so trực tiếp được với Bảng~\ref{tab:sim_maps}. Macro-F1 lấy trung bình trên các lớp có trong bản đồ chuẩn hoặc bản đồ dự đoán của phần đó. CNN ở lối sỏi là trung bình của hai lượt. Số in đậm là giá trị cao nhất trong từng kịch bản.}
+\end{table}
+
+Macro-F1 thấp hơn nhiều so với accuracy ở một số trường hợp vì lớp chỉ có vài ô vẫn được tính ngang với các lớp khác. Ở đường cứng, CNN nhận nhầm 23 trong 351 ô thành \code{gravel} và \code{mulch}, hai lớp không có trong phần đã quan sát. Ở trời tối, bốn mô hình trừ SVM không nhận đúng ô \code{gravel} nào.
+
+\textbf{Giới hạn.} Các lượt này được chạy sau khi nhóm đã chỉnh cách chọn đường dựa trên những lượt thử thất bại trước đó, trên chính ba khu vực này. Với một hoặc hai lượt cho mỗi trường hợp, kết quả cho thấy hệ thống hoạt động được khi bản đồ tạo trực tiếp, nhưng chưa đủ để ước lượng tỉ lệ thành công hay so sánh các mô hình.

@@ -1,114 +1,249 @@
 \chapter{Dữ liệu và trích xuất đặc trưng}
 
 \section{Bộ dữ liệu RUGD}
-
-RUGD là bộ dữ liệu ảnh địa hình ngoài trời được thu thập bằng
-camera gắn trên robot di động \cite{wigness2019}. Dữ liệu được
-tổ chức thành các chuỗi ảnh (\textit{sequence}) ghi lại môi
-trường trong quá trình robot di chuyển. Mỗi ảnh RGB đi kèm một
-mặt nạ, trong đó từng điểm ảnh được gán nhãn theo loại bề mặt
-hoặc đối tượng tại vị trí tương ứng.
-
-Trong đề tài, ảnh RGB được dùng để tạo các vùng ảnh nhỏ
-(\textit{patch}), còn mặt nạ được dùng để xác định nhãn cho từng
-patch. Thông tin chuỗi ảnh được lưu để phục vụ việc chia dữ liệu
-thành tập huấn luyện, validation và test.
-
-% Chèn hình gồm ảnh RGB gốc và mặt nạ nhãn của cùng một khung hình.
+RUGD gồm các chuỗi ảnh ngoài trời thu bằng camera trên robot di động, mỗi ảnh RGB có mặt nạ nhãn theo từng điểm ảnh \cite{wigness2019}. Đề tài dùng ảnh RGB để tạo các patch đầu vào, dùng mặt nạ để xác định nhãn của từng patch và dùng thông tin chuỗi ảnh để chia dữ liệu.
 
 \section{Tiền xử lý dữ liệu}
 \label{sec:qua_trinh_tien_xu_ly}
 
-\subsection{Tạo patch và khảo sát dữ liệu ban đầu}
+\subsection{Tạo patch và gán nhãn}
 
-Ảnh RGB và mặt nạ nhãn được cắt theo cùng một lưới thành các
-patch $64 \times 64$ điểm ảnh. Bước cắt là 64 điểm ảnh theo
-cả hai chiều, do đó các patch trong cùng một khung hình không
-chồng lấp. Gọi $n_c$ là số điểm ảnh thuộc nhãn $c$ trong một
-patch. Nhãn chiếm ưu thế $c^\star$ và độ thuần nhất $\rho$
-được xác định theo
+Dữ liệu gốc của RUGD được gán nhãn ở cấp độ điểm ảnh. Tuy
+nhiên, một khung hình có thể chứa đồng thời nhiều loại địa
+hình khác nhau như cỏ, sỏi và nhựa đường. Việc sử dụng toàn
+bộ khung hình làm một mẫu phân loại sẽ gây khó khăn trong
+quá trình xác định nhãn. Vì vậy, mỗi ảnh được chia thành các
+vùng ảnh nhỏ (\textit{patch}) có kích thước $64 \times 64$
+điểm ảnh, mỗi patch được xem là một mẫu dữ liệu đầu vào.
+
+Ảnh RGB và mặt nạ nhãn tương ứng được cắt theo cùng một lưới
+với bước cắt 64 điểm ảnh theo cả hai chiều nhằm tránh sự
+chồng lấp giữa các patch. Nhãn của mỗi patch được xác định
+dựa trên số lượng điểm ảnh thuộc từng lớp trong mặt nạ.
+
+Gọi $n_c$ là số điểm ảnh thuộc lớp $c$ trong một patch.
+Nhãn chiếm ưu thế $c^\star$ và độ thuần nhất $\rho$ của
+patch được xác định theo công thức
 \begin{equation}
     c^\star = \arg\max_c n_c,
     \qquad
     \rho = \frac{n_{c^\star}}{64 \times 64}.
+    \label{eq:patch_purity}
 \end{equation}
-Patch được giữ lại nếu nhãn chiếm ưu thế thuộc tập nhãn đang
-xét và $\rho \geq 0{,}80$. Ngưỡng này giúp hạn chế các patch
-chứa nhiều loại bề mặt với tỷ lệ gần nhau.
 
-Bộ dữ liệu ban đầu gồm năm lớp cỏ, đất, sỏi, nền đá và nhựa
-đường. Sau khi điều chỉnh cách phân bổ chuỗi, số patch nền đá
-trong tập huấn luyện tăng từ 52 lên 8.499, còn số patch nhựa
-đường trong tập test tăng từ 16 lên 1.363. Tuy nhiên, tập
-huấn luyện vẫn có 54.917 patch cỏ và chỉ có 221 patch đất.
-Ngoài ra, toàn bộ patch nền đá trong tập huấn luyện chỉ đến
-từ một chuỗi ảnh, nên số lượng patch lớn vẫn đi kèm với độ
-đa dạng thấp theo chuỗi.
+Một patch được giữ lại khi nhãn chiếm ưu thế thuộc tập
+nhãn đang xét và độ thuần nhất đạt ít nhất $80\%$.
+Điều kiện này giúp hạn chế các mẫu nằm tại ranh giới giữa
+nhiều loại địa hình, qua đó giảm sự nhập nhằng trong quá
+trình gán nhãn.
 
-\subsection{So sánh các phương án cân bằng}
+\subsection{Khảo sát sự phân bố dữ liệu ban đầu}
 
-KNN được dùng để khảo sát ảnh hưởng của việc bổ sung hoặc
-giảm mẫu. Với bộ năm lớp, phương án bổ sung mẫu đất sử dụng
-lưới bước 32 điểm ảnh trên các khung hình thuộc tập huấn luyện,
-với tối đa bốn patch bổ sung trên mỗi khung hình. Phương án
-cân bằng tuyệt đối giữ 507 patch cho mỗi lớp. Sau đó, một bộ
-bốn lớp gồm \textit{grass}, \textit{gravel}, \textit{mulch}
-và \textit{asphalt} được khảo sát với hai cách lấy mẫu huấn
-luyện. Kết quả được trình bày trong Bảng~\ref{tab:preprocessing_comparison}.
+Ở giai đoạn đầu, năm loại địa hình được lựa chọn để khảo sát
+gồm cỏ (\textit{grass}), đất (\textit{dirt}), sỏi
+(\textit{gravel}), nền đá (\textit{rock-bed}) và nhựa đường
+(\textit{asphalt}).
+
+Do các khung hình liên tiếp trong cùng một chuỗi ảnh thường
+có nội dung tương tự nhau, dữ liệu được phân chia theo chuỗi
+ảnh ngay từ giai đoạn khảo sát. Mỗi chuỗi chỉ thuộc một
+trong ba tập Train, Validation và Test.
+
+Kết quả thống kê ban đầu cho thấy sự chênh lệch lớn về số
+lượng mẫu giữa các lớp. Đặc biệt, lớp nền đá chỉ có 52 patch
+trong tập Train nhưng lại có tới 8.499 patch trong tập
+Validation. Trong khi đó, lớp nhựa đường chỉ có 16 patch
+trong tập Test.
+
+Để cải thiện sự phân bố này, một số chuỗi ảnh được phân bổ
+lại giữa ba tập. Kết quả sau khi điều chỉnh được trình bày
+trong Bảng~\ref{tab:initial_distribution}.
 
 \begin{table}[H]
 \centering
-\caption{So sánh các phương án tiền xử lý bằng KNN trên validation}
-\label{tab:preprocessing_comparison}
-\begin{tabularx}{\textwidth}{@{}lXr@{}}
+\caption{Phân bố dữ liệu của bộ năm lớp sau khi điều chỉnh
+cách chia theo chuỗi}
+\label{tab:initial_distribution}
+\begin{tabular}{lrrr}
 \toprule
-\textbf{Bộ nhãn} & \textbf{Phương án} & \textbf{Macro-F1} \\
+\textbf{Lớp} & \textbf{Train} & \textbf{Validation}
+& \textbf{Test} \\
 \midrule
-5 lớp & Tập huấn luyện đối chứng & 0,470 \\
-5 lớp & Tăng số patch đất từ 221 lên 507 & 0,470 \\
-5 lớp & Giữ 507 patch cho mỗi lớp & 0,139 \\
+grass    & 54.917 & 20.463 & 19.719 \\
+dirt     & 221    & 43     & 111 \\
+gravel   & 12.734 & 4.080  & 9.010 \\
+rock-bed & 8.499  & 52     & 115 \\
+asphalt  & 3.021  & 1.712  & 1.363 \\
 \midrule
-4 lớp thử nghiệm & Giới hạn tối đa 12.000 patch mỗi lớp & 0,812 \\
-4 lớp thử nghiệm & Giữ toàn bộ patch hợp lệ & 0,832 \\
+\textbf{Tổng} & \textbf{79.392} & \textbf{26.350}
+& \textbf{30.318} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Mặc dù số lượng mẫu của một số lớp đã được cải thiện sau
+khi chia lại, tình trạng mất cân bằng vẫn còn đáng kể.
+Trong tập Train, số patch thuộc lớp \textit{grass} cao gấp
+khoảng 248 lần lớp \textit{dirt}. Bên cạnh đó, mặc dù lớp
+\textit{rock-bed} có 8.499 patch huấn luyện, toàn bộ số
+patch này đều được lấy từ một chuỗi ảnh. Điều này làm hạn
+chế sự đa dạng về bối cảnh của lớp nền đá và có thể ảnh
+hưởng đến khả năng tổng quát hóa của mô hình.
+
+\subsection{Thử nghiệm các phương án cân bằng dữ liệu}
+
+Trước sự chênh lệch về số lượng mẫu giữa các lớp, một số
+phương án cân bằng dữ liệu được khảo sát. KNN được sử dụng
+làm mô hình đánh giá trong giai đoạn này để so sánh ảnh
+hưởng của từng phương án thông qua chỉ số Macro-F1 trên
+tập Validation.
+
+Phương án đầu tiên là bổ sung dữ liệu cho lớp
+\textit{dirt} bằng cách giảm bước cắt từ 64 xuống 32 điểm
+ảnh trên các khung hình thuộc tập Train. Cách làm này cho
+phép khai thác thêm các vùng ảnh thỏa mãn điều kiện về độ
+thuần nhất, đưa số lượng patch đất từ 221 lên 507.
+
+Phương án tiếp theo là giảm số lượng mẫu của các lớp còn
+lại xuống bằng lớp có ít mẫu nhất. Sau khi thực hiện,
+mỗi lớp có 507 patch, tương ứng với tổng cộng 2.535 mẫu
+huấn luyện.
+
+\begin{table}[H]
+\centering
+\caption{Kết quả thử nghiệm các phương án cân bằng dữ liệu
+trên bộ năm lớp}
+\label{tab:balance_5classes}
+\begin{tabularx}{\textwidth}{@{}Xrrr@{}}
+\toprule
+\textbf{Phương án}
+& \textbf{Số mẫu Train}
+& \textbf{Accuracy}
+& \textbf{Macro-F1} \\
+\midrule
+Dữ liệu ban đầu
+& 79.392 & 0,8764 & 0,4696 \\
+
+Bổ sung patch đất
+& 79.678 & 0,8765 & 0,4695 \\
+
+Cân bằng 507 patch mỗi lớp
+& 2.535 & 0,2050 & 0,1387 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Trong thử nghiệm năm lớp, sau khi bổ sung mẫu đất, KNN vẫn
-nhận đúng 0 trong 43 patch đất trên validation. Khi giảm tất
-cả các lớp về 507 patch, Macro-F1 giảm từ khoảng $0{,}470$
-xuống $0{,}139$. Trong thử nghiệm bốn lớp, giữ toàn bộ patch
-hợp lệ cho Macro-F1 cao hơn phương án giới hạn số mẫu khoảng
-1,9 điểm phần trăm. Các điểm số được dùng để so sánh các
-phương án trong cùng bộ nhãn, vì bài toán phân loại thay đổi
-khi chuyển từ năm lớp sang bốn lớp.
+Theo Bảng~\ref{tab:balance_5classes}, việc bổ sung patch
+đất gần như không làm thay đổi kết quả phân loại. Mô hình
+vẫn chưa nhận diện đúng mẫu nào trong số 43 patch đất
+thuộc tập Validation. Một nguyên nhân có thể là các patch
+được cắt chồng lấp có mức độ tương đồng cao, khiến số lượng
+mẫu tăng nhưng sự đa dạng của dữ liệu chưa được cải thiện
+tương ứng.
 
-\subsection{Lựa chọn quy trình tiền xử lý cuối cùng}
+Đối với phương án cân bằng số lượng tuyệt đối, Macro-F1
+giảm từ $0{,}4696$ xuống $0{,}1387$. Việc loại bỏ phần lớn
+dữ liệu của các lớp phổ biến có thể làm mất nhiều thông tin
+về màu sắc và kết cấu đặc trưng của từng loại địa hình.
 
-Từ các thử nghiệm trên, quy trình cuối cùng giữ toàn bộ patch
-hợp lệ của các lớp được chọn và chia dữ liệu theo chuỗi ảnh.
-Cách này giữ được các mẫu sẵn có của những lớp phổ biến và
-phù hợp với kết quả khảo sát trên bộ bốn lớp.
+Từ kết quả trên, việc lựa chọn lại các lớp địa hình được
+xem xét nhằm cải thiện cả số lượng và sự đa dạng của dữ liệu
+huấn luyện.
 
-Trong bộ bốn lớp thử nghiệm, Recall của \textit{asphalt} trên
-test chỉ đạt $52{,}16\%$. Để xây dựng một lớp phù hợp với mục
-tiêu nhận diện bề mặt di chuyển cứng, hai nhãn
-\textit{asphalt} và \textit{concrete} được gộp thành
-\textit{hard\_surface}. Nhãn gốc vẫn được lưu để có thể phân
-tích riêng kết quả trên nhựa đường và bê tông.
-\ghichu{Dũng xác nhận căn cứ gộp lớp. Đoạn trên dùng Recall trên Test, trong khi Chương 4 quy định không dùng Test để chọn cấu hình. Nếu việc gộp thực sự dựa vào Test thì cần nêu thành hạn chế; nếu dựa vào Validation thì thay bằng số của Validation.}
+\subsection{Lựa chọn bộ nhãn cuối cùng}
 
-Bộ dữ liệu cuối cùng gồm 173.180 patch lấy từ 18 chuỗi ảnh.
-Các patch có kích thước $64 \times 64$, được cắt không chồng
-lấp, áp dụng ngưỡng thuần nhất $0{,}80$ và thuộc bốn lớp
-\textit{grass}, \textit{gravel}, \textit{hard\_surface}
-và \textit{mulch}.
+Sau khi khảo sát lại sự phân bố của các nhãn trong bộ dữ liệu
+RUGD, hai lớp \textit{dirt} và \textit{rock-bed} được loại
+khỏi tập nhãn do hạn chế về số lượng mẫu và sự đa dạng giữa
+các chuỗi ảnh. Lớp gỗ vụn (\textit{mulch}) được bổ sung do
+có số lượng mẫu tương đối lớn và xuất hiện trong nhiều chuỗi
+ảnh khác nhau.
 
-% Chèn hình gồm một số patch đại diện cho từng lớp trong bộ dữ liệu cuối cùng.
+Bộ dữ liệu thử nghiệm lúc này gồm bốn lớp
+\textit{grass}, \textit{gravel}, \textit{mulch} và
+\textit{asphalt}. Để tiếp tục đánh giá ảnh hưởng của sự
+mất cân bằng, hai phương án lấy mẫu được so sánh trên cùng
+bộ dữ liệu, gồm giữ toàn bộ các patch hợp lệ và giới hạn
+tối đa 12.000 patch cho mỗi lớp trong tập Train.
 
-\section{Chia dữ liệu và tránh rò rỉ}
+\begin{table}[H]
+\centering
+\caption{So sánh hai phương án lấy mẫu trên bộ bốn lớp
+thử nghiệm bằng KNN}
+\label{tab:preprocessing_comparison}
+\begin{tabularx}{\textwidth}{@{}Xrrr@{}}
+\toprule
+\textbf{Phương án}
+& \textbf{Số mẫu Train}
+& \textbf{Accuracy}
+& \textbf{Macro-F1} \\
+\midrule
+Giới hạn 12.000 patch mỗi lớp
+& 39.021 & 0,8599 & 0,8124 \\
 
-Các khung hình liên tiếp trong một chuỗi rất giống nhau. Vì vậy dữ liệu được chia theo chuỗi: mỗi chuỗi chỉ thuộc đúng một tập. Kiểm tra cho thấy không có chuỗi hay khung hình nào xuất hiện ở nhiều hơn một tập.
+Giữ toàn bộ patch hợp lệ
+& 100.265 & \textbf{0,8861} & \textbf{0,8318} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Kết quả trên tập Validation cho thấy phương án giữ toàn bộ
+patch hợp lệ đạt Accuracy cao hơn 2,62 điểm phần trăm và
+Macro-F1 cao hơn 1,94 điểm phần trăm so với phương án giới
+hạn số lượng mẫu. Vì vậy, toàn bộ các patch đáp ứng điều
+kiện về độ thuần nhất được giữ lại trong các bước xử lý
+tiếp theo.
+
+Tuy nhiên, khi đánh giá trên tập Test, Recall của lớp
+\textit{asphalt} chỉ đạt $52{,}16\%$. Xét theo mục tiêu
+nhận diện địa hình phục vụ quá trình di chuyển của robot,
+nhựa đường và bê tông đều thuộc loại bề mặt cứng. Do đó,
+hai nhãn \textit{asphalt} và \textit{concrete} được gộp
+thành một lớp chung là \textit{hard\_surface}, qua đó bổ
+sung thêm các mẫu bề mặt cứng có đặc điểm hình ảnh khác nhau.
+
+\begin{table}[H]
+\centering
+\caption{Quy ước các lớp địa hình sau tiền xử lý}
+\label{tab:label_mapping}
+\begin{tabular}{lll}
+\toprule
+\textbf{Nhãn sử dụng}
+& \textbf{Nhãn gốc RUGD}
+& \textbf{Ý nghĩa} \\
+\midrule
+grass & grass & Bề mặt cỏ \\
+gravel & gravel & Bề mặt sỏi \\
+hard\_surface & asphalt, concrete & Bề mặt cứng \\
+mulch & mulch & Bề mặt phủ gỗ vụn \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Quy trình tiền xử lý cuối cùng sử dụng patch kích thước
+$64 \times 64$ điểm ảnh, bước cắt 64 điểm ảnh và ngưỡng
+thuần nhất $80\%$. Các patch hợp lệ thuộc bốn lớp trong
+Bảng~\ref{tab:label_mapping} được giữ lại để xây dựng
+bộ dữ liệu dùng chung cho các mô hình phân loại.
+
+Việc tham khảo kết quả Test trong quá trình điều chỉnh bộ
+nhãn là một hạn chế của quy trình thực nghiệm, do tập Test
+đã có ảnh hưởng gián tiếp đến quyết định xây dựng bộ dữ liệu
+cuối cùng.
+
+\section{Phân chia và phân bố dữ liệu sau tiền xử lý}
+\label{sec:data_split}
+
+Sau quá trình tiền xử lý, bộ dữ liệu thu được gồm 173.180
+patch thuộc 18 chuỗi ảnh. Cách phân chia theo chuỗi được
+duy trì để hạn chế hiện tượng rò rỉ dữ liệu giữa các tập.
+Cụ thể, 11 chuỗi được sử dụng cho tập Train, 3 chuỗi cho
+tập Validation và 4 chuỗi cho tập Test.
+
+Kết quả kiểm tra cho thấy không có chuỗi ảnh hoặc khung hình
+nào xuất hiện đồng thời trong nhiều tập. Cách phân chia này
+cho phép đánh giá khả năng nhận diện địa hình của mô hình
+trên các chuỗi ảnh chưa xuất hiện trong quá trình huấn luyện.
 
 \begin{table}[H]
 \centering
@@ -116,35 +251,50 @@ Các khung hình liên tiếp trong một chuỗi rất giống nhau. Vì vậy 
 \label{tab:data_split}
 \begin{tabular}{lrrrr}
 \toprule
-\textbf{Lớp} & \textbf{Train} & \textbf{Validation} & \textbf{Test} & \textbf{Tổng} \\
+\textbf{Lớp} & \textbf{Train} & \textbf{Validation}
+& \textbf{Test} & \textbf{Tổng} \\
 \midrule
 grass & 54.917 & 20.463 & 19.719 & 95.099 \\
 gravel & 12.734 & 4.080 & 9.010 & 25.824 \\
 hard\_surface & 5.187 & 1.864 & 1.364 & 8.415 \\
 mulch & 29.593 & 6.533 & 7.716 & 43.842 \\
 \midrule
-\textbf{Tổng} & 102.431 & 32.940 & 37.809 & 173.180 \\
+\textbf{Tổng} & \textbf{102.431} & \textbf{32.940}
+& \textbf{37.809} & \textbf{173.180} \\
+Tỷ lệ (\%) & 59,15 & 19,02 & 21,83 & 100 \\
 Số chuỗi & 11 & 3 & 4 & 18 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Trong tập huấn luyện, \textit{grass} chiếm khoảng $53{,}6\%$
-số patch, còn \textit{hard\_surface} chiếm khoảng $5{,}1\%$.
-Sự chênh lệch này là cơ sở để khảo sát phương án dùng trọng
-số lớp ở các mô hình có hỗ trợ trong quá trình huấn luyện.
-Macro-F1 được dùng làm chỉ số chính khi chọn cấu hình, vì mỗi
-lớp đóng góp như nhau vào chỉ số này. Recall được báo cáo
-riêng theo từng lớp để theo dõi khả năng nhận diện các bề mặt
-có ít mẫu.
+Từ Bảng~\ref{tab:data_split}, có thể thấy sự chênh lệch
+về số lượng mẫu giữa các lớp đã giảm so với bộ dữ liệu
+ban đầu. Trong tập Train, tỷ lệ giữa lớp có nhiều mẫu nhất
+và lớp có ít mẫu nhất giảm từ khoảng 248 lần xuống còn
+10,6 lần sau khi điều chỉnh bộ nhãn.
 
-Trong 1.364 patch \textit{hard\_surface} của tập test, có
-1.363 patch \textit{asphalt} và một patch \textit{concrete}.
-Vì vậy, kết quả test của lớp gộp chủ yếu phản ánh khả năng nhận
-diện nhựa đường. Số mẫu bê tông trong tập test quá ít để đánh
-giá đáng tin cậy khả năng nhận diện riêng bề mặt này.
+Dù vậy, dữ liệu vẫn chưa cân bằng hoàn toàn. Lớp
+\textit{grass} chiếm khoảng $53{,}6\%$ tổng số mẫu huấn
+luyện, trong khi lớp \textit{hard\_surface} chỉ chiếm
+khoảng $5{,}1\%$. Dựa trên kết quả khảo sát ở mục trước,
+việc giữ lại sự đa dạng của các mẫu huấn luyện được ưu tiên
+hơn việc cân bằng tuyệt đối về số lượng. Ảnh hưởng của sự
+mất cân bằng được xem xét thêm trong quá trình huấn luyện
+thông qua trọng số lớp đối với các mô hình phù hợp và việc
+sử dụng Macro-F1 làm tiêu chí đánh giá chính.
+
+Ngoài ra, trong 1.364 patch thuộc lớp \textit{hard\_surface}
+của tập Test, có 1.363 patch nhựa đường và chỉ một patch
+bê tông. Do đó, kết quả đánh giá của lớp này chủ yếu phản
+ánh khả năng nhận diện bề mặt nhựa đường.
+
+Bộ dữ liệu sau khi hoàn thiện được sử dụng thống nhất cho
+KNN, SVM, Random Forest và CNN. Các mô hình sử dụng cùng
+hệ nhãn và cùng cách phân chia dữ liệu nhằm đảm bảo tính
+nhất quán khi so sánh kết quả thực nghiệm.
 
 \section{Trích xuất đặc trưng}
+Mỗi patch được biểu diễn bằng véc-tơ ghép của ba nhóm đặc trưng đã nêu ở Chương~2, với cấu hình như Bảng~\ref{tab:features}.
 
 \begin{table}[H]
 \centering
@@ -163,4 +313,4 @@ HOG & 9 hướng, cell $8 \times 8$, block $2 \times 2$, L2-Hys & 1.764 \\
 \end{tabularx}
 \end{table}
 
-KNN, SVM và Random Forest dùng vector 1.822 chiều này. CNN nhận trực tiếp ảnh RGB.
+HOG chiếm phần lớn số chiều (1.764 trên 1.822), nên khoảng cách giữa hai véc-tơ có thể bị HOG chi phối nếu không chuẩn hóa. Cách chuẩn hóa được chọn riêng cho từng mô hình (Chương~4). CNN không dùng các đặc trưng này mà nhận trực tiếp ảnh RGB.

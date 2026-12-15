@@ -1,921 +1,410 @@
 \chapter{Phương pháp và huấn luyện mô hình}
 
 \section{Quy trình chung}
-\ghichu{Vẽ sơ đồ: ảnh RUGD $\rightarrow$ patch $\rightarrow$ hai nhánh (đặc trưng thủ công cho KNN, SVM, RF; ảnh RGB cho CNN) $\rightarrow$ đánh giá $\rightarrow$ mô phỏng.}
-Mọi mô hình tuân theo cùng một quy tắc:
-\begin{itemize}
-    \item Chỉ học tham số, kể cả bộ chuẩn hóa dữ liệu, trên tập Train.
-    \item Chọn siêu tham số theo Macro-F1 trên tập Validation.
-    \item Dùng tập Test để báo cáo, không dùng để chọn cấu hình.
-    \item Cố định seed 42 để có thể lặp lại thí nghiệm.
-\end{itemize}
+\label{sec:general_pipeline}
+Hình~\ref{fig:general_pipeline} tóm tắt quy trình của đề tài. Mọi bộ chuẩn hóa và tham số được học trên tập Train; siêu tham số của các mô hình đơn được chọn theo Macro-F1 trên tập Validation; tập Test chỉ dùng để báo cáo. Seed được cố định bằng 42.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        x=1cm,y=1cm, font=\footnotesize,
+        box/.style={draw=blue!50!black,fill=blue!5,rounded corners=2pt,align=center,inner sep=4pt,minimum height=1.05cm},
+        feat/.style={box,draw=teal!65!black,fill=teal!7},
+        ens/.style={box,draw=orange!70!black,fill=orange!10},
+        res/.style={box,draw=violet!65!black,fill=violet!8},
+        arr/.style={->,>=latex,thick,draw=black!75}
+    ]
+    % Du lieu
+    \node[box,text width=3.0cm] (rugd) at (1.7,0) {Ảnh RUGD\\18 chuỗi ảnh};
+    \node[box,text width=4.3cm] (split) at (6.95,0) {Chia theo chuỗi ảnh\\\mbox{Train / Validation / Test}};
+    \node[box,text width=3.0cm] (patch) at (12.2,0) {Cắt patch RGB\\$64\times64$, bốn lớp};
+    % Hai nhanh dau vao
+    \node[feat,text width=5.2cm] (hand) at (3.4,-2.3) {Đặc trưng thủ công\\\mbox{HSV + LBP + HOG (1.822 chiều)}};
+    \node[feat,text width=3.0cm] (rgb) at (12.2,-2.3) {Ảnh RGB\\đã chuẩn hóa};
+    % Mo hinh
+    \node[box,text width=1.7cm] (knn) at (0.9,-4.5) {KNN};
+    \node[box,text width=1.7cm] (svm) at (3.4,-4.5) {SVM};
+    \node[box,text width=1.9cm] (rf) at (6.1,-4.5) {Random\\Forest};
+    \node[box,text width=3.0cm] (cnn) at (12.2,-4.5) {CNN\\\mbox{(MSR-TerrainCNN)}};
+    \node[ens,text width=3.2cm] (ens) at (8.6,-6.7) {Adaptive Ensemble\\CNN + SVM + RF};
+    % Danh gia va mo phong
+    \node[res,text width=6.4cm] (eval) at (3.4,-9.2) {Đánh giá năm mô hình\\Chọn trên Validation, báo cáo trên Test};
+    \node[res,text width=3.6cm] (sim) at (11.9,-9.2) {Mô phỏng Gazebo\\Bản đồ địa hình và Nav2};
+    \draw[black!45,dashed,rounded corners=4pt] (-0.4,-3.65) rectangle (14.2,-7.55);
+    \node[anchor=south west,font=\footnotesize\itshape] at (-0.35,-7.5) {Các mô hình};
+    \draw[arr] (rugd) -- (split);
+    \draw[arr] (split) -- (patch);
+    \draw[arr] (patch.south) -- (rgb.north);
+    \draw[arr] (12.2,-1.1) -| (hand.north);
+    \draw[arr] (hand.south) -- ++(0,-0.35) -| (knn.north);
+    \draw[arr] (hand.south) -- (svm.north);
+    \draw[arr] (hand.south) -- ++(0,-0.35) -| (rf.north);
+    \draw[arr] (rgb) -- (cnn);
+    \draw[arr] (svm.south) |- (ens.west);
+    \draw[arr] (rf.south) -- ++(0,-0.4) -| (ens.north);
+    \draw[arr] (cnn.south) |- (ens.east);
+    \draw[arr] (3.4,-7.55) -- (eval.north);
+    \draw[arr] (eval) -- (sim);
+    \end{tikzpicture}
+    \caption{Quy trình chung từ dữ liệu RUGD đến đánh giá và mô phỏng}
+    \label{fig:general_pipeline}
+    \end{figure}
 
 \section{K-Nearest Neighbors (KNN)}
 \label{sec:knn_method}
+KNN dùng 102.431 patch Train làm tập tham chiếu. Vì KNN dựa hoàn toàn vào khoảng cách, ba nhóm HSV, LBP và HOG được chuẩn hóa L2 riêng trên từng patch trước khi ghép lại. Cách này đưa mỗi nhóm khác không về cùng độ dài 1, hạn chế việc HOG (1.764 chiều) lấn át hai nhóm còn lại.
 
-\subsection{Đặc trưng đầu vào và chuẩn hóa}
+Đề tài khảo sát $k\in\{3,5,9,15,25,35\}$ với hai cách gán trọng số \textit{uniform} và \textit{distance}, tổng cộng 12 cấu hình, đo bằng khoảng cách Euclid. Cấu hình $k=25$, \textit{uniform} đạt Macro-F1 cao nhất trên Validation (0,8202). Các cấu hình dẫn đầu chênh nhau rất ít, cho thấy kết quả không nhạy với $k$ trong khoảng này.
 
-Mỗi patch ảnh được biểu diễn bằng một véc-tơ 1.822 chiều gồm
-48 thành phần HSV, 10 thành phần LBP và 1.764 thành phần HOG.
-Trước khi tính khoảng cách, ba nhóm đặc trưng được chuẩn hóa
-L2 riêng trên từng patch. Với
-$g \in \{\mathrm{HSV}, \mathrm{LBP}, \mathrm{HOG}\}$, phép
-chuẩn hóa được thực hiện theo công thức
+\section{Support Vector Machine (SVM)}
+\label{sec:svm_method}
+Dữ liệu đi qua ba bước: chuẩn hóa \code{StandardScaler} để mỗi đặc trưng có trung bình 0 và độ lệch chuẩn 1; ánh xạ Nyström với 1.500 mẫu mốc (chỉ với kernel RBF, vì kernel đầy đủ quá tốn kém trên hơn 100.000 mẫu); và \code{LinearSVC} theo chiến lược one-vs-rest. Do dữ liệu mất cân bằng, lỗi trên lớp $c$ được nhân với trọng số
 \begin{equation}
-    \widetilde{\mathbf{x}}_g =
-    \begin{cases}
-        \dfrac{\mathbf{x}_g}{\lVert\mathbf{x}_g\rVert_2},
-        & \lVert\mathbf{x}_g\rVert_2 > 0, \\[6pt]
-        \mathbf{0}, & \lVert\mathbf{x}_g\rVert_2 = 0.
-    \end{cases}
-    \label{eq:knn_block_normalization}
+w_c=\frac{N}{K\,n_c},
+\label{eq:balanced_weight}
 \end{equation}
-Các nhóm sau chuẩn hóa được ghép lại thành véc-tơ đầu vào của
-KNN. Cách chuẩn hóa này đưa mỗi nhóm đặc trưng khác không về
-chuẩn L2 bằng 1, qua đó hạn chế ảnh hưởng của chênh lệch độ lớn
-giữa HSV, LBP và HOG khi tính khoảng cách. Phép biến đổi được
-áp dụng giống nhau cho tập Train, Validation và Test, với chuẩn
-L2 được tính riêng cho từng patch.
+trong đó $N$ là số mẫu Train, $K=4$ và $n_c$ là số mẫu của lớp $c$. Nhờ đó, sai một patch của lớp ít dữ liệu bị phạt nặng hơn.
 
-\subsection{Khảo sát siêu tham số trên tập Validation}
-
-KNN sử dụng 102.431 patch thuộc tập Train làm tập tham chiếu.
-Với một patch cần phân loại, mô hình tính khoảng cách Euclid
-giữa véc-tơ đặc trưng của patch đó và các véc-tơ trong tập
-tham chiếu, sau đó dự đoán dựa trên nhãn của $k$ láng giềng
-gần nhất.
-
-Hai siêu tham số được khảo sát gồm số láng giềng
-$k \in \{3, 5, 9, 15, 25, 35\}$ và cách gán trọng số cho
-các láng giềng. Với \textit{uniform}, các láng giềng có trọng
-số bằng nhau. Với \textit{distance}, các láng giềng gần mẫu
-cần phân loại có trọng số lớn hơn.
-
-Tổng cộng 12 cấu hình được đánh giá trên cùng tập Validation
-gồm 32.940 patch. Cấu hình $k=15$, \textit{distance} được dùng
-làm mốc đối chiếu. Tiêu chí lựa chọn là Macro-F1, trong đó
-mỗi lớp đóng góp như nhau vào điểm tổng hợp.
+Đề tài so sánh kernel tuyến tính và RBF với tổng cộng 12 cấu hình (Bảng~\ref{tab:svm_search}). Một quy tắc được đặt trước: nếu kernel tuyến tính kém RBF dưới 0,01 Macro-F1 thì chọn kernel tuyến tính vì đơn giản hơn.
 
 \begin{table}[H]
     \centering
-    \caption{Kết quả khảo sát siêu tham số KNN trên tập Validation}
-    \label{tab:knn_search}
-    \begin{tabular}{crrrr}
-        \toprule
-        \multirow{2}{*}{$k$}
-            & \multicolumn{2}{c}{\textbf{Accuracy (\%)}}
-            & \multicolumn{2}{c}{\textbf{Macro-F1 (\%)}} \\
-        \cmidrule(lr){2-3}\cmidrule(lr){4-5}
-            & \textit{uniform} & \textit{distance}
-            & \textit{uniform} & \textit{distance} \\
-        \midrule
-        3  & 87,453 & 87,423 & 81,322 & 81,286 \\
-        5  & 87,814 & 87,817 & 81,711 & 81,711 \\
-        9  & 88,009 & 88,021 & 81,967 & 81,979 \\
-        15 & 88,148 & 88,145 & 82,010 & 82,002 \\
-        25 & 88,191 & 88,191 & \textbf{82,021} & 82,016 \\
-        35 & 88,163 & 88,203 & 81,877 & 81,932 \\
-        \bottomrule
+    \caption{Macro-F1 trên Validation khi tìm siêu tham số SVM}
+    \label{tab:svm_search}
+    \begin{tabular}{llccc}
+    \toprule
+    \textbf{Kernel} & \textbf{$\gamma$} & \multicolumn{3}{c}{\textbf{$C$}} \\
+    \midrule
+    & & 0,01 & 0,1 & 1 \\
+    \cmidrule(lr){3-5}
+    Tuyến tính & -- & 0,7887 & 0,8041 & 0,8062 \\
+    \midrule
+    & & 0,1 & 1 & 10 \\
+    \cmidrule(lr){3-5}
+    RBF & $0{,}5/d$ & 0,8216 & 0,8309 & \textbf{0,8443} \\
+    RBF & $1/d$ & 0,8112 & 0,8248 & 0,8327 \\
+    RBF & $2/d$ & 0,7574 & 0,7988 & 0,8160 \\
+    \bottomrule
     \end{tabular}
-\end{table}
 
-Cấu hình $k=25$, \textit{uniform} được chọn vì đạt Macro-F1
-cao nhất trên Validation, tương ứng $82{,}021\%$. Mức tăng
-so với cấu hình mốc $k=15$, \textit{distance} là khoảng
-$0{,}019$ điểm phần trăm. Chênh lệch nhỏ cho thấy các cấu hình
-dẫn đầu có kết quả gần nhau trong phạm vi khảo sát. Thứ hạng
-được xác định theo giá trị Macro-F1 trước khi làm tròn.
-
-\subsection{Kết quả trên tập Test}
-\label{subsec:knn_test_results}
-
-Cấu hình đã chọn được đánh giá trên tập Test gồm 37.809 patch.
-Mô hình đạt Accuracy $94{,}54\%$, Macro-F1 $91{,}76\%$ và
-Balanced Accuracy $89{,}75\%$. Kết quả theo từng lớp được trình
-bày trong Bảng~\ref{tab:knn_test_report}.
-
-\begin{table}[H]
-    \centering
-    \caption{Kết quả phân loại từng lớp của KNN trên tập Test}
-    \label{tab:knn_test_report}
-    \begin{tabular}{lrrrr}
-        \toprule
-        \textbf{Lớp}
-            & \textbf{Precision (\%)}
-            & \textbf{Recall (\%)}
-            & \textbf{F1-score (\%)}
-            & \textbf{Số patch} \\
-        \midrule
-        \textit{grass}         & 97,43 & 96,70 & 97,07 & 19.719 \\
-        \textit{gravel}        & 93,11 & 93,02 & 93,07 & 9.010 \\
-        \textit{hard\_surface} & 99,61 & 75,00 & 85,57 & 1.364 \\
-        \textit{mulch}         & 88,59 & 94,27 & 91,34 & 7.716 \\
-        \midrule
-        \textbf{Trung bình macro}
-                               & \textbf{94,69}
-                               & \textbf{89,75}
-                               & \textbf{91,76}
-                               & \textbf{37.809} \\
-        \bottomrule
-    \end{tabular}
-\end{table}
+    \smallskip
+    {\small $d = 1.822$ là số chiều đặc trưng.}
+    \end{table}
 
 \begin{figure}[H]
-    \centering
-    \includegraphics[width=0.85\linewidth]{figures/knn/knn_test_confusion.pdf}
-    \caption{Ma trận nhầm lẫn của KNN trên tập Test với $k=25$
-    và trọng số đều}
-    \label{fig:knn_test_confusion}
-\end{figure}
+        \centering
+        \includegraphics[width=0.68\linewidth]{figures/svm_rbf_search.png}
+        \caption[Macro-F1 trên Validation của SVM kernel RBF]{Macro-F1 trên Validation của SVM kernel RBF theo $C$ và $\gamma$ (\textit{gamma\_factor} là hệ số nhân với $1/d$)}
+        \label{fig:svm_search}
+    \end{figure}
 
-Hình~\ref{fig:knn_test_confusion} thể hiện nhãn thực tế theo
-hàng và nhãn dự đoán theo cột. Lớp \textit{grass} có
-F1-score cao nhất, đạt $97{,}07\%$. Lớp
-\textit{hard\_surface} có Precision $99{,}61\%$, với 1.023
-trong 1.027 dự đoán thuộc lớp này là chính xác. Recall của
-lớp chỉ đạt $75{,}00\%$ vì mô hình nhận đúng 1.023 trong
-1.364 patch bề mặt cứng. Sai lệch thường gặp nhất của lớp
-này là dự đoán thành \textit{gravel}, với 326 patch, chiếm
-$23{,}90\%$ số patch bề mặt cứng trên tập Test.
-
-Trong 1.364 patch \textit{hard\_surface} trên tập Test, có
-1.363 patch \textit{asphalt} và một patch \textit{concrete}.
-Do đó, kết quả của lớp gộp chủ yếu phản ánh khả năng nhận
-diện nhựa đường. Số mẫu bê tông trên tập Test chưa đủ đa dạng để
-đánh giá riêng khả năng nhận diện loại bề mặt này.
-
-\section{SVM}
-Pipeline gồm chuẩn hóa \code{StandardScaler}, ánh xạ Nyström với 1.500 thành phần (cho kernel RBF) và bộ phân loại tuyến tính one-vs-rest có trọng số lớp.
-
-\begin{table}[H]
-\centering
-\caption{Macro-F1 trên Validation khi tìm siêu tham số SVM}
-\label{tab:svm_search}
-\begin{tabular}{llccc}
-\toprule
-\textbf{Kernel} & \textbf{$\gamma$} & \multicolumn{3}{c}{\textbf{$C$}} \\
-\midrule
- & & 0,01 & 0,1 & 1 \\
-\cmidrule(lr){3-5}
-Tuyến tính & -- & 0,7887 & 0,8041 & 0,8062 \\
-\midrule
- & & 0,1 & 1 & 10 \\
-\cmidrule(lr){3-5}
-RBF & $0{,}5/d$ & 0,8216 & 0,8309 & \textbf{0,8443} \\
-RBF & $1/d$ & 0,8112 & 0,8248 & 0,8327 \\
-RBF & $2/d$ & 0,7574 & 0,7988 & 0,8160 \\
-\bottomrule
-\end{tabular}
-
-\smallskip
-{\small $d = 1.822$ là số chiều đặc trưng.}
-\end{table}
-Cấu hình được chọn là kernel RBF, $C = 10$, $\gamma = 0{,}5/d$.
-\ghichu{Nhận xét: RBF hơn tuyến tính khoảng 0,038. Cấu hình tốt nhất nằm ở biên của lưới ($C$ lớn nhất, $\gamma$ nhỏ nhất), nên có thể còn cải thiện nếu mở rộng lưới. Có thể thêm hình \code{svm\_rbf\_search.png}.}
+Cấu hình RBF tốt nhất ($C=10$, $\gamma=0{,}5/d$) đạt 0,8443, cao hơn cấu hình tuyến tính tốt nhất (0,8062) khoảng 0,038, nên RBF được chọn. Cấu hình này nằm ở góc của lưới tìm kiếm, vì vậy kết quả có thể còn tăng nếu mở rộng lưới. SVM chỉ trả về điểm quyết định; khi đưa vào Ensemble, các điểm này được hiệu chỉnh thành xác suất.
 
 \section{Random Forest}
-Mô hình dùng 300 cây, xét $\sqrt{d}$ đặc trưng tại mỗi nút và có trọng số lớp. Hai siêu tham số được tìm là độ sâu tối đa và số mẫu tối thiểu ở lá.
+\label{sec:rf_method}
+Random Forest dùng trực tiếp véc-tơ 1.822 chiều, không cần chuẩn hóa vì mỗi nút chỉ so sánh một đặc trưng với một ngưỡng. Rừng gồm 300 cây, mỗi nút xét ngẫu nhiên 42 đặc trưng và dùng trọng số lớp như công thức~\eqref{eq:balanced_weight}. Hai siêu tham số được tìm là độ sâu tối đa và số mẫu tối thiểu ở lá, đều dùng để giới hạn độ phức tạp của cây.
 
 \begin{table}[H]
-\centering
-\caption{Macro-F1 trên Validation khi tìm siêu tham số Random Forest}
-\label{tab:rf_search}
-\begin{tabular}{lccc}
-\toprule
-\multirow{2}{*}{\textbf{Độ sâu tối đa}} & \multicolumn{3}{c}{\textbf{Số mẫu tối thiểu ở lá}} \\
-\cmidrule(lr){2-4}
- & 1 & 5 & 20 \\
-\midrule
-8 & 0,8864 & 0,8843 & 0,8884 \\
-12 & 0,8818 & 0,8836 & \textbf{0,8892} \\
-16 & 0,8734 & 0,8726 & 0,8861 \\
-Không giới hạn & 0,8466 & 0,8668 & 0,8884 \\
-\bottomrule
-\end{tabular}
-\end{table}
-Cấu hình được chọn có độ sâu tối đa 12 và tối thiểu 20 mẫu ở lá.
-\ghichu{Nhận xét về quá khớp: cây không giới hạn đạt Macro-F1 0,998 trên Train nhưng chỉ 0,847 trên Validation. Có thể thêm hình \code{rf\_search.png}.}
+    \centering
+    \caption{Macro-F1 trên Validation khi tìm siêu tham số Random Forest}
+    \label{tab:rf_search}
+    \begin{tabular}{lccc}
+    \toprule
+    \multirow{2}{*}{\textbf{Độ sâu tối đa}} & \multicolumn{3}{c}{\textbf{Số mẫu tối thiểu ở lá}} \\
+    \cmidrule(lr){2-4}
+    & 1 & 5 & 20 \\
+    \midrule
+    8 & 0,8864 & 0,8843 & 0,8884 \\
+    12 & 0,8818 & 0,8836 & \textbf{0,8892} \\
+    16 & 0,8734 & 0,8726 & 0,8861 \\
+    Không giới hạn & 0,8466 & 0,8668 & 0,8884 \\
+    \bottomrule
+    \end{tabular}
+    \end{table}
+
+\begin{figure}[H]
+        \centering
+        \includegraphics[width=0.68\linewidth]{figures/rf_search.png}
+        \caption[Macro-F1 trên Validation của Random Forest]{Macro-F1 trên Validation của Random Forest theo số mẫu tối thiểu ở lá (\textit{min\_samples\_leaf}) và độ sâu tối đa (\textit{max\_depth})}
+        \label{fig:rf_search}
+    \end{figure}
+
+Cấu hình được chọn có độ sâu tối đa 12 và tối thiểu 20 mẫu ở lá (Macro-F1 0,8892). Bảng~\ref{tab:rf_overfit} cho thấy rừng không giới hạn gần như khớp hoàn toàn với Train nhưng giảm mạnh trên Validation, một dấu hiệu quá khớp rõ rệt.
+
+\begin{table}[H]
+    \centering
+    \caption{Macro-F1 của Random Forest trước và sau khi giới hạn cây}
+    \label{tab:rf_overfit}
+    \begin{tabular}{lccc}
+    \toprule
+    \textbf{Cấu hình} & \textbf{Train} & \textbf{Validation} & \textbf{Chênh lệch} \\
+    \midrule
+    Không giới hạn độ sâu, 1 mẫu ở lá & 0,9977 & 0,8466 & 0,1511 \\
+    Độ sâu tối đa 12, 20 mẫu ở lá & 0,9450 & \textbf{0,8892} & 0,0558 \\
+    \bottomrule
+    \end{tabular}
+    \end{table}
 
 \section{Mạng nơ-ron tích chập (CNN)}
 \label{sec:cnn_method}
+CNN được huấn luyện từ đầu trên patch RGB $64\times64$, không dùng trọng số huấn luyện trước.
 
-Khác với KNN, SVM và Random Forest sử dụng các đặc trưng được trích xuất thủ công, mạng nơ-ron tích chập (Convolutional Neural Network -- CNN) học trực tiếp các biểu diễn đặc trưng từ ảnh. Trong nghiên cứu này, nhóm xây dựng CNN từ đầu, không sử dụng trọng số huấn luyện trước, nhằm phân loại các patch ảnh RGB kích thước $64\times64$ pixel thành bốn lớp: \textit{grass}, \textit{gravel}, \textit{hard\_surface} và \textit{mulch}.
-
-Quá trình phát triển CNN gồm hai hướng: khảo sát các kỹ thuật huấn luyện trên kiến trúc cơ sở, sau đó cải tiến kiến trúc trích xuất đặc trưng. Các cấu hình được lựa chọn dựa trên Macro-F1 của tập Validation; tập Test chỉ dùng để đánh giá các cấu hình đã lựa chọn. Các kết quả EXP01--EXP06 trong mục này thuộc cùng bộ dữ liệu bốn lớp và cùng phiên bản phân chia theo chuỗi ảnh (\textit{rugd\_seq\_split\_v2}).
-
-\subsection{Kiến trúc Custom CNN ban đầu}
+\subsection{Kiến trúc cơ sở và cấu hình huấn luyện}
 \label{subsec:cnn_baseline}
-
-Kiến trúc cơ sở (Custom TerrainCNN) gồm ba khối tích chập tuần tự. Mỗi khối gồm một lớp Conv2d với kernel $3\times3$, stride bằng 1, padding bằng 1, tiếp theo là Batch Normalization (BN), ReLU và Max Pooling $2\times2$ với stride bằng 2. Số kênh đặc trưng tăng lần lượt từ 32 lên 64 và 128, trong khi kích thước không gian giảm từ $64\times64$ xuống $8\times8$. Các lớp tích chập trong kiến trúc này có tham số bias.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\linewidth]{figures/cnn/CNN.pdf}
-    \caption{Kiến trúc Custom TerrainCNN gồm ba khối tích chập tuần tự.}
-    \label{fig:cnn_baseline_3d}
-\end{figure}
-
-\begin{table}[htbp]
-    \centering
-    \caption{Cấu trúc và số tham số học được của Custom TerrainCNN}
-    \label{tab:cnn_arch}
-    \small
-    \begin{tabularx}{\textwidth}{@{}lXlr@{}}
-        \toprule
-        \textbf{Tầng} & \textbf{Thành phần} & \textbf{Đầu ra} & \textbf{Tham số} \\
-        \midrule
-        Đầu vào & Ảnh RGB & $3\times64\times64$ & 0 \\
-        Khối 1 & Conv $3\times3$ (32), BN, ReLU, MaxPool & $32\times32\times32$ & \num{960} \\
-        Khối 2 & Conv $3\times3$ (64), BN, ReLU, MaxPool & $64\times16\times16$ & \num{18624} \\
-        Khối 3 & Conv $3\times3$ (128), BN, ReLU, MaxPool & $128\times8\times8$ & \num{74112} \\
-        GAP & AdaptiveAvgPool2d $(1,1)$ & $128\times1\times1$ & 0 \\
-        Làm phẳng & Flatten, Dropout 0,3 & 128 & 0 \\
-        Phân loại & Linear $128\rightarrow4$ & 4 logits & \num{516} \\
-        \midrule
-        \multicolumn{3}{l}{\textbf{Tổng số tham số học được}} & \textbf{94.212} \\
-        \bottomrule
-    \end{tabularx}
-\end{table}
-
-Lớp tích chập học các bộ lọc không gian để biểu diễn màu sắc, đường biên và kết cấu bề mặt. Batch Normalization hỗ trợ ổn định phân bố đặc trưng trung gian; ReLU tạo tính phi tuyến; Max Pooling giảm kích thước đặc trưng và chi phí tính toán của các tầng phía sau.
-
-Sau ba khối tích chập, Global Average Pooling (GAP) tổng hợp mỗi kênh đặc trưng thành một giá trị:
-\begin{equation}
-    g_c=\frac{1}{HW}\sum_{i=1}^{H}\sum_{j=1}^{W}F_{cij},
-    \qquad c=1,\ldots,128.
-    \label{eq:cnn_gap}
-\end{equation}
-Trong đó $F$ là tensor đặc trưng cuối cùng, $H=W=8$. Kết quả được làm phẳng thành vector 128 chiều, qua Dropout với xác suất 0,3 trong lúc huấn luyện, rồi qua lớp tuyến tính để tạo bốn logits. So với làm phẳng trực tiếp toàn bộ tensor $128\times8\times8$, GAP giúp giảm số tham số của đầu phân loại và hạn chế quá khớp.
-
-Toàn bộ kiến trúc có \num{94212} tham số học được (bao gồm trọng số, bias và các tham số affine của BN). Đây là mô hình cơ sở cho EXP01--EXP04. Hàm Softmax không nằm trong kiến trúc \textit{forward}; nó được áp dụng khi cần chuyển logits thành xác suất dự đoán.
-
-\subsection{Phương pháp huấn luyện}
 \label{subsec:cnn_training}
+Custom TerrainCNN gồm ba khối Conv $3\times3$ -- Batch Normalization -- ReLU -- Max Pooling với 32, 64 và 128 kênh, tiếp theo là Global Average Pooling, Dropout 0,3 và lớp tuyến tính bốn đầu ra (94.212 tham số). Ảnh được đưa về $[0,1]$ rồi chuẩn hóa theo trung bình và độ lệch chuẩn từng kênh của tập Train. Mỗi khối tích chập học các bộ lọc về đường biên và kết cấu, Max Pooling giảm một nửa kích thước không gian, còn Global Average Pooling gom mỗi kênh thành một giá trị để giảm số tham số của đầu phân loại.
 
-\subsubsection{Tiền xử lý và chuẩn hóa ảnh}
-
-Ảnh RGB được chuyển từ kiểu số nguyên trong khoảng $[0,255]$ sang tensor số thực trong khoảng $[0,1]$, theo thứ tự kênh $C\times H\times W$. Mỗi kênh được chuẩn hóa theo công thức:
-\begin{equation}
-    x'_c=\frac{x_c-\mu_c}{\sigma_c},
-    \label{eq:cnn_normalization}
-\end{equation}
-trong đó $\mu_c$ và $\sigma_c$ là trung bình và độ lệch chuẩn của kênh màu $c$, chỉ được tính từ tập Train. Cùng một bộ tham số được dùng cho cả Train, Validation và Test để tránh rò rỉ dữ liệu.
-
-\begin{table}[htbp]
-    \centering
-    \caption{Tham số chuẩn hóa RGB tính từ tập Train}
-    \label{tab:cnn_normalization}
-    \begin{tabular}{lcc}
-        \toprule
-        \textbf{Kênh} & \textbf{Trung bình} & \textbf{Độ lệch chuẩn} \\
-        \midrule
-        Red & 0,37940 & 0,20166 \\
-        Green & 0,36194 & 0,20016 \\
-        Blue & 0,35037 & 0,19628 \\
-        \bottomrule
-    \end{tabular}
-\end{table}
-% Nguồn: báo cáo kiểm tra pipeline; đối chiếu cache chuẩn hóa khi rà soát bản nộp.
-
-\subsubsection{Hàm mất mát và thuật toán tối ưu}
-
-Bài toán phân loại đa lớp sử dụng hàm Cross Entropy. Với $z_{ic}$ là logit của lớp $c$ ứng với mẫu $i$, xác suất và hàm mất mát được xác định như sau:
-\begin{align}
-    p_{ic} &= \frac{\exp(z_{ic})}{\sum_{k=1}^{4}\exp(z_{ik})},\\
-    \mathcal{L}_{\mathrm{CE}} &= -\frac{1}{N}\sum_{i=1}^{N}\log p_{i,y_i}.
-    \label{eq:cnn_ce}
-\end{align}
-Trong đó $N$ là số mẫu trong batch và $y_i$ là nhãn thực tế. Hàm mất mát \textit{CrossEntropyLoss} của PyTorch nhận trực tiếp logits và nhãn nguyên. Phép log-softmax được tính bên trong hàm mất mát, không cần thêm lớp Softmax trước khi tính loss.
-
-Thuật toán Adam được sử dụng để cập nhật các tham số mạng bằng gradient tính từ lan truyền ngược. Gọi $g_t=\nabla_{\theta}\mathcal{L}_t$ là gradient tại bước $t$, Adam duy trì các ước lượng moment bậc nhất và bậc hai:
-\begin{align}
-    m_t &= \beta_1m_{t-1}+(1-\beta_1)g_t,\\
-    v_t &= \beta_2v_{t-1}+(1-\beta_2)g_t^2,\\
-    \widehat m_t &= \frac{m_t}{1-\beta_1^t},\qquad
-    \widehat v_t = \frac{v_t}{1-\beta_2^t},\\
-    \theta_{t+1} &= \theta_t-\alpha\frac{\widehat m_t}{\sqrt{\widehat v_t}+\varepsilon}.
-    \label{eq:cnn_adam}
-\end{align}
-Trong đó $\alpha=0{,}001$ là tốc độ học, $\beta_1$ và $\beta_2$ là các hệ số trung bình động, còn $\varepsilon$ giúp ổn định phép chia. Adam điều chỉnh độ lớn bước cập nhật theo lịch sử gradient của từng tham số. Các thí nghiệm không sử dụng learning-rate scheduler hay weight decay.
-
-\subsubsection{Cấu hình và quy trình huấn luyện}
-
-\begin{table}[htbp]
-    \centering
-    \caption{Cấu hình huấn luyện chung của các thực nghiệm CNN}
-    \label{tab:cnn_training_config}
-    \begin{tabularx}{\textwidth}{@{}lX@{}}
-        \toprule
-        \textbf{Siêu tham số} & \textbf{Giá trị} \\
-        \midrule
-        Framework & PyTorch \\
-        Ảnh đầu vào & $3\times64\times64$ (RGB) \\
-        Số lớp & 4 \\
-        Optimizer & Adam \\
-        Learning rate & 0,001 \\
-        Batch size & 64 \\
-        Số epoch tối đa & 30 \\
-        Early stopping patience & 7 epoch \\
-        Dropout & 0,3 \\
-        Hàm mất mát & Cross Entropy hoặc Weighted Cross Entropy, tùy cấu hình \\
-        Weight decay & 0 \\
-        Learning-rate scheduler & Không sử dụng \\
-        Weighted sampler & Không sử dụng \\
-        Seed & 42 \\
-        Mixed Precision (AMP) & Bật \\
-        Số worker của DataLoader & 4 \\
-        Chỉ số lựa chọn checkpoint & Validation Macro-F1 \\
-        \bottomrule
-    \end{tabularx}
-\end{table}
-
-Mỗi epoch gồm một lượt huấn luyện trên toàn bộ tập Train và một lượt đánh giá trên tập Validation. Trong pha huấn luyện, các batch được đưa qua mạng để tính logits, loss, gradient và cập nhật tham số bằng Adam. AMP được bật trong quá trình huấn luyện trên GPU. Trong pha Validation, mô hình chuyển sang chế độ đánh giá, không cập nhật trọng số và không áp dụng tăng cường dữ liệu ngẫu nhiên.
-
-Macro-F1 được dùng để lựa chọn mô hình vì chỉ số này lấy trung bình F1 của bốn lớp với trọng số bằng nhau, phù hợp hơn Accuracy khi số mẫu giữa các lớp chênh lệch lớn:
-\begin{equation}
-    F_{1,\mathrm{macro}}=\frac{1}{4}\sum_{c=1}^{4}F_{1,c}.
-\end{equation}
-Checkpoint tốt nhất được lưu mỗi khi Validation Macro-F1 tăng. Nếu chỉ số này không cải thiện trong bảy epoch liên tiếp, quá trình huấn luyện dừng sớm. Trọng số tại epoch tốt nhất, không phải epoch cuối cùng, được sử dụng cho các bước đánh giá sau đó.
-
+Mô hình được huấn luyện bằng Cross Entropy và Adam Optimization\cite{kingma2015}. Sau mỗi epoch, mô hình được đánh giá trên Validation; trọng số tại epoch có Macro-F1 cao nhất, không phải epoch cuối, được giữ lại.
 
 \begin{figure}[H]
-    \centering
-    \begin{tikzpicture}[
-        >=stealth,
-        font=\small,
-        cnnbox/.style={
-            draw=blue!55!black,
-            fill=blue!5,
-            rounded corners=2pt,
-            align=center,
-            minimum height=1.4cm,
-            text width=3.8cm,
-            inner sep=4pt
-        },
-        cnnval/.style={
-            draw=teal!65!black,
-            fill=teal!7,
-            rounded corners=2pt,
-            align=center,
-            minimum height=1.4cm,
-            text width=3.8cm,
-            inner sep=4pt
-        },
-        cnnarr/.style={
-            ->,
-            thick,
-            draw=black!70
-        }
-    ]
-
-        % Cot huan luyen
-        \node[cnnbox] (train) at (0,0)
-            {Tập Train\\Tiền xử lý / augmentation};
-
-        \node[cnnbox] (forward) at (0,-2.2)
-            {Forward propagation\\CNN $\rightarrow$ logits};
-
-        \node[cnnbox] (loss) at (0,-4.4)
-            {Cross Entropy\\Logits và nhãn thực tế};
-
-        \node[cnnbox] (back) at (0,-6.6)
-            {Backpropagation\\Cập nhật bằng Adam};
-
-        % Cot danh gia Validation
-        \node[cnnval] (val) at (7,-6.6)
-            {Đánh giá Validation\\Loss, Accuracy, Macro-F1};
-
-        \node[cnnval] (best) at (7,-4.4)
-            {Macro-F1 cải thiện?\\Có: lưu best checkpoint};
-
-        \node[cnnval] (stop) at (7,-2.2)
-            {Đủ 30 epoch hoặc\\7 epoch không cải thiện?};
-
-        \node[cnnval,fill=green!10] (end) at (7,0)
-            {Khôi phục checkpoint\\tốt nhất};
-
-        % Luong huan luyen
-        \draw[cnnarr] (train) -- (forward);
-        \draw[cnnarr] (forward) -- (loss);
-        \draw[cnnarr] (loss) -- (back);
-
-        % Chuyen sang Validation
-        \draw[cnnarr] (back) --
-            node[below,font=\scriptsize]
-            {Hết epoch} (val);
-
-        % Luong Validation
-        \draw[cnnarr] (val) -- (best);
-        \draw[cnnarr] (best) -- (stop);
-
-        \draw[cnnarr] (stop) --
-            node[right,font=\scriptsize]
-            {Có} (end);
-
-        % Bat dau epoch moi
-        \draw[cnnarr] (stop.west) --
-            node[above,font=\scriptsize]
-            {Không: epoch mới} (forward.east);
-
-        % Chuyen sang batch tiep theo
-        \draw[cnnarr,dashed]
-            (back.west) -- (-3,-6.6) --
-            node[left,font=\scriptsize,rotate=90,anchor=south]
-            {Batch tiếp} (-3,-2.2) --
-            (forward.west);
-
-    \end{tikzpicture}
-
-    \caption{Quy trình huấn luyện, đánh giá Validation
-    và lựa chọn checkpoint CNN.}
-    \label{fig:cnn_training_pipeline}
-\end{figure}
-
-\FloatBarrier
-
-
-\subsection{Khảo sát các kỹ thuật cải thiện quá trình huấn luyện}
-\label{subsec:cnn_training_experiments}
-
-Do dữ liệu địa hình mất cân bằng giữa các lớp và kết cấu bề mặt thay đổi theo góc nhìn, ánh sáng, nhóm khảo sát hai kỹ thuật: Weighted Cross Entropy và Data Augmentation. Mục tiêu là tìm cấu hình huấn luyện phù hợp trước khi thay đổi kiến trúc mạng.
-
-\subsubsection{Weighted Cross Entropy}
-
-Hàm mất mát có trọng số tăng mức đóng góp của các mẫu thuộc lớp ít dữ liệu. Với $n_c$ là số mẫu lớp $c$ trong tập Train, trọng số được tính theo nghịch đảo căn bậc hai của tần suất lớp và chuẩn hóa để trung bình bốn trọng số bằng 1:
-\begin{equation}
-    w_c=\frac{n_c^{-1/2}}{\frac{1}{4}\sum_{k=1}^{4}n_k^{-1/2}}.
-    \label{eq:cnn_classweight}
-\end{equation}
-Cách chọn này giảm mức chênh lệch trọng số so với sử dụng trực tiếp nghịch đảo tần suất. Với phép lấy trung bình có trọng số theo mẫu của CrossEntropyLoss trong PyTorch, hàm mất mát là:
-\begin{equation}
-    \mathcal{L}_{\mathrm{WCE}}=
-    -\frac{\sum_{i=1}^{N}w_{y_i}\log p_{i,y_i}}{\sum_{i=1}^{N}w_{y_i}}.
-    \label{eq:cnn_wce}
-\end{equation}
-
-\begin{table}[htbp]
-    \centering
-    \caption{Trọng số lớp sử dụng trong Weighted Cross Entropy}
-    \label{tab:cnn_class_weights}
-    \begin{tabular}{lc}
-        \toprule
-        \textbf{Lớp địa hình} & \textbf{Trọng số} \\
-        \midrule
-        \textit{grass} & 0,5200 \\
-        \textit{gravel} & 1,0798 \\
-        \textit{hard\_surface} & 1,6919 \\
-        \textit{mulch} & 0,7083 \\
-        \bottomrule
-    \end{tabular}
-\end{table}
-% Nguồn trọng số: báo cáo kiểm tra pipeline trên Train Full; rà soát với artifact cục bộ.
-
-Hard Surface có trọng số lớn nhất, trong khi Grass có trọng số thấp nhất. Weighted Loss không làm thay đổi số lượng mẫu hay phân bố lớp trong DataLoader; nó thay đổi mức phạt của các lỗi phân loại. Kỹ thuật này được khảo sát tại EXP02 và EXP04.
-
-\subsubsection{Data Augmentation}
-
-Data Augmentation tạo các biến thể ngẫu nhiên của ảnh trong quá trình huấn luyện nhằm tăng tính đa dạng của dữ liệu, đồng thời giữ nguyên nhãn địa hình. Các biến đổi được cấu hình như Bảng~\ref{tab:cnn_augmentation}.
-
-\begin{table}[htbp]
-    \centering
-    \caption{Các phép biến đổi dùng trong Data Augmentation}
-    \label{tab:cnn_augmentation}
-    \begin{tabularx}{\textwidth}{@{}lX@{}}
-        \toprule
-        \textbf{Phép biến đổi} & \textbf{Cấu hình} \\
-        \midrule
-        Lật ngang ngẫu nhiên & Xác suất 0,5 \\
-        Xoay ngẫu nhiên & Góc trong khoảng $[-10^\circ,10^\circ]$ \\
-        Reflect padding & 6 pixel \\
-        Color Jitter & Brightness, Contrast, Saturation: 0,15; Hue: 0,02 \\
-        Gaussian Blur & Xác suất 0,15; kernel $3\times3$; $\sigma\in[0{,}1;1{,}0]$ \\
-        \bottomrule
-    \end{tabularx}
-\end{table}
-
-Tăng cường dữ liệu chỉ được áp dụng trên tập Train. Tập Validation và Test không trải qua các phép biến đổi ngẫu nhiên, nhờ đó các cấu hình được so sánh trên cùng điều kiện đánh giá.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.8\linewidth]{figures/cnn/data_augmentation.png}
-    \caption{Minh họa tăng cường dữ liệu trên các patch địa hình của tập Train.}
-    \label{fig:cnn_augmentation_examples}
-\end{figure}
-
-
-\subsubsection{Thiết kế và kết quả thực nghiệm EXP01--EXP04}
-
-Bốn cấu hình được huấn luyện trên cùng kiến trúc Custom CNN, cùng tập dữ liệu bốn lớp, cùng phép chia Train/Validation và cùng cấu hình tối ưu. Chỉ thay đổi việc sử dụng Weighted Loss và Data Augmentation.
-
-\begin{table}[htbp]
-    \centering
-    \caption{Thiết kế các thực nghiệm trên Custom CNN}
-    \label{tab:cnn_experiments}
-    \begin{tabularx}{\textwidth}{@{}lXcc@{}}
-        \toprule
-        \textbf{Mã} & \textbf{Cấu hình} & \textbf{Weighted Loss} & \textbf{Augmentation} \\
-        \midrule
-        EXP01 & Cơ sở (Baseline) & Không & Không \\
-        EXP02 & Hàm mất mát có trọng số & Có & Không \\
-        EXP03 & Tăng cường dữ liệu & Không & Có \\
-        EXP04 & Kết hợp hai kỹ thuật & Có & Có \\
-        \bottomrule
-    \end{tabularx}
-\end{table}
-
-\begin{table}[htbp]
-    \centering
-    \caption{Kết quả EXP01--EXP04 tại checkpoint tốt nhất trên Validation}
-    \label{tab:cnn_experiments_results}
-    \small
-    \begin{tabular}{@{}lrrrr@{}}
-        \toprule
-        \textbf{Mã} & \textbf{Accuracy (\%)} & \textbf{Macro-F1 (\%)} & \textbf{Bal. Acc. (\%)} & \textbf{Epoch tốt nhất} \\
-        \midrule
-        EXP01 & 88,28 & 84,57 & 82,74 & 6 \\
-        EXP02 & 89,23 & 86,07 & \textbf{87,02} & 10 \\
-        EXP03 & \textbf{90,56} & \textbf{86,08} & 85,19 & 10 \\
-        EXP04 & 89,74 & 85,87 & 86,49 & 9 \\
-        \bottomrule
-    \end{tabular}
-    \par\smallskip
-    {\footnotesize Cùng tập Validation gồm \num{32940} patch. Bal. Acc. là Balanced Accuracy.}
-\end{table}
-% Nguồn: validation_metrics.json, validation_metrics(1).json,
-% validation_metrics(2).json, validation_metrics(3).json (các run ngày 10/12/2026).
-
-\begin{figure}[htbp]
-    \centering
-    \IfFileExists{figures/cnn/exp01_exp04_learning_curves.pdf}{%
-        \includegraphics[width=\linewidth]{figures/cnn/exp01_exp04_learning_curves.pdf}%
-    }{\fbox{\parbox[c][3cm][c]{0.92\linewidth}{\centering
-        Đường cong loss và Validation Macro-F1 của EXP01--EXP04.\\[3pt]
-        \small\textit{\detokenize{figures/cnn/exp01_exp04_learning_curves.pdf}}}}}
-    \caption{Diễn biến loss và Macro-F1 của bốn cấu hình huấn luyện Custom CNN.}
-    \label{fig:cnn_exp01_exp04_curves}
-\end{figure}
-
-Kết quả trong Bảng~\ref{tab:cnn_experiments_results} cho thấy cả Weighted Loss và Data Augmentation đều cải thiện Macro-F1 so với EXP01. EXP02 đạt Balanced Accuracy cao nhất, phản ánh sự cải thiện trung bình recall giữa các lớp. Tuy nhiên, EXP03 đạt Accuracy và Macro-F1 cao nhất trong nhóm Custom CNN. Chênh lệch Macro-F1 giữa EXP03 và EXP02 chỉ khoảng 0,015 điểm phần trăm khi tính từ số liệu chưa làm tròn, do đó không đủ để khẳng định Data Augmentation luôn ưu việt hơn Weighted Loss.
-
-EXP04 kết hợp hai kỹ thuật nhưng không cải thiện Macro-F1 so với EXP03. Kết quả này cho thấy hiệu quả của các kỹ thuật huấn luyện không nhất thiết cộng dồn trong cấu hình đang xét. Theo tiêu chí lựa chọn Macro-F1 trên Validation, EXP03 được chọn làm cấu hình cơ sở cho bước cải tiến kiến trúc tiếp theo. Weighted Loss không được sử dụng trong EXP06.
-
-\subsection{Đề xuất kiến trúc Multi-Scale Residual TerrainCNN}
-\label{subsec:cnn_msr}
-
-\subsubsection{Động lực cải tiến}
-
-Mặc dù EXP03 đạt Accuracy 90,56\%, Macro-F1 mới đạt 86,08\% và Recall của lớp Hard Surface đạt 79,40\% trên Validation. Mô hình vẫn nhầm lẫn các loại địa hình có kết cấu tương đồng, đặc biệt là Gravel và Hard Surface. Đối với ứng dụng điều hướng, nhầm địa hình không phù hợp thành mặt đường cứng có thể làm sai lệch bản đồ khả năng di chuyển.
-
-Kiến trúc cơ sở sử dụng kernel $3\times3$ tại mỗi khối. Dù việc xếp chồng nhiều lớp tích chập có thể mở rộng vùng tiếp nhận, nhóm đề xuất khai thác nhiều tỷ lệ không gian ngay từ tầng đầu tiên và tăng năng lực biểu diễn bằng các khối học phần dư (residual learning). Kiến trúc cải tiến được gọi là Multi-Scale Residual TerrainCNN (MSR-TerrainCNN), gồm một MultiScaleStem và hai Residual Block.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\linewidth]{figures/cnn/msr_terraincnn.pdf}
-    \caption{Kiến trúc MSR-TerrainCNN với tích chập đa tỷ lệ và hai khối residual.}
-    \label{fig:cnn_msr_3d}
-\end{figure}
-
-\subsubsection{Khối tích chập đa tỷ lệ (MultiScaleStem)}
-
-Khối MultiScaleStem thay thế riêng khối tích chập thứ nhất của Custom CNN. Cùng một tensor RGB đầu vào $x\in\mathbf{R}^{3\times64\times64}$ được đưa qua ba nhánh tích chập song song với kernel $3\times3$, $5\times5$ và $7\times7$. Mỗi nhánh có 16 bộ lọc, stride bằng 1, padding lần lượt bằng 1, 2 và 3 để duy trì kích thước không gian; các lớp Conv2d trong MSR không sử dụng bias.
-
-\begin{figure}[htbp]
-    \centering
-    \begin{tikzpicture}[>=stealth, font=\small]
-        % Mỗi lưới là một cửa sổ trên cùng kích thước ảnh, không phải dữ liệu thực.
-        \foreach \k/\pos/\col in {3/0/blue,5/4/teal,7/8/orange} {
-            \begin{scope}[shift={(\pos,0)}]
-                \fill[black!3] (0,0) rectangle (2.24,2.24);
-                \pgfmathsetmacro{\lo}{(7-\k)*0.16}
-                \pgfmathsetmacro{\hi}{(7+\k)*0.16}
-                \fill[\col!25] (\lo,\lo) rectangle (\hi,\hi);
-                \draw[step=0.32cm,black!30,very thin] (0,0) grid (2.24,2.24);
-                \draw[\col!65!black,very thick] (\lo,\lo) rectangle (\hi,\hi);
-                \node[align=center] at (1.12,-0.52) {Kernel $\k\times\k$\\16 bộ lọc};
-            \end{scope}
-        }
-    \end{tikzpicture}
-    \caption{Minh họa vùng tiếp nhận của ba kích thước kernel trong MultiScaleStem.}
-    \label{fig:cnn_multiscale_kernels}
-\end{figure}
-
-Kernel nhỏ hướng đến các đặc trưng cục bộ, chẳng hạn đường biên hạt sỏi hoặc lá cỏ; kernel lớn hơn có vùng tiếp nhận rộng hơn, tạo điều kiện học các mẫu kết cấu ở tỷ lệ lớn hơn.
-
-Ba tensor đầu ra $F_3,F_5,F_7\in\mathbf{R}^{16\times64\times64}$ được ghép theo chiều kênh:
-\begin{equation}
-    F_{\mathrm{multi}}=\operatorname{Concat}(F_3,F_5,F_7)
-    \in\mathbf{R}^{48\times64\times64}.
-    \label{eq:cnn_multiscale}
-\end{equation}
-Sau phép ghép kênh, mạng áp dụng chung một lớp BN, ReLU và Max Pooling $2\times2$. Tensor đầu ra có kích thước $48\times32\times32$. So với khối đầu tiên của Custom CNN, số kênh tăng từ 32 lên 48 trong khi kích thước không gian đầu ra không đổi.
-
-\subsubsection{Khối học phần dư (Residual Block)}
-
-Hai khối tích chập còn lại được thay bằng hai Residual Block. Ý tưởng của residual learning là học một ánh xạ phần dư thay vì phải trực tiếp xấp xỉ toàn bộ ánh xạ mục tiêu. Nếu kích thước đầu vào và đầu ra giống nhau, dạng cơ bản của phép học phần dư là $H(x)=F(x)+x$.
-
-Trong MSR-TerrainCNN, số kênh thay đổi qua từng stage, vì vậy kết nối tắt (shortcut) sử dụng Conv $1\times1$ và BN để đưa tensor đầu vào về cùng kích thước với nhánh chính. Đặt $P(x)=\operatorname{BN}_s(\operatorname{Conv}_{1\times1}(x))$. Hai phép tích chập của nhánh chính được biểu diễn bằng:
-\begin{align}
-    F(x)&=\operatorname{BN}_2\!\left(\operatorname{Conv}_{3\times3}^{(2)}\!\left(
-    \operatorname{ReLU}\!\left(\operatorname{BN}_1(\operatorname{Conv}_{3\times3}^{(1)}(x))\right)\right)\right),\\
-    u&=\operatorname{ReLU}\left(F(x)+P(x)\right),\\
-    y&=\operatorname{MaxPool}_{2\times2}(u).
-    \label{eq:cnn_residual}
-\end{align}
-Phép cộng được thực hiện theo từng phần tử trước ReLU cuối và Max Pooling. Nhánh shortcut giúp tạo đường truyền ngắn hơn cho thông tin và gradient, hỗ trợ tối ưu khi tăng độ sâu của mạng; nó không bảo đảm loại bỏ hoàn toàn hiện tượng quá khớp hoặc tiêu biến gradient.
-
-
-\begin{figure}[H]
-    \centering
-    \resizebox{\linewidth}{!}{%
-    \begin{tikzpicture}[
-        >=stealth,
-        font=\small,
-        tensor/.style={
-            draw=blue!65!black,
-            fill=blue!8,
-            rounded corners=2pt,
-            align=center,
-            minimum height=1.1cm,
-            text width=2.5cm,
-            inner sep=4pt
-        },
-        conv/.style={
-            draw=green!45!black,
-            fill=green!10,
-            rounded corners=2pt,
-            align=center,
-            minimum height=1.1cm,
-            text width=2.5cm,
-            inner sep=4pt
-        },
-        proj/.style={
-            draw=teal!65!black,
-            fill=teal!10,
-            rounded corners=2pt,
-            align=center,
-            minimum height=1.1cm,
-            text width=3.0cm,
-            inner sep=4pt
-        },
-        pool/.style={
-            draw=orange!70!black,
-            fill=orange!13,
-            rounded corners=2pt,
-            align=center,
-            minimum height=1.1cm,
-            text width=2.4cm,
-            inner sep=4pt
-        },
-        act/.style={
-            draw=teal!65!black,
-            fill=teal!10,
-            rounded corners=2pt,
-            align=center,
-            minimum height=1.0cm,
-            text width=1.2cm,
-            inner sep=4pt
-        },
-        arr/.style={
-            ->,thick,draw=black!70
-        }
-    ]
-
-        % Dau vao
-        \node[tensor] (x) at (0,0)
-            {Đầu vào $x$\\$C_{\rm in}\times H\times W$};
-
-        % Nhanh chinh
-        \node[conv] (a) at (3.5,1.5)
-            {Conv $3\times3$\\BN + ReLU};
-
-        \node[conv] (b) at (6.9,1.5)
-            {Conv $3\times3$\\BN};
-
-        % Nhanh shortcut
-        \node[proj] (s) at (5.2,-1.5)
-            {Shortcut chiếu\\Conv $1\times1$ + BN};
-
-        % Phep cong
-        \node[
-            circle,
-            draw=teal!65!black,
-            fill=teal!10,
-            minimum size=8mm,
-            inner sep=0pt,
-            font=\large
-        ] (add) at (9.6,0) {$+$};
-
-        % ReLU va MaxPooling
-        \node[act] (r) at (11.2,0)
-            {ReLU};
-
-        \node[pool] (p) at (13.7,0)
-            {MaxPool $2\times2$\\Stride 2};
-
-        % Dau ra
-        \node[tensor,text width=2.8cm] (y) at (17.1,0)
-            {Đầu ra $y$\\$C_{\rm out}\times H/2\times W/2$};
-
-        % Ket noi nhanh chinh
-        \draw[arr]
-            (x.east) -- ++(0.4,0) |- (a.west);
-
-        \draw[arr] (a.east) -- (b.west);
-
-        \draw[arr]
-            (b.east) --
-            node[midway,above] {$F(x)$}
-            (9.6,1.5) -- (add.north);
-
-        % Ket noi nhanh shortcut
-        \draw[arr,draw=teal!70!black]
-            (x.east) -- ++(0.4,0) |- (s.west);
-
-        \draw[arr,draw=teal!70!black]
-            (s.east) --
-            node[midway,below] {$P(x)$}
-            (9.6,-1.5) -- (add.south);
-
-        % Ket noi dau ra
-        \draw[arr] (add.east) -- (r.west);
-        \draw[arr] (r.east) -- (p.west);
-        \draw[arr] (p.east) -- (y.west);
-
-    \end{tikzpicture}%
-    }
-    \caption{Cấu trúc Residual Block với shortcut chiếu,
-    sử dụng chung cho stage 2 và stage 3.}
-    \label{fig:cnn_residual_block}
-\end{figure}
-
-
-Tại stage 2, số kênh được tăng từ 48 lên 64 và kích thước không gian giảm từ $32\times32$ xuống $16\times16$. Tại stage 3, số kênh tăng từ 64 lên 128 và kích thước không gian giảm từ $16\times16$ xuống $8\times8$. Các phép tích chập $3\times3$ trong nhánh chính dùng stride 1, padding 1; shortcut $1\times1$ dùng stride 1. Cả hai block đều có nhánh chiếu vì số kênh đầu vào và đầu ra khác nhau.
-
-\subsubsection{Đầu phân loại và tổng hợp kiến trúc}
-
-Đầu phân loại của MSR-TerrainCNN giữ nguyên cấu trúc GAP, Flatten, Dropout 0,3 và Linear $128\rightarrow4$ như Custom CNN. Việc giữ nguyên đầu phân loại và cấu hình huấn luyện giúp tập trung so sánh những thay đổi trong phần trích xuất đặc trưng.
-
-\begin{table}[htbp]
-    \centering
-    \caption{Cấu trúc và số tham số học được của MSR-TerrainCNN}
-    \label{tab:cnn_msr_arch}
-    \small
-    \begin{tabularx}{\textwidth}{@{}lXlr@{}}
-        \toprule
-        \textbf{Tầng} & \textbf{Thành phần} & \textbf{Đầu ra} & \textbf{Tham số} \\
-        \midrule
-        Đầu vào & Ảnh RGB & $3\times64\times64$ & 0 \\
-        Stage 1 & Conv $3\times3$, $5\times5$, $7\times7$ (16 kênh/nhánh), Concat, BN, ReLU, MaxPool & $48\times32\times32$ & \num{4080} \\
-        Stage 2 & Residual Block $48\rightarrow64$, shortcut $1\times1$, MaxPool & $64\times16\times16$ & \num{67968} \\
-        Stage 3 & Residual Block $64\rightarrow128$, shortcut $1\times1$, MaxPool & $128\times8\times8$ & \num{230144} \\
-        GAP & AdaptiveAvgPool2d $(1,1)$ & $128\times1\times1$ & 0 \\
-        Làm phẳng & Flatten, Dropout 0,3 & 128 & 0 \\
-        Phân loại & Linear $128\rightarrow4$ & 4 logits & \num{516} \\
-        \midrule
-        \multicolumn{3}{l}{\textbf{Tổng số tham số học được}} & \textbf{302.708} \\
-        \bottomrule
-    \end{tabularx}
-\end{table}
-
-\subsection{Đánh giá và lựa chọn kiến trúc CNN}
-\label{subsec:cnn_selection}
-
-MSR-TerrainCNN được huấn luyện trong EXP06, sử dụng cùng dữ liệu, seed và cấu hình huấn luyện đã chọn từ EXP03: Adam, learning rate 0,001, batch size 64, Data Augmentation, Cross Entropy không trọng số, Dropout 0,3 và Early Stopping.
-
-\begin{table}[htbp]
-    \centering
-    \caption{So sánh kiến trúc Custom CNN và MSR-TerrainCNN}
-    \label{tab:cnn_arch_comparison}
-    \small
-    \begin{tabularx}{\textwidth}{@{}Xll@{}}
-        \toprule
-        \textbf{Đặc điểm} & \textbf{Custom CNN} & \textbf{MSR-TerrainCNN} \\
-        \midrule
-        Kernel ở tầng đầu & $3\times3$ & $3\times3$, $5\times5$, $7\times7$ \\
-        Số kênh sau khối đầu & 32 & 48 \\
-        Residual Connection & Không & Có \\
-        Số lớp Conv2d (gồm shortcut) & 3 & 9 \\
-        Số tham số học được & 94.212 & 302.708 \\
-        Đầu phân loại & GAP + Dropout + Linear & GAP + Dropout + Linear \\
-        \bottomrule
-    \end{tabularx}
-\end{table}
-
-Số tham số của MSR-TerrainCNN tăng khoảng 3,21 lần so với Custom CNN. Số lớp Conv2d tăng từ 3 lên 9, bao gồm ba nhánh đa tỷ lệ, bốn lớp tích chập $3\times3$ trong hai Residual Block và hai lớp tích chập $1\times1$ trên shortcut. Đây là tổng số module tích chập, không phải chín lớp được xếp tuần tự trên một đường truyền. Theo thống kê EXP06, mô hình thực hiện khoảng 144,25 triệu MACs cho một ảnh đầu vào, tương đương 288,49 triệu FLOPs theo quy ước hai FLOPs/MAC, chỉ tính Conv2d và Linear.
-
-\begin{table}[htbp]
-    \centering
-    \caption{So sánh EXP03 và EXP06 trên cùng tập Validation}
-    \label{tab:cnn_val_comparison}
-    \begin{tabularx}{\textwidth}{@{}Xrr@{}}
-        \toprule
-        \textbf{Chỉ số} & \textbf{EXP03} & \textbf{EXP06} \\
-        \midrule
-        Accuracy (\%) & 90,56 & \textbf{93,94} \\
-        Macro-F1 (\%) & 86,08 & \textbf{90,30} \\
-        Balanced Accuracy (\%) & 85,19 & \textbf{90,44} \\
-        Validation Loss & 0,2782 & \textbf{0,1894} \\
-        Hard Surface Precision (\%) & \textbf{93,49} & 88,25 \\
-        Hard Surface Recall (\%) & 79,40 & \textbf{87,45} \\
-        Hard Surface F1 (\%) & 85,87 & \textbf{87,85} \\
-        Train--Validation Macro-F1 gap (điểm \%) & 8,98 & \textbf{5,67} \\
-        Số patch Gravel bị dự đoán thành Hard Surface & \textbf{103} & 217 \\
-        Epoch tốt nhất / số epoch thực hiện & 10/17 & 9/16 \\
-        Tổng thời gian Train + Validation (s) & 510,60 & 541,72 \\
-        \bottomrule
-    \end{tabularx}
-\end{table}
-% Nguồn: validation_metrics(2).json, validation_metrics(4).json,
-% run_summary(2).json, run_summary(4).json. Thời gian không gồm I/O checkpoint và cache chuẩn hóa.
-
-\begin{figure}[htbp]
-    \centering
-    \IfFileExists{figures/cnn/exp03_exp06_learning_curves.pdf}{%
-        \includegraphics[width=\linewidth]{figures/cnn/exp03_exp06_learning_curves.pdf}%
-    }{\fbox{\parbox[c][3cm][c]{0.92\linewidth}{\centering
-        So sánh đường cong Train/Validation Loss và Macro-F1 của EXP03, EXP06.\\[3pt]
-        \small\textit{\detokenize{figures/cnn/exp03_exp06_learning_curves.pdf}}}}}
-    \caption{So sánh quá trình hội tụ của Custom CNN và MSR-TerrainCNN.}
-    \label{fig:cnn_exp03_exp06_curves}
-\end{figure}
-
-
-\begin{figure}[htbp]
-    \centering
-    \begin{subfigure}[t]{0.48\linewidth}
         \centering
-        \IfFileExists{figures/cnn/exp03_val_confusion.pdf}{%
-            \includegraphics[width=\linewidth]{figures/cnn/exp03_val_confusion.pdf}%
-        }{\fbox{\parbox[c][3cm][c]{0.88\linewidth}{\centering Ma trận EXP03\\\small\textit{\detokenize{exp03_val_confusion.png}}}}}
-        \caption{Custom CNN (EXP03).}
-        \label{fig:cnn_exp03_confusion}
-    \end{subfigure}\hfill
-    \begin{subfigure}[t]{0.48\linewidth}
-        \centering
-        \IfFileExists{figures/cnn/exp06_val_confusion.pdf}{%
-            \includegraphics[width=\linewidth]{figures/cnn/exp06_val_confusion.pdf}%
-        }{\fbox{\parbox[c][3cm][c]{0.88\linewidth}{\centering Ma trận EXP06\\\small\textit{\detokenize{exp06_val_confusion.png}}}}}
-        \caption{MSR-TerrainCNN (EXP06).}
-        \label{fig:cnn_exp06_confusion}
-    \end{subfigure}
-    \caption{Ma trận nhầm lẫn trên Validation của hai kiến trúc CNN.}
-    \label{fig:cnn_val_confusions}
-\end{figure}
-
-
-
-EXP06 cải thiện Accuracy thêm 3,38 điểm phần trăm và Macro-F1 thêm 4,22 điểm phần trăm so với EXP03. Balanced Accuracy tăng 5,25 điểm phần trăm, đồng thời Validation Loss giảm từ 0,2782 xuống 0,1894. Khoảng cách Macro-F1 giữa Train và Validation giảm từ 8,98 xuống 5,67 điểm phần trăm. Đây là dấu hiệu tích cực về khả năng tổng quát hóa trong lần chạy này, không phải bằng chứng rằng residual learning tự nó loại bỏ quá khớp.
-
-Đối với Hard Surface, Recall tăng 8,05 điểm phần trăm, nhưng Precision giảm 5,24 điểm phần trăm. Ma trận nhầm lẫn cho thấy số mẫu Hard Surface được nhận diện đúng tăng từ \num{1480} lên \num{1630}; số mẫu Hard Surface bị nhầm thành Gravel giảm từ 245 xuống 148. Tuy nhiên, số mẫu Gravel bị dự đoán thành Hard Surface lại tăng từ 103 lên 217. Đây là hạn chế quan trọng đối với ứng dụng robot vì dự đoán sai thành đường cứng có thể đưa vùng không phù hợp vào bản đồ điều hướng.
-
-\subsubsection{Ảnh hưởng của từng nhóm thay đổi (EXP05)}
-
-EXP06 thay đổi nhiều thành phần so với EXP03. Để xem riêng khối đa tỷ lệ, EXP05 chỉ thay khối đầu của Custom CNN bằng ba nhánh $3\times3$, $5\times5$, $7\times7$ với 16, 8 và 8 bộ lọc. Tổng số kênh vẫn là 32, hai khối sau và cấu hình huấn luyện giữ nguyên như EXP03.
+        \includegraphics[width=\linewidth]{figures/cnn/CNN.pdf}
+        \caption{Kiến trúc Custom TerrainCNN gồm ba khối tích chập tuần tự.}
+        \label{fig:cnn_baseline_3d}
+    \end{figure}
 
 \begin{table}[H]
-    \centering
-    \caption{Kết quả EXP03, EXP05 và EXP06 trên tập Validation}
-    \label{tab:cnn_ablation}
-    \small
-    \begin{tabularx}{\textwidth}{@{}Xrrr@{}}
-        \toprule
-        \textbf{Đặc điểm và chỉ số} & \textbf{EXP03} & \textbf{EXP05} & \textbf{EXP06} \\
-        \midrule
-        Khối đa tỷ lệ (số kênh) & Không (32) & Có (32) & Có (48) \\
-        Residual Block & Không & Không & Có \\
-        Số tham số học được & 94.212 & 95.524 & 302.708 \\
-        \midrule
-        Accuracy (\%) & 90,56 & 91,70 & \textbf{93,94} \\
-        Macro-F1 (\%) & 86,08 & 86,67 & \textbf{90,30} \\
-        Balanced Accuracy (\%) & 85,19 & 84,96 & \textbf{90,44} \\
-        Hard Surface Recall (\%) & 79,40 & 78,49 & \textbf{87,45} \\
-        Epoch tốt nhất / số epoch thực hiện & 10/17 & 11/18 & 9/16 \\
-        \bottomrule
-    \end{tabularx}
+\centering
+\caption{Cấu hình huấn luyện chung của các thực nghiệm CNN}
+\label{tab:cnn_training_config}
+\small
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\textbf{Thành phần} & \textbf{Giá trị} \\
+\midrule
+Tối ưu & Adam, learning rate 0,001, batch size 64, không weight decay \\
+Số epoch & Tối đa 30; dừng sớm sau 7 epoch không cải thiện \\
+Hàm mất mát & Cross Entropy hoặc Weighted Cross Entropy \\
+Chọn checkpoint & Validation Macro-F1 \\
+Tăng cường dữ liệu (chỉ Train) & Lật ngang; xoay $\pm10^\circ$; reflect padding 6 pixel; color jitter; Gaussian blur \\
+\bottomrule
+\end{tabularx}
 \end{table}
 
-Chỉ thêm khối đa tỷ lệ làm Macro-F1 tăng 0,58 điểm phần trăm so với EXP03, trong khi Balanced Accuracy và Recall của Hard Surface giảm nhẹ. Từ EXP05 đến EXP06, Macro-F1 tăng thêm 3,64 điểm phần trăm. Như vậy, phần lớn cải thiện xuất hiện khi dùng các Residual Block và mở rộng khối đầu lên 48 kênh. Hai thay đổi này được thực hiện cùng lúc và làm số tham số tăng khoảng 3,17 lần, nên thí nghiệm chưa tách được đóng góp riêng của kết nối tắt. Mỗi cấu hình cũng chỉ được huấn luyện với một seed.
+\subsection{Weighted Loss và Data Augmentation}
+\label{subsec:cnn_training_experiments}
+Bốn thí nghiệm trên kiến trúc cơ sở khảo sát hai kỹ thuật. Weighted Cross Entropy dùng trọng số tỷ lệ với $n_c^{-1/2}$, chuẩn hóa về trung bình 1: grass 0,52; gravel 1,08; hard\_surface 1,69; mulch 0,71. Lớp càng ít mẫu thì lỗi của nó bị phạt càng nặng. Data Augmentation tạo biến thể ngẫu nhiên của ảnh Train mà giữ nguyên nhãn, giúp mô hình bớt phụ thuộc vào góc nhìn và ánh sáng (Hình~\ref{fig:cnn_augmentation_examples}); Validation và Test không bị biến đổi.
 
-Căn cứ vào Macro-F1 cao hơn trên Validation, nhóm chọn MSR-TerrainCNN (EXP06) làm CNN chính để đánh giá trên Test và sử dụng làm mô hình chính của Adaptive Ensemble. Việc so sánh EXP03 và EXP06 chứng minh mức cải thiện quan sát được của kiến trúc kết hợp đa tỷ lệ và residual.
+\begin{figure}[H]
+        \centering
+        \includegraphics[width=0.8\linewidth]{figures/cnn/data_augmentation.png}
+        \caption{Minh họa tăng cường dữ liệu trên các patch địa hình của tập Train.}
+        \label{fig:cnn_augmentation_examples}
+    \end{figure}
 
-Kết quả Final Test và thời gian suy luận của các mô hình được trình bày ở chương kết quả thực nghiệm. Phần tiếp theo mô tả cách khai thác xác suất dự đoán của CNN và các mô hình học máy truyền thống trong Adaptive Ensemble.
+\begin{table}[H]
+\centering
+\caption{Kết quả EXP01--EXP04 trên tập Validation}
+\label{tab:cnn_experiments_results}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lccrrr@{}}
+\toprule
+\textbf{Mã} & \textbf{Weighted Loss} & \textbf{Augmentation} & \textbf{Accuracy (\%)} & \textbf{Macro-F1 (\%)} & \textbf{Bal. Acc. (\%)} \\
+\midrule
+EXP01 & Không & Không & 88,28 & 84,57 & 82,74 \\
+EXP02 & Có & Không & 89,23 & 86,07 & \textbf{87,02} \\
+EXP03 & Không & Có & \textbf{90,56} & \textbf{86,08} & 85,19 \\
+EXP04 & Có & Có & 89,74 & 85,87 & 86,49 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Cả hai kỹ thuật đều cải thiện Macro-F1 so với EXP01, nhưng kết hợp chúng (EXP04) không tốt hơn. EXP03 được chọn làm cơ sở để cải tiến kiến trúc; chênh lệch Macro-F1 với EXP02 rất nhỏ, chưa đủ để kết luận Augmentation luôn tốt hơn Weighted Loss.
+
+\subsection{Kiến trúc đề xuất MSR-TerrainCNN}
+\label{subsec:cnn_msr}
+Để khai thác kết cấu ở nhiều tỷ lệ, khối đầu được thay bằng ba nhánh tích chập song song (tương tự khối Inception~\cite{szegedy2015}) $3\times3$, $5\times5$, $7\times7$ (16 kênh mỗi nhánh) rồi ghép kênh. Hai khối sau được thay bằng Residual Block~\cite{he2016}, đầu ra là $\mathrm{ReLU}(F(\mathbf{x})+P(\mathbf{x}))$ trước Max Pooling, trong đó $F$ gồm hai lớp Conv $3\times3$ và $P$ là phép chiếu $1\times1$. Đầu phân loại giữ nguyên.
+
+Kernel nhỏ bắt các chi tiết như mép hạt sỏi hay lá cỏ, còn kernel lớn có vùng nhìn rộng hơn nên mô tả được mẫu kết cấu lớn hơn. Trong Residual Block (Hình~\ref{fig:cnn_residual_block}), nhánh chính chỉ cần học phần khác biệt so với đầu vào; nhánh tắt tạo đường đi ngắn cho gradient, giúp mạng sâu hơn dễ tối ưu. Phép chiếu $1\times1$ cần thiết vì số kênh thay đổi giữa đầu vào và đầu ra.
+
+\begin{figure}[H]
+        \centering
+        \resizebox{\linewidth}{!}{%
+        \begin{tikzpicture}[
+            >=stealth,
+            font=\small,
+            tensor/.style={
+                draw=blue!65!black,
+                fill=blue!8,
+                rounded corners=2pt,
+                align=center,
+                minimum height=1.1cm,
+                text width=2.5cm,
+                inner sep=4pt
+            },
+            conv/.style={
+                draw=green!45!black,
+                fill=green!10,
+                rounded corners=2pt,
+                align=center,
+                minimum height=1.1cm,
+                text width=2.5cm,
+                inner sep=4pt
+            },
+            proj/.style={
+                draw=teal!65!black,
+                fill=teal!10,
+                rounded corners=2pt,
+                align=center,
+                minimum height=1.1cm,
+                text width=3.0cm,
+                inner sep=4pt
+            },
+            pool/.style={
+                draw=orange!70!black,
+                fill=orange!13,
+                rounded corners=2pt,
+                align=center,
+                minimum height=1.1cm,
+                text width=2.4cm,
+                inner sep=4pt
+            },
+            act/.style={
+                draw=teal!65!black,
+                fill=teal!10,
+                rounded corners=2pt,
+                align=center,
+                minimum height=1.0cm,
+                text width=1.2cm,
+                inner sep=4pt
+            },
+            arr/.style={
+                ->,thick,draw=black!70
+            }
+        ]
+
+            % Dau vao
+            \node[tensor] (x) at (0,0)
+                {Đầu vào $x$\\$C_{\rm in}\times H\times W$};
+
+            % Nhanh chinh
+            \node[conv] (a) at (3.5,1.5)
+                {Conv $3\times3$\\BN + ReLU};
+
+            \node[conv] (b) at (6.9,1.5)
+                {Conv $3\times3$\\BN};
+
+            % Nhanh shortcut
+            \node[proj] (s) at (5.2,-1.5)
+                {Shortcut chiếu\\Conv $1\times1$ + BN};
+
+            % Phep cong
+            \node[
+                circle,
+                draw=teal!65!black,
+                fill=teal!10,
+                minimum size=8mm,
+                inner sep=0pt,
+                font=\large
+            ] (add) at (9.6,0) {$+$};
+
+            % ReLU va MaxPooling
+            \node[act] (r) at (11.2,0)
+                {ReLU};
+
+            \node[pool] (p) at (13.7,0)
+                {MaxPool $2\times2$\\Stride 2};
+
+            % Dau ra
+            \node[tensor,text width=2.8cm] (y) at (17.1,0)
+                {Đầu ra $y$\\$C_{\rm out}\times H/2\times W/2$};
+
+            % Ket noi nhanh chinh
+            \draw[arr]
+                (x.east) -- ++(0.4,0) |- (a.west);
+
+            \draw[arr] (a.east) -- (b.west);
+
+            \draw[arr]
+                (b.east) --
+                node[midway,above] {$F(x)$}
+                (9.6,1.5) -- (add.north);
+
+            % Ket noi nhanh shortcut
+            \draw[arr,draw=teal!70!black]
+                (x.east) -- ++(0.4,0) |- (s.west);
+
+            \draw[arr,draw=teal!70!black]
+                (s.east) --
+                node[midway,below] {$P(x)$}
+                (9.6,-1.5) -- (add.south);
+
+            % Ket noi dau ra
+            \draw[arr] (add.east) -- (r.west);
+            \draw[arr] (r.east) -- (p.west);
+            \draw[arr] (p.east) -- (y.west);
+
+        \end{tikzpicture}%
+        }
+        \caption{Cấu trúc Residual Block với shortcut chiếu,
+        sử dụng chung cho stage 2 và stage 3.}
+        \label{fig:cnn_residual_block}
+    \end{figure}
+
+\begin{figure}[H]
+        \centering
+        \includegraphics[width=\linewidth]{figures/cnn/msr_terraincnn.pdf}
+        \caption{Kiến trúc MSR-TerrainCNN với tích chập đa tỷ lệ và hai khối residual.}
+        \label{fig:cnn_msr_3d}
+    \end{figure}
+
+\begin{table}[htbp]
+        \centering
+        \caption{Cấu trúc và số tham số học được của MSR-TerrainCNN}
+        \label{tab:cnn_msr_arch}
+        \small
+        \begin{tabularx}{\textwidth}{@{}lXlr@{}}
+            \toprule
+            \textbf{Tầng} & \textbf{Thành phần} & \textbf{Đầu ra} & \textbf{Tham số} \\
+            \midrule
+            Đầu vào & Ảnh RGB & $3\times64\times64$ & 0 \\
+            Stage 1 & Conv $3\times3$, $5\times5$, $7\times7$ (16 kênh/nhánh), Concat, BN, ReLU, MaxPool & $48\times32\times32$ & \num{4080} \\
+            Stage 2 & Residual Block $48\rightarrow64$, shortcut $1\times1$, MaxPool & $64\times16\times16$ & \num{67968} \\
+            Stage 3 & Residual Block $64\rightarrow128$, shortcut $1\times1$, MaxPool & $128\times8\times8$ & \num{230144} \\
+            GAP & AdaptiveAvgPool2d $(1,1)$ & $128\times1\times1$ & 0 \\
+            Làm phẳng & Flatten, Dropout 0,3 & 128 & 0 \\
+            Phân loại & Linear $128\rightarrow4$ & 4 logits & \num{516} \\
+            \midrule
+            \multicolumn{3}{l}{\textbf{Tổng số tham số học được}} & \textbf{302.708} \\
+            \bottomrule
+        \end{tabularx}
+    \end{table}
+
+\subsection{Đánh giá và lựa chọn kiến trúc}
+\label{subsec:cnn_selection}
+MSR-TerrainCNN (EXP06) được huấn luyện cùng dữ liệu và cấu hình với EXP03. EXP05 chỉ thay khối đầu bằng khối đa tỷ lệ (16, 8, 8 kênh) để tách ảnh hưởng của thay đổi này.
+
+\begin{table}[H]
+\centering
+\caption{So sánh EXP03, EXP05 và EXP06 trên tập Validation}
+\label{tab:cnn_ablation}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Đặc điểm và chỉ số} & \textbf{EXP03} & \textbf{EXP05} & \textbf{EXP06} \\
+\midrule
+Số tham số & 94.212 & 95.524 & 302.708 \\
+Accuracy (\%) & 90,56 & 91,70 & \textbf{93,94} \\
+Macro-F1 (\%) & 86,08 & 86,67 & \textbf{90,30} \\
+Balanced Accuracy (\%) & 85,19 & 84,96 & \textbf{90,44} \\
+Hard Surface Recall (\%) & 79,40 & 78,49 & \textbf{87,45} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Khối đa tỷ lệ đơn lẻ chỉ tăng Macro-F1 0,58 điểm phần trăm; phần lớn cải thiện xuất hiện khi thêm Residual Block và mở rộng khối đầu lên 48 kênh. Hai thay đổi này thực hiện cùng lúc, mỗi cấu hình chỉ chạy một seed, nên chưa tách được đóng góp riêng của kết nối tắt. So với EXP03, EXP06 tăng Recall của Hard Surface nhưng Precision giảm từ 93,49\% xuống 88,25\%; số patch sỏi bị nhầm thành mặt đường cứng tăng từ 103 lên 217. EXP06 được chọn làm CNN chính.
 
 \section{Phương pháp Adaptive Ensemble}
 \label{sec:adaptive_ensemble}
+Trong 1.997 patch CNN phân loại sai trên Validation, 1.073 patch được ít nhất một trong ba mô hình KNN, SVM, Random Forest dự đoán đúng. Vì vậy, đề tài đề xuất Adaptive Ensemble với CNN là mô hình chính, chỉ kích hoạt các mô hình phụ khi độ tin cậy của CNN không đạt yêu cầu. Các checkpoint thành phần được giữ nguyên, không huấn luyện lại. Validation gồm 32.940 patch được chia theo khối frame thành ba tập con: Calibration (10.396 mẫu), Tuning (13.224 mẫu) và Evaluation (9.320 mẫu). Calibration dùng để khớp bộ hiệu chỉnh, Tuning để chọn trọng số và ngưỡng, còn Evaluation để so sánh các cấu hình. Tập Test không tham gia bước nào.
 
-\subsection{Động lực và thiết kế thực nghiệm}
-Mặc dù MSR-TerrainCNN (EXP06) đạt Macro-F1 $90{,}30\%$ trên toàn bộ tập Validation, mô hình vẫn gặp khó khăn khi phân biệt sỏi (\textit{gravel}) và mặt đường cứng (\textit{hard\_surface}). Trong 1.997 patch CNN phân loại sai, có 1.073 patch được ít nhất một trong ba mô hình KNN, SVM và Random Forest dự đoán đúng. Riêng 217 lỗi nhận nhầm sỏi thành mặt đường cứng, RF dự đoán đúng 101 mẫu, SVM đúng 35 mẫu và KNN đúng 3 mẫu (các tập mẫu này có thể giao nhau). Kết quả cho thấy các mô hình có khả năng bổ trợ nhau, nhưng không bảo đảm phép kết hợp sẽ sửa được mọi lỗi.
-
-Để tận dụng tốc độ của CNN và khả năng bổ trợ của các mô hình truyền thống, nhóm đề xuất Adaptive Ensemble với CNN là mô hình chính, chỉ kích hoạt các mô hình phụ khi độ tin cậy của CNN không đạt yêu cầu. Các checkpoint thành phần được giữ nguyên, không huấn luyện lại.
-
-Tập Validation gồm 32.940 patch được chia theo 20 khối frame liên tiếp trong mỗi chuỗi ảnh thành ba tập con: Calibration (10.396 mẫu) để khớp bộ hiệu chỉnh xác suất; Tuning (13.224 mẫu) để lựa chọn phương pháp hiệu chỉnh, trọng số và ngưỡng; Evaluation (9.320 mẫu) để so sánh cấu hình trước khi khóa mô hình. Ba tập con không trùng frame hoặc patch, nhưng vẫn thuộc các chuỗi ảnh Validation chung. Tập Test không tham gia tối ưu Ensemble.
-
-\subsection{Hiệu chỉnh xác suất và tối ưu trọng số}
-\textbf{Hiệu chỉnh xác suất.} Do đầu ra các mô hình có mức độ tin cậy khác nhau, nhóm hiệu chỉnh xác suất trước khi kết hợp. Đối với CNN, Temperature Scaling biến đổi vector logits $\mathbf{z}$ thành vector xác suất:
+\subsection{Hiệu chỉnh xác suất và trọng số}
+\textbf{Hiệu chỉnh xác suất.} Do đầu ra các mô hình có mức độ tin cậy khác nhau, đề tài hiệu chỉnh xác suất trước khi kết hợp. Đối với CNN, Temperature Scaling~\cite{guo2017} biến đổi vector logits $\mathbf{z}$ thành vector xác suất:
 \begin{equation}
     p_{\mathrm{CNN},c}=\frac{\exp(z_c/T)}{\sum_{j=1}^{4}\exp(z_j/T)},\qquad T>0.
 \end{equation}
-Tham số $T$ được khớp bằng cách tối thiểu hóa Negative Log-Likelihood (NLL) trên tập Calibration. Với $T=1{,}3415$, phép biến đổi không làm thay đổi lớp có logit lớn nhất. SVM sử dụng hiệu chỉnh hồi quy logistic đa lớp trên các điểm quyết định (margins), còn RF và KNN sử dụng Isotonic Regression theo cơ chế one-vs-rest và chuẩn hóa lại xác suất. Các phương pháp hiệu chỉnh được chọn trên Tuning và đánh giá trên Evaluation bằng NLL, Expected Calibration Error (ECE) và Brier Score; giá trị nhỏ hơn biểu thị chất lượng hiệu chỉnh tốt hơn theo từng chỉ số.
+Tham số $T$ được khớp bằng cách tối thiểu hóa Negative Log-Likelihood (NLL) trên tập Calibration. Với $T=1{,}3415$, phép biến đổi không làm thay đổi lớp có logit lớn nhất. SVM sử dụng hiệu chỉnh hồi quy logistic đa lớp~\cite{platt1999} trên các điểm quyết định (margins), còn RF và KNN sử dụng Isotonic Regression~\cite{zadrozny2002} theo cơ chế one-vs-rest và chuẩn hóa lại xác suất. Các phương pháp hiệu chỉnh được chọn trên Tuning và đánh giá trên Evaluation bằng NLL, Expected Calibration Error (ECE) và Brier Score; giá trị nhỏ hơn biểu thị chất lượng hiệu chỉnh tốt hơn theo từng chỉ số.
 
 Trên Evaluation, NLL giảm ở cả bốn mô hình. ECE giảm từ $0{,}0321$ xuống $0{,}0093$ (CNN), từ $0{,}1073$ xuống $0{,}0382$ (SVM) và từ $0{,}1895$ xuống $0{,}0208$ (RF). Riêng KNN có ECE và Brier Score tăng nhẹ. Mốc trước hiệu chỉnh của SVM là Softmax trên margins, không phải xác suất gốc của SVM.
 
@@ -924,7 +413,7 @@ Trên Evaluation, NLL giảm ở cả bốn mô hình. ECE giảm từ $0{,}0321
     \mathbf{p}_{\mathrm{fusion}}=\sum_{m\in\mathcal{M}}w_m\mathbf{p}_m,\qquad
     w_m\geq0,\quad \sum_{m\in\mathcal{M}}w_m=1,
 \end{equation}
-trong đó $\mathcal{M}=\{\mathrm{CNN},\mathrm{KNN},\mathrm{SVM},\mathrm{RF}\}$. Nhóm sử dụng Simplex Grid Search trên tập Tuning với bước thô $0{,}05$, sau đó tinh chỉnh với bước $0{,}01$, khảo sát 3.039 tổ hợp. Macro-F1 là tiêu chí tối ưu chính.
+trong đó $\mathcal{M}=\{\mathrm{CNN},\mathrm{KNN},\mathrm{SVM},\mathrm{RF}\}$. Đề tài sử dụng Simplex Grid Search trên tập Tuning với bước thô $0{,}05$, sau đó tinh chỉnh với bước $0{,}01$, khảo sát 3.039 tổ hợp. Macro-F1 là tiêu chí tối ưu chính.
 
 \begin{table}[H]
     \centering
@@ -942,84 +431,70 @@ trong đó $\mathcal{M}=\{\mathrm{CNN},\mathrm{KNN},\mathrm{SVM},\mathrm{RF}\}$.
         \bottomrule
     \end{tabular}
 \end{table}
-Cả 10 tổ hợp tốt nhất đều có $w_{\mathrm{KNN}}=0$. Ngoài ra, KNN có độ trễ suy luận trung bình 136,39 ms/patch và checkpoint khoảng 713 MB. Vì vậy, nhóm loại KNN khỏi nhánh kết hợp nhằm giảm chi phí tính toán; KNN vẫn là mô hình đối chứng độc lập. Quyết định này dựa trên mục tiêu Macro-F1 và hiệu suất triển khai, không khẳng định KNN kém hơn ở mọi chỉ số.
+Cả 10 tổ hợp tốt nhất đều có $w_{\mathrm{KNN}}=0$. Ngoài ra, KNN có độ trễ suy luận trung bình 136,39 ms/patch và checkpoint khoảng 713 MB. Vì vậy, đề tài loại KNN khỏi nhánh kết hợp nhằm giảm chi phí tính toán; KNN vẫn là mô hình đối chứng độc lập. Quyết định này dựa trên mục tiêu Macro-F1 và hiệu suất triển khai, không khẳng định KNN kém hơn ở mọi chỉ số.
 
-\subsection{Cơ chế kích hoạt thích ứng theo độ tin cậy}
-Với mỗi patch, CNN được thực thi trước. Đặt $\hat{c}=\arg\max_c p_{\mathrm{CNN},c}$ và $q=\max_c p_{\mathrm{CNN},c}$. Nếu độ tin cậy $q$ đạt ngưỡng $\tau_{\hat{c}}$ của lớp CNN dự đoán, hệ thống trả về kết quả CNN (Early Exit). Ngược lại, hệ thống kích hoạt nhánh Fallback, trích xuất một lần vector đặc trưng thủ công 1.822 chiều (Color Histogram, LBP và HOG), chạy SVM và RF, sau đó kết hợp với xác suất CNN đã tính:
+\subsection{Kích hoạt theo độ tin cậy}
+Gọi $\hat{c}$ là lớp CNN dự đoán và $q$ là xác suất tương ứng. Nếu $q$ đạt ngưỡng $\tau_{\hat{c}}$ thì dùng ngay kết quả CNN (Early Exit); ngược lại hệ thống trích đặc trưng và kết hợp thêm SVM, Random Forest:
 \begin{equation}
 \mathbf{p}_{\mathrm{out}}=\begin{cases}
 \mathbf{p}_{\mathrm{CNN}}, & q\geq\tau_{\hat{c}},\\
-0{,}41\mathbf{p}_{\mathrm{CNN}}+0{,}48\mathbf{p}_{\mathrm{SVM}}+0{,}11\mathbf{p}_{\mathrm{RF}}, & q<\tau_{\hat{c}}.
+0{,}41\,\mathbf{p}_{\mathrm{CNN}}+0{,}48\,\mathbf{p}_{\mathrm{SVM}}+0{,}11\,\mathbf{p}_{\mathrm{RF}}, & q<\tau_{\hat{c}}.
 \end{cases}
 \label{eq:ens_adaptive}
 \end{equation}
-Nhãn cuối cùng là lớp có xác suất lớn nhất trong $\mathbf{p}_{\mathrm{out}}$. Trọng số kết hợp được cố định; tính thích ứng nằm ở quyết định kích hoạt mô hình phụ, không phải thay đổi trọng số theo từng ảnh.
 
 \begin{figure}[H]
-\centering
-\begin{tikzpicture}[
-    x=1cm,y=1cm, font=\footnotesize,
-    nodebox/.style={draw=blue!50!black,fill=blue!5,rounded corners=2pt,align=center,inner sep=4pt,minimum height=0.9cm},
-    aux/.style={nodebox,draw=teal!65!black,fill=teal!7},
-    gate/.style={nodebox,draw=orange!70!black,fill=orange!10},
-    arr/.style={->,>=latex,thick,draw=black!75}
-]
-\node[nodebox,text width=1.65cm] (input) at (0.95,0) {RGB patch\\$64\times64\times3$};
-\node[nodebox,text width=3.1cm] (cnn) at (4.0,0) {\mbox{MSR-TerrainCNN}\\Temperature Scaling};
-\node[gate,text width=2.55cm] (decision) at (7.95,0) {Độ tin cậy\\$q\geq\tau_{\hat c}$?};
-\node[nodebox,draw=violet!65!black,fill=violet!8,text width=2.15cm] (out) at (13.05,0) {Kết quả\\4 lớp địa hình};
-\node[aux,text width=2.55cm] (feat) at (3.2,-2.55) {Trích đặc trưng\\(RGB gốc; 1.822 chiều)};
-\node[aux,text width=2.0cm] (svm) at (6.7,-2.0) {SVM\\Hiệu chỉnh};
-\node[aux,text width=2.0cm] (rf) at (6.7,-3.35) {RF\\Hiệu chỉnh};
-\node[gate,text width=2.8cm] (fusion) at (10.65,-2.65) {Weighted Soft Voting\\CNN đã tính + SVM + RF};
-\draw[arr] (input) -- (cnn);
-\draw[arr] (cnn) -- (decision);
-\draw[arr] (decision) -- node[above,font=\footnotesize]{Có: Early Exit} (out);
-\draw[arr] (decision.south) -- (7.95,-1.22) -- node[above,pos=0.28,font=\footnotesize]{Không: Fallback} (3.2,-1.22) -- (feat.north);
-\draw[arr] (feat.east) -- ++(0.38,0) |- (svm.west);
-\draw[arr] (feat.east) -- ++(0.38,0) |- (rf.west);
-\draw[arr] (svm.east) -- ++(0.35,0) |- (fusion.west);
-\draw[arr] (rf.east) -- ++(0.35,0) |- (fusion.west);
-\draw[arr] (fusion.east) -| (out.south);
-\end{tikzpicture}
-\caption{Luồng suy luận của Adaptive Ensemble. Nhánh Fallback tái sử dụng xác suất CNN, không kích hoạt KNN.}
-\label{fig:ens_architecture}
-\end{figure}
+    \centering
+    \begin{tikzpicture}[
+        x=1cm,y=1cm, font=\footnotesize,
+        nodebox/.style={draw=blue!50!black,fill=blue!5,rounded corners=2pt,align=center,inner sep=4pt,minimum height=0.9cm},
+        aux/.style={nodebox,draw=teal!65!black,fill=teal!7},
+        gate/.style={nodebox,draw=orange!70!black,fill=orange!10},
+        arr/.style={->,>=latex,thick,draw=black!75}
+    ]
+    \node[nodebox,text width=1.65cm] (input) at (0.95,0) {RGB patch\\$64\times64\times3$};
+    \node[nodebox,text width=3.1cm] (cnn) at (4.0,0) {\mbox{MSR-TerrainCNN}\\Temperature Scaling};
+    \node[gate,text width=2.55cm] (decision) at (7.95,0) {Độ tin cậy\\$q\geq\tau_{\hat c}$?};
+    \node[nodebox,draw=violet!65!black,fill=violet!8,text width=2.15cm] (out) at (13.05,0) {Kết quả\\4 lớp địa hình};
+    \node[aux,text width=2.55cm] (feat) at (3.2,-2.55) {Trích đặc trưng\\(RGB gốc; 1.822 chiều)};
+    \node[aux,text width=2.0cm] (svm) at (6.7,-2.0) {SVM\\Hiệu chỉnh};
+    \node[aux,text width=2.0cm] (rf) at (6.7,-3.35) {RF\\Hiệu chỉnh};
+    \node[gate,text width=2.8cm] (fusion) at (10.65,-2.65) {Weighted Soft Voting\\CNN đã tính + SVM + RF};
+    \draw[arr] (input) -- (cnn);
+    \draw[arr] (cnn) -- (decision);
+    \draw[arr] (decision) -- node[above,font=\footnotesize]{Có: Early Exit} (out);
+    \draw[arr] (decision.south) -- (7.95,-1.22) -- node[above,pos=0.28,font=\footnotesize]{Không: Fallback} (3.2,-1.22) -- (feat.north);
+    \draw[arr] (feat.east) -- ++(0.38,0) |- (svm.west);
+    \draw[arr] (feat.east) -- ++(0.38,0) |- (rf.west);
+    \draw[arr] (svm.east) -- ++(0.35,0) |- (fusion.west);
+    \draw[arr] (rf.east) -- ++(0.35,0) |- (fusion.west);
+    \draw[arr] (fusion.east) -| (out.south);
+    \end{tikzpicture}
+    \caption{Luồng suy luận của Adaptive Ensemble. Nhánh Fallback tái sử dụng xác suất CNN, không kích hoạt KNN.}
+    \label{fig:ens_architecture}
+    \end{figure}
 
-\subsection{Khảo sát và lựa chọn cấu hình cuối cùng}
-Nhóm khảo sát ENS01 (luôn kết hợp cả ba mô hình có trọng số khác không), ENS02 (ngưỡng cố định), ENS03 (ngưỡng riêng theo lớp CNN dự đoán) và ENS04 (loại bỏ hiệu chỉnh, giữ trọng số và ngưỡng tương ứng của cấu hình Balanced). Với ENS02, ngưỡng được quét trên tập Tuning; với ENS03, ngưỡng theo lớp được tìm bằng tối ưu từng tọa độ từ nhiều điểm khởi tạo. Mỗi nhóm ENS02 và ENS03 có ba điểm vận hành: ưu tiên độ chính xác (A), cân bằng (B) và ưu tiên hiệu suất (E).
+\subsection{Lựa chọn cấu hình cuối cùng}
+Đề tài so sánh bốn cách: luôn kết hợp (ENS01), ngưỡng chung (ENS02), ngưỡng riêng theo lớp (ENS03) và bỏ hiệu chỉnh (ENS04). ENS01 luôn chạy cả ba mô hình nên chậm nhất. ENS02 dùng một ngưỡng tin cậy chung, còn ENS03 cho mỗi lớp dự đoán một ngưỡng vì CNN đáng tin ở mức khác nhau giữa các lớp. ENS04 dùng để kiểm tra tác dụng của bước hiệu chỉnh xác suất. Với ENS02, ngưỡng được quét trên tập Tuning; với ENS03, ngưỡng theo lớp được tìm bằng tối ưu từng tọa độ từ nhiều điểm khởi tạo.
 
 \begin{table}[H]
-    \centering
-    \caption{So sánh các cấu hình trên Evaluation và độ trễ suy luận}
-    \label{tab:ens_operating_points}
-    \small
-    \setlength{\tabcolsep}{4pt}
-    \begin{tabular}{@{}llrrr@{}}
-        \toprule
-        \textbf{Cấu hình} & \textbf{Ngưỡng} & \textbf{F1 (\%)} & \textbf{EE (\%)} & \textbf{ms/patch} \\
-        \midrule
-        CNN đơn & -- & 85,55 & -- & 0,66 \\
-        ENS01 & Luôn Fallback & 87,21 & 0,00 & 33,88 \\
-        ENS02-A & 0,98 & 87,22 & 49,97 & 19,56 \\
-        ENS02-B & 0,86 & 87,44 & 78,25 & 8,73 \\
-        ENS02-E & 0,81 & 87,57 & 82,54 & 8,55 \\
-        ENS03-A & (0,70; 0,97; 0,88; 0,50) & 87,59 & 84,46 & 8,03 \\
-        \textbf{ENS03-B} & \textbf{(0,50; 0,80; 0,80; 0,50)} & \textbf{87,84} & \textbf{92,70} & \textbf{3,67} \\
-        ENS03-E & (0,50; 0,75; 0,60; 0,50) & 87,48 & 94,18 & 3,33 \\
-        ENS04 Fixed & Như ENS02-B & 87,22 & 84,68 & -- \\
-        ENS04 Class & Như ENS03-B & 86,47 & 95,19 & -- \\
-        \bottomrule
-    \end{tabular}
-    \par\smallskip
-    {\footnotesize F1: Macro-F1; EE: tỷ lệ Early Exit trên Evaluation (9.320 patch). Ngưỡng theo thứ tự grass, gravel, hard\_surface, mulch. Độ trễ đầu cuối đo riêng trên 256 patch RGB, batch size 1, CNN chạy RTX 4060 và các mô hình ML chạy CPU, không dùng cache đặc trưng. Dấu --: không áp dụng hoặc chưa đo.}
+\centering
+\caption{So sánh các cấu hình Ensemble trên Evaluation}
+\label{tab:ens_operating_points}
+\small
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+\textbf{Cấu hình} & \textbf{Ngưỡng} & \textbf{F1 (\%)} & \textbf{EE (\%)} & \textbf{ms/patch} \\
+\midrule
+CNN đơn & -- & 85,55 & -- & 0,66 \\
+ENS01 & Luôn kết hợp & 87,21 & 0,00 & 33,88 \\
+ENS02 & 0,86 & 87,44 & 78,25 & 8,73 \\
+\textbf{ENS03} & \textbf{(0,50; 0,80; 0,80; 0,50)} & \textbf{87,84} & \textbf{92,70} & \textbf{3,67} \\
+ENS04 (theo lớp) & Như ENS03 & 86,47 & 95,19 & -- \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+{\footnotesize F1: Macro-F1; EE: tỷ lệ Early Exit. Ngưỡng theo thứ tự grass, gravel, hard\_surface, mulch. Độ trễ đo trên 256 patch, batch size 1; CNN chạy RTX 4060, mô hình học máy chạy CPU.}
 \end{table}
 
-ENS03-B đạt Macro-F1 cao nhất trong các cấu hình khảo sát trên Evaluation (87,84\%), cải thiện 2,29 điểm phần trăm so với CNN đơn. Độ trễ trung bình giảm 89,18\% so với ENS01; 8.640/9.320 patch thoát sớm, chỉ 680 patch cần Fallback. Số mô hình thực thi trung bình bằng $1+2r_{\mathrm{FB}}\approx1{,}146$, với $r_{\mathrm{FB}}$ là tỷ lệ Fallback. So với ENS04 Class, hiệu chỉnh xác suất cải thiện Macro-F1 dù tỷ lệ thoát sớm thấp hơn.
-
-Đối với mặt đường cứng, ENS03-B nâng Precision từ 75,70\% lên 84,33\% và Recall từ 81,02\% lên 91,74\% so với CNN, giảm lỗi nhận nhầm sỏi thành mặt đường cứng từ 148 xuống 97 mẫu. Tuy nhiên, RF đơn đạt F1 của lớp này cao hơn ENS03-B (89,85\% so với 87,88\%). Do đó, nhóm lựa chọn ENS03-B dựa trên sự cân bằng giữa chất lượng phân loại tổng thể và chi phí suy luận, thay vì tối đa hóa mọi chỉ số riêng lẻ.
-
-Cấu hình \textit{ENS03\_class\_balanced} được khóa trước khi đánh giá Test, với bộ hiệu chỉnh, trọng số và ngưỡng như đã trình bày. Kết quả Test được trình bày tại chương kết quả thực nghiệm. Các tập con Validation vẫn có tương quan theo chuỗi ảnh; độ trễ đo trên laptop không đại diện trực tiếp cho phần cứng robot.
-
-% Biểu đồ tùy chọn cho chương kết quả hoặc phụ lục (không chèn mặc định để tránh lặp bảng):
-% figures/ensemble/ensemble_accuracy_latency_tradeoff.pdf
+ENS03 đạt Macro-F1 cao nhất, hơn CNN đơn 2,29 điểm phần trăm; chỉ 680 trong 9.320 patch cần mô hình phụ. Với mặt đường cứng, Precision tăng từ 75,70\% lên 84,33\% và Recall từ 81,02\% lên 91,74\%, dù Random Forest đơn vẫn có F1 lớp này cao hơn (89,85\% so với 87,88\%). Cấu hình này (\textit{ENS03\_class\_balanced}) được khóa trước khi đánh giá Test; kết quả được trình bày ở Chương~\ref{chap:results}.

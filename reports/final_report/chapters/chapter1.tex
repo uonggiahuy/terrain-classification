@@ -1,35 +1,18 @@
 \chapter{Giới thiệu đề tài}
 
 \section{Đặt vấn đề}
-Robot di động ngày càng được dùng nhiều ở ngoài trời, chẳng hạn trong giao hàng, nông nghiệp, tuần tra và cứu hộ. Khác với sàn nhà phẳng và đồng nhất, môi trường ngoài trời có nhiều loại bề mặt như mặt đường, cỏ, sỏi hay lớp gỗ vụn phủ đất. Mỗi loại ảnh hưởng khác nhau đến độ bám của bánh xe, mức rung lắc và năng lượng tiêu thụ. Một robot nhỏ có thể chạy ổn định trên đường bê tông nhưng bị trượt trên sỏi hoặc mắc kẹt trong cỏ. Vì vậy, ngoài việc tránh vật cản, robot còn cần biết mình sắp đi trên loại bề mặt nào.
+Robot di động ngoài trời gặp nhiều loại bề mặt như đường nhựa, cỏ, sỏi hay gỗ vụn, mỗi loại ảnh hưởng khác nhau đến độ bám, độ rung và năng lượng tiêu thụ. LiDAR cho biết hình dạng môi trường nhưng không trực tiếp cho biết loại bề mặt, trong khi camera RGB rẻ, sẵn có và ghi lại màu sắc, kết cấu. Khó khăn chính là các lớp dễ nhầm lẫn, cùng một lớp có nhiều biểu hiện, điều kiện chụp thay đổi và dữ liệu mất cân bằng.
 
-Các cảm biến đo khoảng cách như LiDAR cho biết hình dạng của môi trường nhưng không trực tiếp cho biết loại bề mặt. Một bãi cỏ thấp và một đoạn đường nhựa có thể gần như phẳng giống nhau trong dữ liệu khoảng cách. Camera RGB bổ sung được thông tin còn thiếu này: ảnh chứa màu sắc và kết cấu, là những dấu hiệu mà con người cũng dùng để phân biệt địa hình. Camera còn có ưu điểm là rẻ, nhẹ và có sẵn trên nhiều robot.
-
-Tuy nhiên, phân loại địa hình từ ảnh RGB gặp một số khó khăn:
-\begin{itemize}
-    \item \textbf{Các lớp dễ nhầm lẫn:} sỏi và mặt đường có thể cùng màu xám, sỏi và gỗ vụn cùng có kết cấu hạt.
-    \item \textbf{Một lớp có nhiều hình dạng:} cùng là cỏ nhưng màu sắc và độ dày thay đổi theo địa điểm.
-    \item \textbf{Điều kiện chụp thay đổi:} ánh sáng, bóng đổ và góc nhìn làm thay đổi màu sắc trong ảnh.
-    \item \textbf{Dữ liệu mất cân bằng:} số mẫu giữa các lớp chênh lệch lớn, nên mô hình dễ thiên về lớp phổ biến.
-\end{itemize}
-
-Có hai hướng tiếp cận phổ biến cho bài toán này. Hướng thứ nhất trích xuất đặc trưng thủ công về màu sắc và kết cấu, sau đó đưa vào các thuật toán học máy truyền thống. Hướng thứ hai dùng mạng nơ-ron tích chập để học đặc trưng trực tiếp từ ảnh. Hướng thứ nhất dễ giải thích và có thể huấn luyện mà không cần GPU, còn hướng thứ hai không đòi hỏi thiết kế đặc trưng bằng tay. Từ đó, đề tài đặt ra hai câu hỏi:
-\begin{enumerate}
-    \item Trong cùng điều kiện dữ liệu và cách đánh giá, mô hình nào phân loại địa hình từ ảnh RGB tốt hơn, và thường sai ở đâu?
-    \item Khi dùng dự đoán của mô hình để lập bản đồ cho robot, các lỗi phân loại ảnh hưởng thế nào đến việc di chuyển?
-\end{enumerate}
+Đề tài trả lời hai câu hỏi: (1) trong cùng điều kiện đánh giá, mô hình nào phân loại địa hình từ ảnh RGB tốt hơn và thường sai ở đâu; (2) lỗi phân loại ảnh hưởng thế nào đến việc di chuyển của robot khi dự đoán được dùng để lập bản đồ.
 
 \section{Mục tiêu của đề tài}
-Mục tiêu chung của đề tài là xây dựng và đánh giá một quy trình phân loại địa hình từ ảnh RGB bằng các thuật toán học máy, hướng tới ứng dụng cho robot di động. Các mục tiêu cụ thể gồm:
 \begin{itemize}
-    \item Chuẩn bị tập dữ liệu ảnh địa hình từ bộ dữ liệu RUGD \cite{wigness2019}, với cách chia dữ liệu tránh rò rỉ giữa các tập.
-    \item Trích xuất các đặc trưng màu sắc, kết cấu và hình dạng gồm HSV, LBP và HOG.
-    \item Huấn luyện và tinh chỉnh bốn mô hình: K-Nearest Neighbors (KNN), Support Vector Machine (SVM), Random Forest và mạng nơ-ron tích chập (CNN).
-    \item So sánh các mô hình trên cùng tập kiểm thử, phân tích lỗi theo từng lớp và thử nghiệm học kết hợp (Ensemble).
-    \item Kiểm chứng mô hình trong môi trường mô phỏng robot.
+\item Chuẩn bị dữ liệu từ bộ RUGD \cite{wigness2019}, chia theo chuỗi ảnh để tránh rò rỉ dữ liệu.
+\item Huấn luyện KNN, SVM, Random Forest trên đặc trưng HSV, LBP, HOG; đề xuất mạng CNN đa tỷ lệ MSR-TerrainCNN và cơ chế Adaptive Ensemble kết hợp CNN với SVM, Random Forest.
+\item So sánh trên cùng tập kiểm thử, phân tích lỗi và kiểm chứng trong mô phỏng robot.
 \end{itemize}
 
-\section{Phát biểu bài toán}
+\section{Mô tả bài toán}
 Đề tài giải quyết bài toán phân loại ảnh có giám sát với nhiều lớp. Cho một ô ảnh (patch) RGB kích thước $64 \times 64$ điểm ảnh, ký hiệu là $\mathbf{I}$, cần tìm hàm $f$ gán cho ô ảnh đó một nhãn địa hình:
 \begin{equation}
 f: \mathbf{I} \in \{0, \dots, 255\}^{64 \times 64 \times 3} \longmapsto \hat{y} \in \{\text{grass}, \text{gravel}, \text{hard\_surface}, \text{mulch}\}
@@ -54,54 +37,14 @@ mulch & Gỗ vụn & Lớp gỗ vụn hoặc vật liệu hữu cơ phủ trên 
 
 Với KNN, SVM và Random Forest, ô ảnh được chuyển thành một vector đặc trưng trước khi phân loại. Với CNN, mô hình nhận trực tiếp ảnh RGB. Chỉ số đánh giá chính là Macro-F1, vì chỉ số này coi các lớp quan trọng như nhau dù số mẫu chênh lệch.
 
-\section{Đối tượng và phạm vi nghiên cứu}
-\textbf{Đối tượng nghiên cứu} là các đặc trưng ảnh và các mô hình học máy dùng để phân loại địa hình từ ảnh RGB.
+\section{Phạm vi và phương pháp thực hiện}
+Đề tài chỉ dùng ảnh RGB từ RUGD, gán một nhãn cho mỗi patch (không phân đoạn từng điểm ảnh) và kiểm chứng trong mô phỏng Gazebo với TurtleBot 4, chưa thử trên robot thật. Quy trình gồm: chuẩn bị dữ liệu; trích đặc trưng; huấn luyện và chọn cấu hình theo Macro-F1 trên Validation; đánh giá trên Test; tạo bản đồ địa hình trong mô phỏng để robot di chuyển bằng Nav2 \cite{macenski2020}.
 
-\textbf{Phạm vi nghiên cứu} được giới hạn như sau:
-\begin{itemize}
-    \item \textbf{Dữ liệu:} các ô ảnh thuộc bốn lớp địa hình, lấy từ bộ dữ liệu RUGD. Đề tài không tự thu thập ảnh thực tế.
-    \item \textbf{Mức phân loại:} mỗi ô ảnh nhận một nhãn. Đề tài không phân đoạn ngữ nghĩa từng điểm ảnh.
-    \item \textbf{Cảm biến:} chỉ dùng ảnh RGB, không kết hợp LiDAR, ảnh độ sâu hay cảm biến quán tính.
-    \item \textbf{Kiểm chứng:} thực hiện trong mô phỏng Gazebo với robot TurtleBot 4, chưa thử nghiệm trên robot thật.
-\end{itemize}
-Phần điều hướng trong mô phỏng dùng bộ công cụ Nav2 có sẵn \cite{macenski2020}. Phần này nhằm kiểm tra tác động của mô hình phân loại; đề tài không đề xuất thuật toán điều hướng mới.
 
-\section{Phương pháp thực hiện}
-Đề tài được thực hiện theo năm bước:
-\begin{enumerate}
-    \item \textbf{Chuẩn bị dữ liệu:} cắt ảnh RUGD thành các ô $64 \times 64$, lọc các ô lẫn nhiều loại địa hình và chia dữ liệu theo chuỗi ảnh.
-    \item \textbf{Trích xuất đặc trưng:} tính HSV, LBP và HOG cho nhóm mô hình truyền thống; giữ nguyên ảnh RGB cho CNN.
-    \item \textbf{Huấn luyện và tinh chỉnh:} huấn luyện trên tập Train và chọn siêu tham số theo Macro-F1 trên tập Validation.
-    \item \textbf{Đánh giá:} so sánh các cấu hình đã chọn trên tập Test, kết hợp phân tích ma trận nhầm lẫn và chi phí tính toán.
-    \item \textbf{Kiểm chứng:} dùng dự đoán của mô hình để tạo bản đồ địa hình trong mô phỏng, sau đó cho robot di chuyển trên bản đồ này.
-\end{enumerate}
+\section{Công trình liên quan}
+Phân loại địa hình cho robot di động đã được nghiên cứu theo hai hướng chính. Hướng thứ nhất dùng rung động sinh ra khi bánh xe tiếp xúc với mặt đất, như Brooks và Iagnemma~\cite{brooks2005} hay Weiss và cộng sự~\cite{weiss2006} (dùng SVM). Hướng này không cần camera nhưng chỉ nhận ra địa hình sau khi robot đã chạy lên đó. Hướng thứ hai dùng thị giác, như Howard và Seraji~\cite{howard2001}, nhận ra địa hình ở phía trước robot nhưng phụ thuộc vào màu sắc, kết cấu và điều kiện ánh sáng. Bộ dữ liệu RUGD~\cite{wigness2019} cung cấp ảnh ngoài trời có nhãn theo từng điểm ảnh để huấn luyện và so sánh các phương pháp thị giác. Đề tài thuộc hướng thị giác: so sánh các mô hình học máy truyền thống và mạng CNN trên cùng dữ liệu RUGD, rồi kiểm tra ảnh hưởng của lỗi phân loại đến bản đồ địa hình trong mô phỏng.
 
-\section{Phân công công việc}
-Công việc của các thành viên được trình bày trong Bảng~\ref{tab:assignment}.
-\begin{table}[H]
-\centering
-\caption{Phân công công việc trong nhóm}
-\label{tab:assignment}
-\begin{tabularx}{\textwidth}{lX}
-\toprule
-\textbf{Thành viên} & \textbf{Công việc chính} \\
-\midrule
-Uông Gia Huy (trưởng nhóm) & Quản lý kiến trúc và tiến độ; xây dựng, huấn luyện và đánh giá CNN \\
-Bùi Mạnh Dũng & Tiền xử lý dữ liệu; trích đặc trưng HSV, LBP, HOG; mô hình KNN \\
-Đinh Văn Phúc & Mô hình SVM và Random Forest; so sánh mô hình; môi trường mô phỏng \\
-Cả nhóm & Ensemble, tích hợp hệ thống và viết báo cáo \\
-\bottomrule
-\end{tabularx}
-\end{table}
+\section{Đóng góp và bố cục}
+Đề tài có ba đóng góp: (1) so sánh năm mô hình trên cùng tập kiểm thử chia theo chuỗi ảnh; (2) đề xuất MSR-TerrainCNN và Adaptive Ensemble, trong đó Ensemble chỉ hỏi thêm SVM và Random Forest khi CNN không đủ tự tin; (3) chỉ ra trong mô phỏng rằng thứ hạng trên RUGD không giữ nguyên và loại lỗi quan trọng hơn Accuracy.
 
-\section{Bố cục báo cáo}
-Ngoài phần tóm tắt và tài liệu tham khảo, báo cáo gồm bảy chương:
-\begin{itemize}
-    \item \textbf{Chương 1 -- Giới thiệu đề tài:} trình bày bối cảnh, mục tiêu, bài toán và phạm vi nghiên cứu.
-    \item \textbf{Chương 2 -- Cơ sở lý thuyết:} giới thiệu các đặc trưng ảnh, các mô hình phân loại và chỉ số đánh giá.
-    \item \textbf{Chương 3 -- Dữ liệu và trích xuất đặc trưng:} mô tả bộ dữ liệu RUGD, cách tạo ô ảnh, chia dữ liệu và tính đặc trưng.
-    \item \textbf{Chương 4 -- Phương pháp và huấn luyện mô hình:} trình bày quy trình huấn luyện và tinh chỉnh từng mô hình.
-    \item \textbf{Chương 5 -- Kết quả và thảo luận:} so sánh các mô hình và phân tích lỗi phân loại.
-    \item \textbf{Chương 6 -- Kiểm chứng trong môi trường mô phỏng:} đánh giá bản đồ địa hình và khả năng di chuyển của robot khi dùng dự đoán của mô hình.
-    \item \textbf{Chương 7 -- Kết luận và hướng phát triển:} tổng kết kết quả, nêu hạn chế và đề xuất hướng tiếp theo.
-\end{itemize}
+Báo cáo gồm bảy chương. Chương 2 trình bày đặc trưng, mô hình và chỉ số đánh giá. Chương 3 mô tả dữ liệu và cách chia tập. Chương 4 trình bày huấn luyện và lựa chọn mô hình, gồm MSR-TerrainCNN và Adaptive Ensemble. Chương 5 báo cáo kết quả trên tập Test. Chương 6 kiểm chứng trong môi trường mô phỏng. Chương 7 nêu kết luận, hạn chế và hướng phát triển.
