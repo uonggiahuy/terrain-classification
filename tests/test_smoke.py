@@ -35,7 +35,7 @@ class ScaffoldSmokeTests(unittest.TestCase):
             "src/evaluation/metrics.py", "src/evaluation/visualization.py",
             "src/simulation/README.md", "src/simulation/camera_interface.py",
             "src/simulation/terrain_classifier.py", "src/simulation/robot_demo.py",
-            "src/backend/README.md", "frontend/README.md",
+            "src/backend/README.md",
             "reports/architecture.md", "reports/cnn_code_review_fixes.md",
         ]
         for name in MODELS:
@@ -57,7 +57,7 @@ class ScaffoldSmokeTests(unittest.TestCase):
         for name in files:
             with self.subTest(path=name):
                 self.assertTrue((ROOT / name).is_file())
-        for folder in ("src/backend", "frontend"):
+        for folder in ("src/backend",):
             self.assertEqual([p.name for p in (ROOT / folder).iterdir()], ["README.md"])
 
     def test_skill_routes(self) -> None:

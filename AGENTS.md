@@ -13,7 +13,7 @@ The project classifies 64×64 RGB terrain patches from the **RUGD Dataset** into
 
 ## 3. Project Scope
 - **In Scope:** Patch-level terrain classification (64×64 RGB patches), supervised ML/DL/Ensemble training, evaluation, realtime patch overlay inference, and the Gazebo semantic-costmap experiment using stock Nav2.
-- **Out of Scope (Current Phase):** Pixel-level semantic segmentation, Isaac Sim, Reinforcement Learning, SLAM, developing new navigation or path-planning algorithms, Docker/Kubernetes/microservices/cloud servers, and expanding `src/backend/` or `frontend/` beyond README placeholders.
+- **Out of Scope (Current Phase):** Pixel-level semantic segmentation, Isaac Sim, Reinforcement Learning, SLAM, developing new navigation or path-planning algorithms, Docker/Kubernetes/microservices/cloud servers, and expanding `src/backend/` beyond its README placeholder.
 
 ## 4. Team Responsibilities
 - **Uông Gia Huy (Team Leader):** Architecture & progress management, Custom CNN (`src/models/cnn.py`, `src/training/train_cnn.ipynb`, `src/inference/infer_cnn.ipynb`), CNN training/validation/evaluation/tuning, Ensemble & system integration coordination.
@@ -27,7 +27,7 @@ The project classifies 64×64 RGB terrain patches from the **RUGD Dataset** into
 - `src/`: Independent Python modules in `preprocessing/`, `features/`, `models/`, `evaluation/`, `inference/` (including `patch_predictor.py`, `realtime_predictor.py`), `simulation/` (`semantic_mapping.py` for the Gazebo experiment; the other modules are an unused Isaac Sim scaffold), notebook entrypoints in `training/`, `inference/`, `evaluation/compare_models.ipynb`, and reserved `backend/`.
 - `checkpoints/<model>/<experiment_id>/`: Fitted sklearn pipelines (`<model>.joblib`, e.g. `svm.joblib`), PyTorch weights (`model.pth`), Ensemble configs, and `metadata.json`.
 - `results/`: `metrics/<model>/<experiment_id>/`, `figures/<experiment_id>/`, `predictions/<experiment_id>/`.
-- `experiments/sim_tb4_semantic_nav/` (Gazebo + Nav2, three scenarios), `experiments/sim_tb4_terrain_gate/` (shared Gazebo launch/lighting), `reports/`, `tests/`, `frontend/` (reserved README only).
+- `experiments/sim_tb4_semantic_nav/` (Gazebo + Nav2, three scenarios), `experiments/sim_tb4_terrain_gate/` (shared Gazebo launch/lighting), `reports/`, `tests/`.
 
 ## 6. Dataset Conventions
 - Canonical dataset `rugd_hard_surface_v1` lives at `data/rugd_hard_surface_data/` (not in Git): 173,180 64×64 RGB patches, purity ≥ 0.80, 18 sequences, split `rugd_seq_split_v2`, seed 42. Classes: `grass`, `gravel`, `hard_surface` (from RUGD `asphalt` + `concrete`; `original_label` column keeps the source), `mulch`.
@@ -99,7 +99,7 @@ The project classifies 64×64 RGB terrain patches from the **RUGD Dataset** into
 
 ## 21. File Modification Rules
 - Preserve teammates' existing code, notebooks, and datasets (`data/rugd_hard_surface_data/`) unless explicitly tasked and coordinated.
-- Leave unimplemented components clearly marked `TODO` / `Not Implemented`. Keep `src/backend/` and `frontend/` as README-only placeholders.
+- Leave unimplemented components clearly marked `TODO` / `Not Implemented`. Keep `src/backend/` as a README-only placeholder.
 
 ## 22. Git Safety Rules
 - Inspect `git status`, branches, and remotes before editing. Never use `git reset --hard`, `git clean`, or force push, and never commit data bytes, model weights, videos, USD assets, or secrets.

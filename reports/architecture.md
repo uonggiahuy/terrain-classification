@@ -61,7 +61,7 @@ flowchart TB
 | Ensemble | `src/ensemble/` | **Implemented**: hiệu chỉnh xác suất, ngưỡng theo lớp, `adaptive_ensemble.py` |
 | Inference & Realtime | `src/inference/` | **Implemented**: `TerrainClassifier` (`predictor.py`, `model_loader.py`), `batch_runner.py`, `smoke_test.py`; chưa làm: `realtime_predictor.py` |
 | Mô phỏng Gazebo + Nav2 | `experiments/sim_tb4_semantic_nav/`, `src/simulation/semantic_mapping.py` | Đã chạy 3 map với cả 5 mô hình. Các module còn lại trong `src/simulation/` là scaffold Isaac Sim không dùng |
-| Future App Placeholders | `src/backend/`, `frontend/` | README-only reserved directories (không mở rộng ở giai đoạn này) |
+| Future App Placeholder | `src/backend/` | README-only reserved directory (không mở rộng ở giai đoạn này) |
 
 ---
 

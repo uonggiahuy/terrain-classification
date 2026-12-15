@@ -1,81 +1,119 @@
-# Phân loại địa hình cho robot bằng Machine Learning, Deep Learning và Ensemble Learning
+# Phân loại địa hình cho robot từ ảnh RGB
 
-Dự án cuối kỳ môn **Học máy ứng dụng**. Hệ thống phân loại 4 lớp địa hình (`grass`, `gravel`, `hard_surface`, `mulch`) từ patch ảnh RGB 64×64 của bộ dữ liệu [RUGD](http://rugd.vision/), rồi đo ảnh hưởng của từng mô hình tới việc điều hướng robot TurtleBot 4 trong mô phỏng **Gazebo**.
+Dự án cuối kỳ môn **Học máy ứng dụng**. Hệ thống nhìn mặt đất qua camera, nhận ra bốn loại địa hình (`grass`, `gravel`, `hard_surface`, `mulch`), rồi dùng kết quả đó để robot TurtleBot 4 tự tìm đường trong mô phỏng Gazebo.
 
-**Câu hỏi nghiên cứu:** mô hình phân loại chính xác hơn có tạo ra bản đồ tốt hơn và giúp robot đi tốt hơn không?
+![Giao diện demo: robot đi trên mặt đường đã nhận dạng](reports/final_report/figures/sim_realtime_gui.jpg)
 
-**Phạm vi:** phân loại theo patch, không phải phân đoạn từng pixel. Điều hướng dùng Nav2 có sẵn; dự án không phát triển SLAM, học tăng cường hay thuật toán lập đường đi mới.
+Dự án trả lời hai câu hỏi:
 
-## 1. Phương pháp
+1. **Mô hình nào phân loại tốt hơn?** Trên tập Test, Adaptive Ensemble cao nhất với Macro-F1 0,925. Bốn mô hình đơn gần như ngang nhau (0,909–0,918).
+2. **Lỗi phân loại ảnh hưởng thế nào đến robot?** Trong mô phỏng, cả năm mô hình đều đưa robot tới đích. Khác biệt nằm ở chất lượng bản đồ, và thứ hạng trên tập Test không giữ nguyên khi thiếu sáng.
+
+## Cách hoạt động
 
 ```mermaid
 flowchart LR
-    A["Patch RGB 64×64"] --> B["Đặc trưng HSV + LBP + HOG<br/>(1.822 chiều)"] --> C["KNN / SVM / Random Forest"]
-    A --> D["MSR-TerrainCNN"]
-    C --> E["Adaptive Ensemble"]
-    D --> E
-    C & D & E --> F["Semantic map"] --> G["Costmap"] --> H["Nav2: A → B"]
+    A["Ảnh camera"] --> B["Patch RGB 64×64"]
+    B --> C["HSV + LBP + HOG"] --> D["KNN / SVM / Random Forest"]
+    B --> E["MSR-TerrainCNN"]
+    D --> F["Adaptive Ensemble"]
+    E --> F
+    D & E & F --> G["Bản đồ địa hình"] --> H["Nav2 dẫn đường A → B"]
 ```
 
-| Thành phần | Thiết lập |
-| --- | --- |
-| Dữ liệu | `rugd_hard_surface_v1`: 173.180 patch, purity ≥ 0,80, từ 18 sequence. `hard_surface` gộp `asphalt` và `concrete` của RUGD |
-| Chia tập | Theo sequence: 102.431 train / 32.940 validation / 37.809 test. Không sequence hay khung hình nào nằm ở hai tập |
-| Đặc trưng | 48 HSV + 10 LBP + 1.764 HOG, dùng cho KNN, SVM và Random Forest. CNN nhận ảnh trực tiếp |
-| Chọn mô hình | Macro-F1 trên validation; tập test chỉ dùng một lần sau khi khóa cấu hình |
-| Ensemble | Ghép xác suất đã hiệu chỉnh của CNN, SVM, Random Forest; trọng số và ngưỡng chọn trên validation |
+- **Dữ liệu:** 173.180 patch cắt từ bộ [RUGD](http://rugd.vision/), chia theo chuỗi ảnh để không rò rỉ: 102.431 train, 32.940 validation, 37.809 test. `hard_surface` gộp `asphalt` và `concrete`.
+- **Mô hình truyền thống** dùng 1.822 đặc trưng màu và kết cấu. **CNN** nhận ảnh trực tiếp.
+- **Adaptive Ensemble** dùng CNN trước, chỉ hỏi thêm SVM và Random Forest khi CNN chưa đủ chắc chắn (3,9% số patch Test).
 
-## 2. Kết quả phân loại (tập test RUGD)
+## Kết quả trên tập Test
 
-| Mô hình | Accuracy | Balanced Accuracy | Macro-F1 | Độ trễ mỗi patch (ms) |
+| Mô hình | Accuracy | Balanced Accuracy | Macro-F1 | Thời gian mỗi patch (ms) |
 | --- | ---: | ---: | ---: | ---: |
 | KNN | 0,945 | 0,898 | 0,918 | 140,05 |
-| SVM (RBF, xấp xỉ Nyström 1.500 điểm mốc) | 0,939 | 0,900 | 0,914 | 13,01 |
-| Random Forest (300 cây, độ sâu 12) | 0,939 | 0,893 | 0,909 | 12,56 |
-| Custom CNN (EXP03) | 0,940 | 0,849 | 0,878 | 0,52 |
-| MSR-TerrainCNN (EXP06) | 0,950 | 0,892 | 0,914 | 0,62 |
-| **Adaptive Ensemble (ENS03)** | **0,950** | **0,906** | **0,925** | 2,22 |
+| SVM (RBF) | 0,939 | 0,900 | 0,914 | 13,01 |
+| Random Forest | 0,939 | 0,893 | 0,909 | 12,56 |
+| MSR-TerrainCNN | 0,950 | 0,892 | 0,914 | 0,62 |
+| **Adaptive Ensemble** | **0,950** | **0,906** | **0,925** | 2,22 |
 
-Adaptive Ensemble chỉ gọi thêm SVM và Random Forest khi CNN chưa đủ chắc chắn (3,9% số patch); KNN có trọng số 0 nên không được nạp. Độ trễ đo với từng patch một, gồm cả trích đặc trưng. Nguồn: [final_test_report.md](results/metrics/ensemble/final_test_adaptive_ens_rugd_hs_v1/final_test_report.md).
+Mô hình được chọn bằng Macro-F1 trên Validation. Số liệu đầy đủ: [final_test_report.md](results/metrics/ensemble/final_test_adaptive_ens_rugd_hs_v1/final_test_report.md).
 
-## 3. Thực nghiệm trên Gazebo
+## Kết quả trong mô phỏng
 
-TurtleBot 4 đi từ A đến B trên 3 map 10 × 10 m: `road` (đường rộng), `trail` (đường gravel giữa nền mulch), `dusk` (thiếu sáng, phải đi vòng). FN là tỉ lệ đường đi được bị chặn nhầm. Mỗi mô hình chạy 5 lượt mỗi map.
+Robot đi từ A đến B trên ba khu vực 10 × 10 m: **đường cứng** giữa bãi cỏ, **lối sỏi** trong rừng, và đường cứng **trời tối** có chỗ chắn phải đi vòng.
 
-| Mô hình | `road`: mIoU / FN | `trail`: mIoU / FN | `dusk`: mIoU / FN | Tới đích |
-| --- | ---: | ---: | ---: | ---: |
-| KNN | 0,956 / 0,000 | 0,909 / 0,010 | 0,500 / 0,000 | 15/15 |
-| SVM | 0,930 / 0,000 | 0,815 / 0,210 | 0,577 / 0,021 | 15/15 |
-| Random Forest | 0,936 / 0,000 | 0,824 / 0,231 | 0,536 / 0,116 | 15/15 |
-| MSR-TerrainCNN | 0,971 / 0,000 | 0,897 / 0,062 | 0,494 / 0,013 | 15/15 |
-| Adaptive Ensemble | 0,966 / 0,000 | 0,879 / 0,100 | 0,492 / 0,026 | 15/15 |
+| Thí nghiệm | Bản đồ | Số lượt | Tới đích | Vào vùng cấm |
+| --- | --- | ---: | ---: | --- |
+| Bản đồ tạo sẵn | Dựng từ 400 ảnh trước khi robot chạy | 90 | 90 | Không |
+| Thời gian thực | Trống lúc xuất phát, robot tự dựng khi chạy | 16 | 16 | Một lượt KNN, 0,29 m |
 
-**Trả lời câu hỏi nghiên cứu:** mô hình tốt hơn trên tập test không phải lúc nào cũng cho bản đồ tốt hơn: Adaptive Ensemble đứng đầu trên RUGD nhưng có mIoU thấp nhất khi thiếu sáng. Về điều hướng, mọi mô hình đều tới đích và không đi vào vùng cấm, nên thí nghiệm này chưa cho thấy khác biệt.
+90 lượt gồm 75 lượt của năm mô hình và 15 lượt với bản đồ chuẩn. 16 lượt thời gian thực được chạy sau khi đã chỉnh cách chọn đường qua các lượt thử thất bại. Số lượt còn ít, nên kết quả này chưa cho biết tỉ lệ thành công thật hay mô hình nào dẫn đường tốt hơn.
 
-![Quỹ đạo trên từng bản đồ](results/figures/semantic_nav_comparison/trajectories.png)
+![Bản đồ robot tự dựng và đường đi của từng mô hình](results/figures/realtime_demo_20261216/runs.png)
 
-Thiết kế, cách chạy và giới hạn: [experiments/sim_tb4_semantic_nav](experiments/sim_tb4_semantic_nav/README.md).
+Thiết kế, số liệu từng mô hình và giới hạn: [experiments/sim_tb4_semantic_nav](experiments/sim_tb4_semantic_nav/README.md).
 
-## 4. Cài đặt và chạy
+## Cài đặt
 
 ```bash
 conda create -n ML-terrain python=3.11 && conda activate ML-terrain
 python -m pip install -r requirements.txt
-jupyter lab src/training/train_svm.ipynb      # huấn luyện; tương tự cho các mô hình khác
-python -m unittest discover -s tests          # kiểm tra offline
 ```
 
-Dataset và checkpoint không nằm trong Git: đặt dữ liệu vào `data/rugd_hard_surface_data/`, checkpoint lấy theo [HANDOFF.md](HANDOFF.md) rồi kiểm tra bằng `python -m src.inference.smoke_test`. Nếu chỉ SVM báo lệch xác suất cỡ 1e-5, chạy lại với `OPENBLAS_CORETYPE=Haswell`: đó là sai số làm tròn khác nhau giữa các CPU. Phần mô phỏng cần thêm Ubuntu 22.04, ROS 2 Humble, Gazebo Fortress và TurtleBot 4.
+Dữ liệu và trọng số mô hình không nằm trong Git vì quá lớn. Tải các mô hình đã huấn luyện từ [Google Drive](https://drive.google.com/drive/folders/1Qix4fR-s0fbgEPF_xNLPiLD3CX3SpLiq); dữ liệu patch thì liên hệ nhóm để lấy. Sau đó đặt như sau:
 
-## 5. Cấu trúc thư mục
+| Cần có | Đặt vào | Dùng để |
+| --- | --- | --- |
+| Dữ liệu patch RUGD | `data/rugd_hard_surface_data/` | Huấn luyện, tạo texture cho mô phỏng |
+| [`checkpoints_handoff.zip`](https://drive.google.com/drive/folders/1Qix4fR-s0fbgEPF_xNLPiLD3CX3SpLiq) (mô hình đã huấn luyện) | Giải nén tại thư mục gốc, ra `checkpoints/` | Dự đoán, mô phỏng |
+
+Kiểm tra cài đặt:
+
+```bash
+python -m src.inference.smoke_test      # đủ trọng số và năm mô hình chạy đúng
+python -m unittest discover -s tests    # toàn bộ kiểm thử
+```
+
+Nếu chỉ SVM báo lệch xác suất rất nhỏ, chạy lại với `OPENBLAS_CORETYPE=Haswell` ở đầu lệnh. Đó là sai số làm tròn khác nhau giữa các CPU.
+
+## Sử dụng
+
+**Dự đoán một patch**
+
+```python
+from src.inference import TerrainClassifier
+
+classifier = TerrainClassifier("adaptive_ensemble", device="auto")  # hoặc knn, svm, random_forest, cnn
+result = classifier.predict(patch)       # mảng uint8 (64, 64, 3), hệ màu RGB
+print(result["class_name"], result["confidence"])
+```
+
+Ảnh đọc bằng OpenCV là BGR, cần đổi sang RGB trước. Với nhiều patch, dùng `predict_batch`.
+
+**Huấn luyện lại:** mở notebook tương ứng trong `src/training/`, ví dụ `jupyter lab src/training/train_svm.ipynb`.
+
+**Demo thời gian thực:** cần thêm Ubuntu 22.04, ROS 2 Humble, Gazebo Fortress và TurtleBot 4.
+
+```bash
+cd experiments/sim_tb4_semantic_nav
+python make_world.py                     # chỉ cần chạy một lần
+./realtime/run_demo.sh                   # mở http://127.0.0.1:8765
+```
+
+## Cấu trúc thư mục
 
 ```text
-configs/        Cấu hình YAML cho dữ liệu, đặc trưng và từng mô hình
-src/            preprocessing, features, models, training, evaluation, inference, simulation
-experiments/    sim_tb4_semantic_nav (thực nghiệm Gazebo), sim_tb4_terrain_gate (launch, ánh sáng dùng chung)
-results/        Số liệu, hình và dự đoán theo từng lần chạy
-reports/        Kiến trúc và các báo cáo kiểm tra dữ liệu
-tests/          Kiểm tra offline, không cần dataset hay simulator
+configs/        Cấu hình dữ liệu, đặc trưng và từng mô hình
+src/            Mã nguồn: tiền xử lý, đặc trưng, mô hình, huấn luyện, dự đoán, mô phỏng
+experiments/    Thí nghiệm Gazebo và demo thời gian thực
+results/        Số liệu và hình theo từng lần chạy
+reports/        Báo cáo LaTeX (final_report/) và tài liệu kiến trúc
+tests/          Kiểm thử tự động
 ```
 
-Quy tắc làm việc của nhóm: [AGENTS.md](AGENTS.md). Kiến trúc chi tiết: [reports/architecture.md](reports/architecture.md).
+## Giới hạn
+
+- Gán một nhãn cho mỗi patch, không phân đoạn từng điểm ảnh, và chỉ có bốn lớp.
+- `hard_surface` có ít dữ liệu nhất và hay bị nhầm sang `gravel`. Khi thiếu sáng, `gravel` hay bị nhầm thành `mulch`.
+- Chưa thử trên robot thật. Trong mô phỏng, robot được cho biết chính xác vị trí của mình.
+
+Tài liệu khác: [kiến trúc](reports/architecture.md), [quy tắc làm việc của nhóm](AGENTS.md).

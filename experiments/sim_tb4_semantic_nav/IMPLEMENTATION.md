@@ -170,7 +170,7 @@ python evaluate.py
 | --- | --- |
 | `Nav2 did not become active` | Lỗi giao tiếp ROS lúc khởi động; chạy lại lệnh, các lượt đã xong được giữ |
 | Robot không nhận lệnh hoặc nhận lệnh lạ | Có một Nav2 khác đang chạy; đặt `ROS_DOMAIN_ID` và `IGN_PARTITION` riêng |
-| Mô hình bị `skipped` | Thiếu checkpoint; xem `HANDOFF.md` ở thư mục gốc |
+| Mô hình bị `skipped` | Thiếu checkpoint; xem mục "Cài đặt" trong `README.md` ở thư mục gốc |
 
 ## 9. Kết quả nằm ở đâu
 

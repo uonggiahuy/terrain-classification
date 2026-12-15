@@ -70,7 +70,7 @@ python evaluate.py                      # bảng và hình tổng hợp
 ```
 
 - `run_navigation.sh` bỏ qua các lượt đã xong; thêm `--trials N` để chạy nhiều lượt hơn.
-- Mô hình thiếu trọng số được ghi là `skipped`. Khi đã có trọng số (xem `HANDOFF.md`), chạy lại từ `build_maps.py`.
+- Mô hình thiếu trọng số được ghi là `skipped`. Khi đã có trọng số (xem mục "Cài đặt" trong `README.md` ở thư mục gốc), chạy lại từ `build_maps.py`.
 - Thêm kịch bản: tạo `scenarios/<tên>.yaml` và khai báo trong `scenario.py`.
 
 ## 5. Demo realtime
