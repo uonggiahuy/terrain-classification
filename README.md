@@ -78,16 +78,4 @@ reports/        Kiến trúc và các báo cáo kiểm tra dữ liệu
 tests/          Kiểm tra offline, không cần dataset hay simulator
 ```
 
-## 6. Tiến độ và phân công
-
-| Hạng mục | Phụ trách | Trạng thái |
-| --- | --- | --- |
-| Tiền xử lý dữ liệu, đặc trưng | Bùi Mạnh Dũng | Xong |
-| KNN | Bùi Mạnh Dũng | Xong |
-| SVM, Random Forest | Đinh Văn Phúc | Xong |
-| Custom CNN, MSR-TerrainCNN | Uông Gia Huy (trưởng nhóm) | Xong |
-| Mô phỏng Gazebo | Đinh Văn Phúc, cả nhóm tích hợp | Xong, đủ 5 mô hình trên 3 map |
-| Adaptive Ensemble, API suy luận chung `TerrainClassifier` | Uông Gia Huy, cả nhóm tích hợp | Xong |
-| Suy luận thời gian thực từ camera/video | Cả nhóm | Chưa làm |
-
 Quy tắc làm việc của nhóm: [AGENTS.md](AGENTS.md). Kiến trúc chi tiết: [reports/architecture.md](reports/architecture.md).
