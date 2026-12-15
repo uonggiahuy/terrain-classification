@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot nhận dạng địa hình – Demo realtime</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports": {"three": "./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="view3d" aria-label="Khung cảnh 3D"></canvas>
+<p id="no3d" hidden>Trình duyệt không bật được WebGL nên không vẽ được cảnh 3D. Các phần khác vẫn dùng được.</p>
+
+<section id="controls" class="panel">
+  <header>
+    <h1>Robot nhận dạng địa hình</h1>
+    <p>Robot khởi hành với bản đồ trống và tự nhận dạng mặt đất qua camera.</p>
+  </header>
+
+  <fieldset id="options">
+    <div class="field">
+      <span class="label">Kịch bản</span>
+      <div id="scenarios" class="segments" role="radiogroup" aria-label="Kịch bản"></div>
+      <p id="scenario-note" class="note"></p>
+    </div>
+    <div class="field">
+      <label class="label" for="model">Mô hình</label>
+      <select id="model"></select>
+      <p id="model-note" class="note"></p>
+    </div>
+    <div class="field">
+      <label class="label" for="speed">Tốc độ tối đa <output id="speed-out"></output></label>
+      <input id="speed" type="range" min="0.10" max="0.26" step="0.02" value="0.26">
+    </div>
+    <div class="field">
+      <span class="label">Đích</span>
+      <div class="row"><span id="goal-text"></span><button id="goal-reset" class="link" type="button">Về điểm B</button></div>
+      <p id="goal-note" class="note">Bấm lên bản đồ nhỏ để chọn đích khác.</p>
+    </div>
+  </fieldset>
+
+  <button id="go" class="primary" type="button">Bắt đầu</button>
+  <div id="status" role="status"><i></i><span></span></div>
+  <div id="result" hidden></div>
+</section>
+
+<nav id="cameras" class="panel">
+  <div class="segments" role="radiogroup" aria-label="Góc nhìn">
+    <button type="button" data-cam="chase">Bám theo</button>
+    <button type="button" data-cam="free">Toàn cảnh</button>
+    <button type="button" data-cam="top">Từ trên</button>
+  </div>
+  <label class="check"><input id="overlay" type="checkbox" checked> Phủ màu nhận dạng</label>
+</nav>
+
+<aside id="side">
+  <section class="panel">
+    <h2>Camera của robot</h2>
+    <canvas id="camera" width="320" height="240"></canvas>
+    <div id="legend"></div>
+  </section>
+  <section class="panel">
+    <h2>Bản đồ robot đang có</h2>
+    <canvas id="map" width="600" height="600" tabindex="0" aria-label="Bản đồ, bấm để chọn đích"></canvas>
+    <p class="note">Vùng mờ: robot chưa quan sát.</p>
+  </section>
+</aside>
+
+<section id="metrics" class="panel">
+  <div><span>Xử lý một khung hình</span><b id="m-ms">–</b></div>
+  <div><span>Khung hình mỗi giây</span><b id="m-fps">–</b></div>
+  <div><span>Cách đích</span><b id="m-dist">–</b></div>
+  <div><span>Đã đi</span><b id="m-path">–</b></div>
+  <div id="c-forbid"><span>Đi trong vùng cấm</span><b id="m-forbid">–</b></div>
+  <div><span>Thời gian mô phỏng</span><b id="m-time">–</b></div>
+</section>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

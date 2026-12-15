@@ -73,7 +73,31 @@ python evaluate.py                      # bảng và hình tổng hợp
 - Mô hình thiếu trọng số được ghi là `skipped`. Khi đã có trọng số (xem `HANDOFF.md`), chạy lại từ `build_maps.py`.
 - Thêm kịch bản: tạo `scenarios/<tên>.yaml` và khai báo trong `scenario.py`.
 
-## 5. Giới hạn
+## 5. Demo realtime
+
+Ở thực nghiệm trên, bản đồ được dựng trước khi robot chạy. Trong demo này, robot khởi hành với **bản đồ trống**: mô hình nhận dạng ảnh camera trong lúc chạy, bản đồ lớn dần và Nav2 liên tục lập lại đường tới đích.
+
+```bash
+./realtime/run_demo.sh        # cần đã chạy make_world.py; mở http://127.0.0.1:8765, Ctrl+C để thoát
+```
+
+Trên trang web: chọn kịch bản, mô hình, tốc độ, đích (bấm lên bản đồ nhỏ), rồi bấm **Bắt đầu**.
+
+- Gazebo chạy ngầm và tính vật lý, ảnh camera. Cảnh 3D trên trang web chỉ để xem; mô hình không nhìn thấy cảnh này mà nhận ảnh ở khung "Camera của robot".
+- Robot biết vị trí của mình (lấy từ Gazebo) và tọa độ đích. Vùng nào đi được hoàn toàn do mô hình quyết định. Robot chỉ đi trên đất mô hình đã nhận là đi được: nó tới điểm xa nhất đã biết trên tuyến rồi nhìn tiếp.
+- Mỗi patch chỉ bỏ phiếu bằng phần giữa, ô ở gần có trọng số lớn hơn, và robot đứng yên thì không cộng thêm phiếu. Khi bị kẹt, robot lùi lại và quan sát lại.
+- Demo tắt các cảm biến không dùng (lidar, IR, ảnh độ sâu) để mô phỏng chạy gần thời gian thật.
+- Kết quả từng lượt nằm ở `generated/realtime/` và **không** thuộc bảng 90 lượt ở trên.
+- Thư viện hiển thị: three.js r160 (giấy phép MIT), lưu sẵn ở `realtime/web/vendor/` nên không cần mạng.
+- Gazebo dùng card NVIDIA nếu có, vì GPU tích hợp còn phải vẽ trang web. Gazebo đôi khi lỗi lúc khởi động trên card này; demo tự mở lại, sau cùng quay về GPU tích hợp.
+
+**Kết quả thử ngày 16/12/2026.** 16 lượt chạy hết: mỗi cặp kịch bản và mô hình một lượt, riêng CNN trên lối sỏi hai lượt. Cả 16 lượt đều tới đích. KNN trong kịch bản trời tối đi 0,29 m trong vùng cấm, các lượt khác 0 m. SVM trong kịch bản trời tối bị kẹt một lần rồi tự thoát ra.
+
+![Bản đồ robot tự dựng và quỹ đạo](../../results/figures/realtime_demo_20261216/runs.png)
+
+Số liệu: [runs.csv](../../results/metrics/simulation/realtime_demo_20261216/runs.csv). Đây là các lượt sau khi đã sửa cách chọn đường; các lượt trong lúc dò lỗi không được tính, trong đó có lượt thất bại. Một lượt cho mỗi trường hợp chỉ cho thấy demo hoạt động, không đủ để ước lượng tỉ lệ thành công hay so sánh mô hình.
+
+## 6. Giới hạn
 
 - Robot dùng vị trí thật từ Gazebo, nên kết quả không gồm sai số định vị.
 - Node `motion_control` của robot bị tắt vì nó gửi vận tốc 0 liên tục và chặn Nav2; các phản xạ an toàn cũng tắt theo.
