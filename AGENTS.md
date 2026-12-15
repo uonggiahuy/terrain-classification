@@ -106,17 +106,4 @@ The project classifies 64×64 RGB terrain patches from the **RUGD Dataset** into
 - Work on task branches (`feat/data-preprocessing`, `feat/feature-extraction`, `feat/knn`, `feat/svm`, `feat/random-forest`, `feat/cnn`, `feat/evaluation`) and merge via reviewed PR. Stop for user review before committing or pushing.
 
 ## 23. Definition of Done
-A task is complete only when: relevant offline tests pass, `compileall` and `git diff --check` succeed, YAML/notebook/skill/path validations pass, no accidental binary/data files or fake results exist, and documentation reflects the actual implementation status.
-
-## Skill Routing (Load the Relevant SKILL.md Before Working)
-- Repository layout, configs, git, dependencies: `.agents/skills/project-bootstrap/SKILL.md`
-- RUGD patches, manifests, splits, leakage audit: `.agents/skills/rugd-data-pipeline/SKILL.md`
-- Color Histogram (HSV), LBP, HOG features: `.agents/skills/terrain-feature-engineering/SKILL.md`
-- KNN, SVM, Random Forest training & tuning: `.agents/skills/traditional-ml-experiments/SKILL.md`
-- Custom PyTorch CNN training & tuning: `.agents/skills/cnn-training/SKILL.md`
-- Metrics, leakage checks, model comparison: `.agents/skills/model-evaluation/SKILL.md`
-- Checkpoint loading, standard interface, static inference: `.agents/skills/model-inference/SKILL.md`
-- Ensemble voting, calibration, weight tuning: `.agents/skills/ensemble-learning/SKILL.md`
-- Realtime camera/video patch inference & FPS: `.agents/skills/realtime-inference/SKILL.md`
-- Gazebo + Nav2 experiment: `experiments/sim_tb4_semantic_nav/README.md`
-- Isaac Sim (legacy, not in use; do not follow for new work): `.agents/skills/isaac-sim-integration/SKILL.md`
+A task is complete only when: relevant offline tests pass, `compileall` and `git diff --check` succeed, YAML/notebook/path validations pass, no accidental binary/data files or fake results exist, and documentation reflects the actual implementation status.

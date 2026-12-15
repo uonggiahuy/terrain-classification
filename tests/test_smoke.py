@@ -2,7 +2,6 @@
 
 import importlib
 from pathlib import Path
-import re
 import subprocess
 import unittest
 
@@ -59,22 +58,6 @@ class ScaffoldSmokeTests(unittest.TestCase):
                 self.assertTrue((ROOT / name).is_file())
         for folder in ("src/backend",):
             self.assertEqual([p.name for p in (ROOT / folder).iterdir()], ["README.md"])
-
-    def test_skill_routes(self) -> None:
-        """AGENTS routes to all ten existing skills with valid frontmatter."""
-        import yaml
-
-        routes = re.findall(r"`(\.agents/skills/[^`]+/SKILL\.md)`", (ROOT / "AGENTS.md").read_text())
-        self.assertEqual(len(set(routes)), 10)
-        for route in routes:
-            path = ROOT / route
-            with self.subTest(skill=path.parent.name):
-                self.assertTrue(path.is_file(), f"Missing skill file: {route}")
-                text = path.read_text()
-                self.assertTrue(text.startswith("---\n"))
-                metadata = yaml.safe_load(text.split("---", 2)[1])
-                self.assertEqual(metadata["name"], path.parent.name)
-                self.assertTrue(metadata["description"])
 
     def test_gitignore(self) -> None:
         """Weights/data/videos/USD/secrets stay excluded while small handoff files survive."""
